@@ -34,8 +34,8 @@ Never push or publish without Robert's go-ahead at that moment. No global git co
 Flutter web draws to a canvas: drive it with screenshots and coordinates. The dev server does not hot-reload from here; restart the `flutter-web` preview after code changes, then reload the tab (navigate to the URL) or it keeps showing the old build. Saved games are in localStorage under `flutter.type_foundry.savedGame` (a JSON string inside a JSON string), handy for jumping to a late-game state or planting tiles (e.g. two copies on the bench plus a locked shop offering the third, to test match 3). Settings are `flutter.type_foundry.theme` and `flutter.type_foundry.soundOn`; the last New game choice is `flutter.type_foundry.vsComputer` and `flutter.type_foundry.botLevel`. Remove the keys you changed after such tests. Animations are mostly too quick for screenshots; the showdown cascade (300 ms steps) can be caught right after Play word. The pane cannot play sound to you: sound is checked by tests (a recording `Sounds`) and by ear on a device.
 
 ## Status
-- M0 pipeline: done. GitHub repo `rlwoolz/type-foundry` exists but is empty; Robert publishes once there's something worth playing.
-- M1 core duel + title menu: done, committed (`83d8fe9`, local only).
+- M0 pipeline: done. Published: source on `main` of the public repo `rlwoolz/type-foundry`, site on `gh-pages` at https://rlwoolz.github.io/type-foundry/ (first published from `72079a2`).
+- M1 core duel + title menu: done (`83d8fe9`).
 - M2 shop: done (engine, simulator, shop screen, showdown income, 2 Silvers → Gold, owned letters favoured, confirm dialogs). Results in DESIGN.md 3.10.
 - M3 items: done (all 12 items, attach, drafts, item tray, slot dots, item card on hover / press-and-hold, grey starters). Details in DESIGN.md 3.8 and 5.
 - After M3: items drawn as icon tiles (hover/hold for name and effect); letter tiles decluttered (one mark per corner).
