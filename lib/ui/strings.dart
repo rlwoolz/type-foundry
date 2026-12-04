@@ -221,8 +221,9 @@ abstract final class Strings {
           'highlighted letter in the shop completes a match. Letters you '
           'already own are marked $ownedMark'
           '${t.favourFromNextTurn ? '. Once a letter is in play, it turns up '
-              'in your shop more often from your next turn on.' : ' and turn '
-              'up in your shop more often.'}'
+              'in your shop about ${number(t.ownedLetterWeight)} times as '
+              'often from your next turn on.' : ' and turn up in your shop '
+              'about ${number(t.ownedLetterWeight)} times as often.'}'
           '${t.topStarLeavesShop ? ' Once you have a $gold of a letter, your '
               'shop stops offering it.' : ''}',
       'Sell a tile from the bench for what you paid, or from play for half. '
@@ -234,13 +235,16 @@ abstract final class Strings {
       'Your score is the sum of your tile values, multiplied by a length '
           'bonus: $mults.',
       'The lower score loses HP. Damage starts at ${t.damageForRound(1)} and '
-          'grows as the game goes on. Winning by a lot adds a little more.',
+          'grows as the game goes on. Winning by a lot adds a little more. '
+          'After the showdown, tap any tile to see how it scored.',
       'Each player starts with ${t.startingHp} HP and ${t.startingCoins} '
           'coins. Reach 0 HP and you lose.',
       'After each showdown you both get coins: ${t.stipendForRound(1)} at '
           'first, rising to ${t.stipendByRound.last}. You also get 1 for every '
-          '${t.interestStep} coins you kept (up to ${t.interestCap}), and the '
-          "round's loser gets ${t.loserBonus} more.",
+          '${t.interestStep} coins you kept, up to ${t.interestCap} (so '
+          'keeping ${t.interestStep * t.interestCap} coins earns '
+          '${t.interestCap} more), and the round\'s loser gets '
+          '${t.loserBonus} more. Your shop shows what you got last round.',
       'Items: after rounds ${listAnd(t.draftRounds)} there is an item draft. '
           '${t.draftSize} items are put face up. The player with less HP '
           'takes one first, then the other player takes one of the rest.',
@@ -253,8 +257,9 @@ abstract final class Strings {
                       '${plural(t.stars[i].itemSlots, 'item', 'items')}'
                   : 'a ${starName(i)} ${t.stars[i].itemSlots}',
           ])} (the dots in its corner). Starting tiles cannot hold items.',
-      'An item stays on its tile for good. It moves along when tiles match, '
-          'and comes back to you if you sell the tile.',
+      'An item stays on its tile for good. It moves along when tiles match '
+          '(if the new tile has no room, it goes back to your tray), and comes '
+          'back to you if you sell the tile.',
       'To see what the items on a tile do, point at the tile with a mouse, '
           'or press and hold it.',
       'Pass the device when the screen tells you to. ${Strings.noPeeking}',

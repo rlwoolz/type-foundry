@@ -37,7 +37,7 @@ A tile is always exactly one letter. Starters and shop tiles of the same letter 
 | Rare | F W Y V K | 4 | 5 | 9 |
 | Epic | J X Q Z | 5 | 8 | 9 |
 
-Stars (display names Lead / Silver / Gold): value ×1 / ×3 / ×9, slots 1 / 2 / 3. Three identical Leads fuse into a Silver; **two identical Silvers fuse into a Gold** (Robert, M2: Gold is not an insane spike, so 6 copies is fine). Tuning: `copiesToFuse: [3, 2]`. On screen, higher stars get a thicker coloured border and one ★ per star above Lead.
+Stars (display names Lead / Silver / Gold): value ×1 / ×3 / ×7 (Gold was ×9 until Robert lowered it in December 2026, 3.13), slots 1 / 2 / 3. Three identical Leads fuse into a Silver; **two identical Silvers fuse into a Gold** (Robert, M2: Gold is not an insane spike, so 6 copies is fine). Tuning: `copiesToFuse: [3, 2]`. On screen, higher stars get a thicker coloured border and one ★ per star above Lead.
 
 ### 3.2 Zones (per player)
 `bag` (ordered draw pile, top is next) · `discard` · `hand` · `bench` (5 slots) · `itemTray`. Shared: `pool` (finite tile supply), each player's own `shop` (5 slots).
@@ -59,7 +59,7 @@ Word rules: 3+ letters, in the dictionary, not already played by that player thi
 ### 3.4 Shop
 - At the start of each shop phase the shop refills free, unless the player locked it last turn. A lock lasts one turn: the kept offers come back unlocked.
 - Each slot: roll a rarity from the odds-by-round table, then draw a random remaining copy of that rarity from the pool (weighted by remaining copies). If that rarity is empty, fall back to the next lower.
-- **Owned letters are favoured** (Robert, M2): within the rolled rarity, a letter the player owns as a shop tile weighs `ownedLetterWeight` (2.0) times as much. Rarity odds are unchanged. Starters do not count.
+- **Owned letters are favoured** (Robert, M2): within the rolled rarity, a letter the player owns as a shop tile weighs `ownedLetterWeight` (1.5; 2.0 until Robert lowered it in December 2026, 3.13) times as much. Rarity odds are unchanged. Starters do not count.
 - **The favour starts next turn** (Robert, December 2026; `favourFromNextTurn`): only letters the player had **in play** (bag, hand or discard) when their turn began count. A tile bought, or put into play, this turn counts from their next turn, so buying and then rerolling gains nothing; tiles left on the bench never count. The letters are fixed at the start of the turn and saved with the game.
 - **A Gold letter leaves your shop** (Robert, December 2026; `topStarLeavesShop`): once a player owns a tile of a letter at the top star, their own shop no longer offers that letter (new offers only: a locked offer stays). The other player's shop still can. Selling the Gold brings it back.
 - Tiles shown in a shop are held out of the pool; unbought tiles return on reroll or refill.
@@ -75,7 +75,7 @@ rounds 1–2: 75/25/0/0 · 3–4: 60/30/10/0 · 5–6: 45/35/17/3 · 7–8: 35/3
 
 ### 3.5 Economy
 - Start with 6 coins. Round 1 has a normal shop, so first hands differ.
-- Income at each showdown: stipend by round (4,4,4,5,5,5,6,6,6,7 then 7) + interest (1 per 5 coins held, max 3) + 1 for the round's loser. No income for word length.
+- Income at each showdown: stipend by round (4,4,4,5,5,5,6,6,6,7 then 7) + interest (1 per 5 coins held, max 5, so 25 coins kept earn the most; max 3 until Robert raised it in December 2026) + 1 for the round's loser. No income for word length.
 - The next shop shows where it came from (Robert, December 2026), under the message line: "Last round +12: 6 per round, 3 interest, 1 for losing, 2 from items" (`RoundResult.incomeParts`).
 
 ### 3.6 Scoring — adds first, multiplies after, at both levels
@@ -88,7 +88,7 @@ Length multiplier: 3–4 letters ×1 · 5 ×1.25 · 6 ×1.5 · 7 ×2 · 8+ ×3 (
 ### 3.7 Damage
 - Loser takes damage by round: 2 (rounds 1–3), 3 (4–6), 4 (7–9), 5 (10–12), then +1 each round.
 - Margin bonus: +1 if winner's score ≥ 1.5× loser's, +2 if ≥ 2×. Tie: no damage, no loser coin.
-- Starting HP 34 (Robert chose it in M4, up from the placeholder 26). Simulation (3.11): HP 26 gave a median of 11 rounds; HP 34 gives 13.
+- Starting HP 35 (Robert: 34 in M4, up from the placeholder 26; 35 in December 2026 as a rounder number). Simulation (3.11): HP 26 gave a median of 11 rounds; HP 34 and 35 give 13.
 
 ### 3.8 Items
 From drafts only. Attach during your own turn to any of your shop tiles with a free slot, in any zone. Locked once placed. No combining.
@@ -126,28 +126,31 @@ How each kind resolves (M3):
 ### 3.10 Shop-odds results (M2, `dart run tool/shop_odds.dart`)
 Bots shop only (they pass every word), 13 rounds, 1000 games per matchup. Policies: **saver** keeps max interest; **balanced** keeps one interest step and rerolls up to twice a turn; **roller** spends everything; **opportunist** is balanced until it owns a Silver + 1 more of a letter, then goes all in on it; **chaser** picks one letter from the start. "Silvers" counts every Silver made, including ones later fused into a Gold.
 
-Current tuning (2 Silvers → Gold, `ownedLetterWeight` 2.0, favour from next turn, Gold leaves the shop; 2000 games per matchup, December 2026; the two new rules moved every line by 0.1 or less):
+Current tuning (2 Silvers → Gold, `ownedLetterWeight` 1.5, favour from next turn, Gold leaves the shop, interest cap 5; 2000 games per matchup, December 2026). The saver now keeps 25 coins for full interest, so its first Silver comes later.
 
 | Matchup | Silvers / player | Golds / game | Games with a Gold | First Silver |
 |---|---|---|---|---|
-| saver | 6.1 | 1.23 | 78% | round 5 |
-| balanced | 5.1 | 0.69 | 53% | round 4 |
-| roller | 4.2 | 0.39 | 34% | round 4 |
-| opportunist | 4.6 | 1.78 | 92% | round 4 |
-| chaser | 3.1 | 2.43 | 100% | round 3 |
-| mixed (random pairs) | 4.6 | 1.28 | 78% | round 4 |
+| saver | 5.7 | 1.33 | 79% | round 7 |
+| balanced | 4.8 | 0.49 | 40% | round 4 |
+| roller | 3.9 | 0.28 | 26% | round 4 |
+| opportunist | 4.3 | 1.38 | 85% | round 4 |
+| chaser | 2.6 | 1.92 | 97% | round 3 |
+| mixed (random pairs) | 4.2 | 1.06 | 72% | round 4 |
+
+Before that change (weight 2.0, interest cap 3, same rules otherwise): saver 6.1 Silvers / 1.23 Golds, balanced 5.1 / 0.69, roller 4.2 / 0.39, opportunist 4.6 / 1.78, chaser 3.1 / 2.43, mixed 4.6 / 1.28.
 
 Owned-letter weight sweep (M2 rules, 2 Silvers → Gold throughout; Golds per game for balanced / mixed): 1.0 → 0.27 / 0.63; 1.5 → 0.54 / 1.01; **2.0 → 0.74 / 1.36**; 3.0 → 1.08 / 1.81; 4.0 → 1.49 / 2.22. Silvers rise about 0.4 per player per step.
 
 History: with the original rules (3 Silvers → Gold, no favour) Silvers were 3.5–4.3 per player but Golds only about 2% of games (a Gold needed 9 copies; one look at a given letter costs about 10 coins of rerolls). Cheaper rerolls, a 6-letter shop, more pool copies and more concentrated rarity odds were all tried and moved Golds far less.
 
 ### 3.11 Whole-game simulation (M4, `dart run tool/simulate.dart`)
-Bots shop (a random one of the five policies above each), attach every item to their most valuable tile with room, spell the best word they can see, use Blotter swaps on tiles their best word leaves out, and draft at random. Spelling skill = share of the word list known (fixed per bot) and a per-turn chance of spotting longer words: **casual** knows 50% and spots a word one letter over the minimum 70% of the time (49% two over, …); **perfect** finds the best word every time. Games are played with endless HP and the end worked out afterwards, so one run gives the exact HP sweep (bots never look at HP). 1000 games, casual v casual, December 2026. Numbers are for the current tuning (HP 34) unless they say HP 26 (the placeholder before M4).
+Bots shop (a random one of the five policies above each), attach every item to their most valuable tile with room, spell the best word they can see, use Blotter swaps on tiles their best word leaves out, and draft at random. Spelling skill = share of the word list known (fixed per bot) and a per-turn chance of spotting longer words: **casual** knows 50% and spots a word one letter over the minimum 70% of the time (49% two over, …); **perfect** finds the best word every time. Games are played with endless HP and the end worked out afterwards, so one run gives the exact HP sweep (bots never look at HP). 1000 games, casual v casual. The bullets after the first are for the tuning before December 2026 (HP 34, Gold ×9, weight 2.0, interest cap 3) unless they say HP 26 (the placeholder before M4).
 
-- **Length:** HP 26 gave a median of 11 rounds (middle half 10–12). Median 12–14 needs HP 30–42. **HP 34 (chosen) → 13 (middle half 12–14), 7% of games over by round 10, 1% past round 15, none past 16.** Perfect spellers give the same curve.
+- **Current tuning** (HP 35, Gold ×7, `ownedLetterWeight` 1.5, interest cap 5; December 2026): median 13 rounds (middle half 12–14; perfect spellers the same). 4.4 Silvers per player, 1.18 Golds per game. Win rate by policy in a mixed field: chaser 72%, opportunist 59%, balanced 48%, saver 37%, roller 35% (4000 games: 72 / 60 / 49 / 36 / 34). Skill gaps: strong beats casual 67%, casual beats weak 66%, perfect beats casual 82%. Items: Double Strike and Chameleon 59%, Magnet 55%, then 52% down to Full Stop 43%. Letters: all within +5 / −4 points (E +5, U −4).
+- **Length:** HP 26 gave a median of 11 rounds (middle half 10–12). Median 12–14 needs HP 30–42. **HP 34 (chosen in M4) → 13 (middle half 12–14), 7% of games over by round 10, 1% past round 15, none past 16.** Perfect spellers give the same curve.
 - **Margins:** 6% of rounds tie; of the rest, 25% give +1 and 36% give +2 margin damage. The alternative Robert passed over: only "+1 at 2×" (no 1.5× tier) with HP 28 → median 13.
 - **Skill gaps:** strong beats casual 65%, casual beats weak 68%, perfect beats casual 78% (at HP 26: 67%, 70%, 81%).
-- **Shop:** 4.7 Silvers per player and 1.4 Golds per game (3.7 and 1.0 at HP 26). Win rate by policy in a mixed field: chaser 77%, opportunist 59%, saver 45%, balanced 41%, roller 28%. With the December 2026 shop rules (3.4): 4.6 Silvers, 1.35 Golds; chaser 74%, opportunist 56%, saver 46%, balanced 38%, roller 35%; skill gaps 65%, 69%, 77% (1000 games; 3.13 has larger runs). Concentrating on one letter wins: the Gold scores ×9 and every bought tile goes into the draw pile, so spreading out dilutes the hand.
+- **Shop:** 4.7 Silvers per player and 1.4 Golds per game (3.7 and 1.0 at HP 26). Win rate by policy in a mixed field: chaser 77%, opportunist 59%, saver 45%, balanced 41%, roller 28%. With the December 2026 shop rules (3.4): 4.6 Silvers, 1.35 Golds; chaser 74%, opportunist 56%, saver 46%, balanced 38%, roller 35%; skill gaps 65%, 69%, 77% (1000 games; 3.13 has larger runs). Concentrating on one letter wins: the Gold scored ×9 (now ×7) and every bought tile goes into the draw pile, so spreading out dilutes the hand.
 - **Letters:** every letter within ±4 points of its buyer's policy win rate (best S +4, E +3; worst Q −4, B −3). No outlier.
 - **Items** (random drafts, so no pick bias; n ≈ 600 each, ±2 points): Double Strike 59%, Chameleon 56%, Capital 51%, Blotter 51%, Magnet 50%, Serif 50%, Gilded 49%, Lucky 49%, Long Tail 47%, Spinner 47%, Full Stop 47%, Anchor 45%. Bots use items simply (everything on the best tile, Anchor never planned for), so treat the bottom of the list as a hint.
 - **Words:** casual spellers average 5.7 letters in rounds 1–3 and 13% of those words have 7+ letters; perfect spellers 6.4 letters and 50% (the eight starters anagram easily). Later rounds average about 5 letters as bought consonants join the hand.
@@ -163,20 +166,20 @@ One person can play against the computer at a chosen difficulty, 1 (very easy) t
 | 4 Hard | 65% | 0.8 | opportunist, chaser | random |
 | 5 Very hard | all | 1.0 (always the best word) | chaser, opportunist | best |
 
-Win rate of each level against reference bots with a random shop style (`dart run tool/simulate.dart --levels`, 300 games per cell, HP 34, December 2026):
+Win rate of each level against reference bots with a random shop style (`dart run tool/simulate.dart --levels`, 300 games per cell, current tuning with HP 35, December 2026):
 
 | Level | v weak | v casual | v strong | v perfect speller | v next level |
 |---|---|---|---|---|---|
-| 1 | 30% | 12% | 4% | 1% | 22% |
-| 2 | 52% | 29% | 16% | 10% | 31% |
-| 3 | 74% | 57% | 30% | 21% | 22% |
-| 4 | 89% | 74% | 61% | 50% | 17% |
-| 5 | 98% | 94% | 86% | 79% | – |
+| 1 | 29% | 16% | 4% | 1% | 28% |
+| 2 | 60% | 30% | 14% | 8% | 31% |
+| 3 | 72% | 53% | 28% | 17% | 25% |
+| 4 | 86% | 76% | 58% | 45% | 16% |
+| 5 | 97% | 96% | 85% | 77% | – |
 
-(Rerun with the December 2026 shop rules (3.4); no cell moved more than 3 points.) A casual player should beat 1 and 2 most of the time and find 3 an even match; 5 wins most games even against a perfect speller, because it also shops the strongest way and drafts the best items. To make a level easier or harder, edit its numbers in bots.json and rerun `--levels`.
+(300 games per cell moves a cell by about 3 points. With the tuning before December 2026 the table was within 8 points of this one, level 2 against weak spellers moving most; the levels stay in order, so bots.json was not changed.) A casual player should beat 1 and 2 most of the time and find 3 an even match; 5 wins most games even against a perfect speller, because it also shops the strongest way and drafts the best items. To make a level easier or harder, edit its numbers in bots.json and rerun `--levels`.
 
 ### 3.13 Softening the one-letter chaser (December 2026)
-Robert asked how to soften the chaser (3.10: it picks one letter and spends everything on it) and whether saving can pay. Win rate of each shop style in a field of all five (3.11), casual spellers, 4000 games per line, HP 34; a different seed moves a line by 2–3 points. Every line is the current rules plus the change named. Median length stayed 13 rounds throughout.
+Robert asked how to soften the chaser (3.10: it picks one letter and spends everything on it) and whether saving can pay. Win rate of each shop style in a field of all five (3.11), casual spellers, 4000 games per line, HP 34; a different seed moves a line by 2–3 points. Every line is the rules of that time (weight 2.0, Gold ×9, interest cap 3) plus the change named. Median length stayed 13 rounds throughout.
 
 | Change | Chaser | Golds / game | Silvers / player | Notes |
 |---|---|---|---|---|
@@ -185,7 +188,7 @@ Robert asked how to soften the chaser (3.10: it picks one letter and spends ever
 | `ownedLetterWeight` 1.5 | 71% | 1.04 | 4.4 | |
 | `ownedLetterWeight` 1.0 (no favour) | 64% | 0.68 | 3.9 | |
 | Gold ×6 / ×7 (instead of ×9) | 71% / 73% | 1.35 | 4.7 | |
-| **Weight 1.5 + Gold ×7** (proposed) | 70% | 1.05 | 4.4 | 72% with perfect spellers (77% now) |
+| **Weight 1.5 + Gold ×7** (adopted, see below) | 70% | 1.05 | 4.4 | 72% with perfect spellers (77% now) |
 | Reroll 3 coins | 73% | 1.08 | 4.4 | with weight 1.5: 65%, Golds 0.79 |
 | Reroll price +1 per reroll in a turn | 75% | 1.29 | 4.7 | no effect |
 | Gold item slots 2 | 76% | 1.32 | 4.7 | no effect |
@@ -198,9 +201,9 @@ Robert asked how to soften the chaser (3.10: it picks one letter and spends ever
 
 Saving: a test style that keeps full interest until round 6, then goes all in on one letter ("banker"), wins 69% in a field of seven (chaser 71%); with interest cap 4, 73% (chaser 71%); with 1 per 4 coins and cap 5, 74% (chaser 67%). So saving already pays when the savings are spent at the right moment; the plain saver loses because it never spends them.
 
-Why chasing wins: a Gold is one tile worth 9 Leads, and the chaser's bag stays small (8 starters and one or two big tiles), so the Gold is in hand nearly every turn and carries every item. The bots already put every bought tile into play at once, so forcing the bench into the bag at the end of the shop would change nothing for them.
+Why chasing wins: a Gold is one tile worth 9 Leads (7 now), and the chaser's bag stays small (8 starters and one or two big tiles), so the Gold is in hand nearly every turn and carries every item. The bots already put every bought tile into play at once, so forcing the bench into the bag at the end of the shop would change nothing for them.
 
-Not applied: the proposed tuning, 9 copies, the first-Silver item (a new mechanic) and the interest changes wait for Robert. The test styles and the rising reroll price were simulator experiments only.
+**Applied (Robert, December 2026):** `ownedLetterWeight` 1.5, Gold ×7, interest cap 5, and starting HP 35 (a rounder number than 34). Together: chaser 72%, opportunist 60%, balanced 49%, saver 36%, roller 34% (4000 games), median still 13 rounds; full results in 3.11. Not adopted: 9 copies, drafts every 2 rounds, the first-Silver item (a new mechanic) and the rising reroll price. The test styles (banker) and those experiments live only in the simulator runs, not in the code.
 
 ## 4. Parameterization
 

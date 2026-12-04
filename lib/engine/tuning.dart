@@ -202,9 +202,9 @@ class Tuning {
     'rerollCost': 2,
     'stipendByRound': [4, 4, 4, 5, 5, 5, 6, 6, 6, 7],
     'interestStep': 5,
-    'interestCap': 3,
+    'interestCap': 5,
     'loserBonus': 1,
-    'startingHp': 34,
+    'startingHp': 35,
     'damageByRound': [2, 2, 2, 3, 3, 3, 4, 4, 4, 5, 5, 5],
     'damageGrowthAfterSchedule': 1,
     'marginBonuses': [
@@ -224,13 +224,13 @@ class Tuning {
     'draftRounds': [3, 6, 9, 12],
     'draftSize': 4,
     'copiesToFuse': [3, 2],
-    'ownedLetterWeight': 2.0,
+    'ownedLetterWeight': 1.5,
     'favourFromNextTurn': true,
     'topStarLeavesShop': true,
     'stars': [
       {'valueMultiplier': 1, 'itemSlots': 1},
       {'valueMultiplier': 3, 'itemSlots': 2},
-      {'valueMultiplier': 9, 'itemSlots': 3},
+      {'valueMultiplier': 7, 'itemSlots': 3},
     ],
     'rarities': [
       {'id': 'common', 'cost': 2, 'baseValue': 2, 'poolCopies': 12, 'letters': 'EAIOUNRTLS'},

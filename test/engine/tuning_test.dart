@@ -15,7 +15,7 @@ void main() {
 
   test('tuning.json parses and matches the plan', () {
     expect(t.handSize, 7);
-    expect(t.startingHp, 34);
+    expect(t.startingHp, 35);
     expect(t.rarities.map((r) => r.id), ['common', 'uncommon', 'rare', 'epic']);
     expect(t.rarities.expand((r) => r.letters.split('')).toSet().length, 26);
   });
