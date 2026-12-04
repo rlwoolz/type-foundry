@@ -36,5 +36,5 @@ Flutter web draws to a canvas: drive it with screenshots and coordinates. The de
 - M2 shop: done (engine, simulator, shop screen, showdown income, 2 Silvers → Gold, owned letters favoured, confirm dialogs). Results in DESIGN.md 3.10.
 - M3 items: done (all 12 items, attach, drafts, item tray, slot dots, item card on hover / press-and-hold, grey starters). Details in DESIGN.md 3.8 and 5.
 - After M3: items drawn as icon tiles (hover/hold for name and effect); letter tiles decluttered (one mark per corner).
-- M4: bots and `tool/simulate.dart` done; findings in DESIGN.md 3.11. HP change (26 → 34, or softer margins + HP 28) is proposed and waits for Robert; do not apply tuning changes without his OK.
+- M4: bots and `tool/simulate.dart` done; findings in DESIGN.md 3.11. Robert chose starting HP 34 (median 13 rounds). Open watch items: one-letter "chaser" shopping wins most, Double Strike and Chameleon lead the items, strong spellers find 7-letter words early. Ask Robert before changing tuning for these.
 - Git identity is repo-local: name `rlwoolz`, email = Robert's GitHub noreply address. Robert does not want his Gmail public: never commit with it.

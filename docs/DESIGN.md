@@ -85,7 +85,7 @@ Length multiplier: 3–4 letters ×1 · 5 ×1.25 · 6 ×1.5 · 7 ×2 · 8+ ×3 (
 ### 3.7 Damage
 - Loser takes damage by round: 2 (rounds 1–3), 3 (4–6), 4 (7–9), 5 (10–12), then +1 each round.
 - Margin bonus: +1 if winner's score ≥ 1.5× loser's, +2 if ≥ 2×. Tie: no damage, no loser coin.
-- Starting HP 26 is a placeholder. M4 simulation (3.11): HP 26 gives a median of 11 rounds; HP 34 gives 13. Change pending Robert's decision.
+- Starting HP 34 (Robert chose it in M4, up from the placeholder 26). Simulation (3.11): HP 26 gave a median of 11 rounds; HP 34 gives 13.
 
 ### 3.8 Items
 From drafts only. Attach during your own turn to any of your shop tiles with a free slot, in any zone. Locked once placed. No combining.
@@ -139,14 +139,14 @@ Owned-letter weight sweep (2 Silvers → Gold throughout; Golds per game for bal
 History: with the original rules (3 Silvers → Gold, no favour) Silvers were 3.5–4.3 per player but Golds only about 2% of games (a Gold needed 9 copies; one look at a given letter costs about 10 coins of rerolls). Cheaper rerolls, a 6-letter shop, more pool copies and more concentrated rarity odds were all tried and moved Golds far less.
 
 ### 3.11 Whole-game simulation (M4, `dart run tool/simulate.dart`)
-Bots shop (a random one of the five policies above each), attach every item to their most valuable tile with room, spell the best word they can see, use Blotter swaps on tiles their best word leaves out, and draft at random. Spelling skill = share of the word list known (fixed per bot) and a per-turn chance of spotting longer words: **casual** knows 50% and spots a word one letter over the minimum 70% of the time (49% two over, …); **perfect** finds the best word every time. Games are played with endless HP and the end worked out afterwards, so one run gives the exact HP sweep (bots never look at HP). 1000 games, casual v casual, current tuning (December 2026):
+Bots shop (a random one of the five policies above each), attach every item to their most valuable tile with room, spell the best word they can see, use Blotter swaps on tiles their best word leaves out, and draft at random. Spelling skill = share of the word list known (fixed per bot) and a per-turn chance of spotting longer words: **casual** knows 50% and spots a word one letter over the minimum 70% of the time (49% two over, …); **perfect** finds the best word every time. Games are played with endless HP and the end worked out afterwards, so one run gives the exact HP sweep (bots never look at HP). 1000 games, casual v casual, December 2026. Numbers are for the current tuning (HP 34) unless they say HP 26 (the placeholder before M4).
 
-- **Length:** HP 26 → median 11 rounds (middle half 10–12). Median 12–14 needs HP 30–42; **HP 34 → 13 (middle half 12–14), 7% of games over by round 10, none past 16.** Perfect spellers give the same curve.
-- **Margins:** 7% of rounds tie; of the rest, 26% give +1 and 34% give +2 margin damage. Alternative to raising HP that much: only "+1 at 2×" (no 1.5× tier) with HP 28 → median 13.
-- **Skill gaps:** strong beats casual 67%, casual beats weak 70%, perfect beats casual 81% (at HP 34: 65%, 68%, 78%).
-- **Shop:** 3.7 Silvers per player and 1.0 Gold per game at HP 26 (11 rounds); 4.7 and 1.4 at HP 34. Win rate by policy in a mixed field: chaser 73%, opportunist 59%, saver 44%, balanced 42%, roller 32%. Concentrating on one letter wins: the Gold scores ×9 and every bought tile goes into the draw pile, so spreading out dilutes the hand.
-- **Letters:** every letter within ±4 points of its buyer's policy win rate (best S, A, E +3; worst F −4, Q −3). No outlier.
-- **Items** (random drafts, so no pick bias; n ≈ 500 each, ±2 points): Chameleon 58%, Double Strike 57%, Magnet 52%, Capital 52%, Blotter 51%, Lucky 50%, Serif 49%, Long Tail 47%, Full Stop 47%, Spinner 47%, Anchor 46%, Gilded 45%. Bots use items simply (everything on the best tile, Anchor never planned for), so treat the bottom of the list as a hint.
+- **Length:** HP 26 gave a median of 11 rounds (middle half 10–12). Median 12–14 needs HP 30–42. **HP 34 (chosen) → 13 (middle half 12–14), 7% of games over by round 10, 1% past round 15, none past 16.** Perfect spellers give the same curve.
+- **Margins:** 6% of rounds tie; of the rest, 25% give +1 and 36% give +2 margin damage. The alternative Robert passed over: only "+1 at 2×" (no 1.5× tier) with HP 28 → median 13.
+- **Skill gaps:** strong beats casual 65%, casual beats weak 68%, perfect beats casual 78% (at HP 26: 67%, 70%, 81%).
+- **Shop:** 4.7 Silvers per player and 1.4 Golds per game (3.7 and 1.0 at HP 26). Win rate by policy in a mixed field: chaser 77%, opportunist 59%, saver 45%, balanced 41%, roller 28%. Concentrating on one letter wins: the Gold scores ×9 and every bought tile goes into the draw pile, so spreading out dilutes the hand.
+- **Letters:** every letter within ±4 points of its buyer's policy win rate (best S +4, E +3; worst Q −4, B −3). No outlier.
+- **Items** (random drafts, so no pick bias; n ≈ 600 each, ±2 points): Double Strike 59%, Chameleon 56%, Capital 51%, Blotter 51%, Magnet 50%, Serif 50%, Gilded 49%, Lucky 49%, Long Tail 47%, Spinner 47%, Full Stop 47%, Anchor 45%. Bots use items simply (everything on the best tile, Anchor never planned for), so treat the bottom of the list as a hint.
 - **Words:** casual spellers average 5.7 letters in rounds 1–3 and 13% of those words have 7+ letters; perfect spellers 6.4 letters and 50% (the eight starters anagram easily). Later rounds average about 5 letters as bought consonants join the hand.
 
 ## 4. Parameterization
