@@ -53,6 +53,10 @@ class _TypeFoundryAppState extends State<TypeFoundryApp> {
       Settings(store: widget.store, theme: widget.assets.theme.id);
   String? _soundsFor;
 
+  /// Tells the title screen when it is back in view, so it can look for a
+  /// saved game again.
+  final _routes = RouteObserver<ModalRoute<void>>();
+
   GameTheme get _theme => widget.assets.themeFor(_settings.theme);
 
   @override
@@ -111,7 +115,9 @@ class _TypeFoundryAppState extends State<TypeFoundryApp> {
               ),
             ),
           ),
-          home: TitleScreen(assets: widget.assets, store: widget.store),
+          navigatorObservers: [_routes],
+          home: TitleScreen(
+              assets: widget.assets, store: widget.store, routes: _routes),
         );
       },
     );

@@ -174,6 +174,44 @@ void main() {
     await tester.tap(find.text(Strings.menu));
     await tester.pumpAndSettle();
     expect(find.text(Strings.continueGame), findsOneWidget);
+
+    // Continue picks up where the game was left (spelling, with the bought
+    // tile), not where it began.
+    await tester.tap(find.text(Strings.continueGame));
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining("I'm "));
+    await tester.pumpAndSettle();
+    expect(find.text(Strings.playWord), findsOneWidget);
+  });
+
+  testWidgets('after a finished game the title offers no Continue',
+      (tester) async {
+    _landscape(tester);
+    final assets = _testAssets();
+    await tester.pumpWidget(TypeFoundryApp(assets: assets, store: SaveStore()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(Strings.newGame));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(Strings.start));
+    await tester.pumpAndSettle();
+
+    // Both players pass; then the game is decided at the showdown.
+    final c = tester.widget<GameScreen>(find.byType(GameScreen)).controller;
+    for (var turn = 0; turn < 2; turn++) {
+      c.startTurn();
+      c.endShop();
+      c.pass();
+    }
+    expect(c.state.phase, Phase.showdown);
+    c.state.winner = 0;
+    c.continueFromShowdown();
+    await tester.pumpAndSettle();
+    expect(find.text(Strings.titleScreen), findsOneWidget);
+
+    await tester.tap(find.text(Strings.titleScreen));
+    await tester.pumpAndSettle();
+    expect(find.text(Strings.newGame), findsOneWidget);
+    expect(find.text(Strings.continueGame), findsNothing);
   });
 
   testWidgets('draft: choose, take, one each; then the next round',

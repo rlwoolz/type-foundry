@@ -19,16 +19,24 @@ import 'settings_screen.dart';
 /// Title menu: Continue (when a game is saved), New game, How to play,
 /// Settings.
 class TitleScreen extends StatefulWidget {
-  const TitleScreen({super.key, required this.assets, required this.store});
+  const TitleScreen({
+    super.key,
+    required this.assets,
+    required this.store,
+    required this.routes,
+  });
 
   final GameAssets assets;
   final SaveStore store;
+
+  /// Says when the title is back in view (see [RouteAware.didPopNext]).
+  final RouteObserver<ModalRoute<void>> routes;
 
   @override
   State<TitleScreen> createState() => _TitleScreenState();
 }
 
-class _TitleScreenState extends State<TitleScreen> {
+class _TitleScreenState extends State<TitleScreen> with RouteAware {
   GameState? _saved;
   bool _loading = true;
 
@@ -37,6 +45,25 @@ class _TitleScreenState extends State<TitleScreen> {
     super.initState();
     _refresh();
   }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final route = ModalRoute.of<void>(context);
+    if (route != null) widget.routes.subscribe(this, route);
+  }
+
+  @override
+  void dispose() {
+    widget.routes.unsubscribe(this);
+    super.dispose();
+  }
+
+  /// Back in view, from whatever screen was on top (a game started from
+  /// New game replaces that screen, so only this catches its end): look
+  /// for a saved game again, as it may have moved on, ended or begun.
+  @override
+  void didPopNext() => _refresh();
 
   Future<void> _refresh() async {
     final saved = await widget.store.loadGame();
@@ -47,10 +74,8 @@ class _TitleScreenState extends State<TitleScreen> {
     });
   }
 
-  Future<void> _open(Widget screen) async {
-    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => screen));
-    await _refresh();
-  }
+  void _open(Widget screen) =>
+      Navigator.of(context).push(MaterialPageRoute(builder: (_) => screen));
 
   void _continue() {
     final controller = GameController(
