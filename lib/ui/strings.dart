@@ -46,7 +46,10 @@ abstract final class Strings {
   static const shopRow = 'Shop';
   static const benchRow = 'Bench';
   static const inPlayRow = 'In play';
+  static String tileCount(int n) => '$n ${n == 1 ? 'tile' : 'tiles'}';
   static const noneInPlay = 'None yet';
+  static const ownedMark = '✓';
+  static const ownedHint = '$ownedMark marks letters you already own';
   static const coins = 'coins';
   static String reroll(int cost) => 'Reroll: $cost ${cost == 1 ? 'coin' : 'coins'}';
   static const rerollFree = 'Reroll: free';
@@ -133,13 +136,14 @@ abstract final class Strings {
           'the shop to keep its letters for your next turn.',
       'Bench tiles are not in your bag yet. Tap one and choose '
           '${Strings.putIntoPlay}: it goes on top of your bag, so you draw it '
-          'this turn. Your ${t.starters.length} starting tiles are always in play.',
+          'this turn. Your ${t.starters.length} starting tiles are always in '
+          'play. The In play row shows every tile you draw from.',
       'Match 3: own ${t.fuseCount(0)} of the same shop letter and they fuse '
           'into one $silver tile worth ${t.stars[1].valueMultiplier} times as '
           'much. ${t.fuseCount(1)} ${silver}s make a $gold, worth '
           '${t.stars[2].valueMultiplier} times as much as the plain letter. A '
-          'highlighted letter in the shop completes a match, and letters you '
-          'already own turn up in your shop more often.',
+          'highlighted letter in the shop completes a match. Letters you '
+          'already own are marked $ownedMark and turn up in your shop more often.',
       'Sell a tile from the bench for what you paid, or from play for half. '
           'Starting tiles cannot be sold.',
       'When you are done shopping, tap ${Strings.drawTiles}: you draw '

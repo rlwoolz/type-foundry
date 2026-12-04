@@ -37,7 +37,9 @@ class ShopScreen extends StatelessWidget {
     final tileGap = layout.px('tileGap');
 
     // ------------------------------------------------------------ rows
-    final coinSize = layout.px('coinBadge');
+    final badge = layout.px('coinBadge');
+    final ownedInset = layout.px('ownedBadgeInset');
+    final ownedLetters = p.ownedShopLetters;
     Widget offer(int slot) {
       final x = p.shop[slot];
       if (x == null) return const TileSlot();
@@ -49,21 +51,31 @@ class ShopScreen extends StatelessWidget {
               highlighted: e.wouldFuse(slot),
               dimmed: p.coins < e.costOf(x),
               onTap: () => c.buy(slot)),
-          // Price sticker on the corner.
+          // Price sticker overhanging the top-left corner.
           Positioned(
-            left: -coinSize / 2,
-            top: -coinSize / 2,
+            left: -badge / 2,
+            top: -badge / 2,
             child: CoinBadge(amount: e.costOf(x)),
           ),
+          // "You own this letter" inside the bottom-left corner, clear of the
+          // neighbours' price stickers and of the value (bottom-right).
+          if (ownedLetters.contains(x.letter))
+            Positioned(
+              key: ValueKey('owned-${x.id}'),
+              left: ownedInset,
+              bottom: ownedInset,
+              child: OwnedBadge(size: layout.px('ownedBadge')),
+            ),
         ],
       );
     }
 
-    Widget own(Tile x, {double? size}) => TileView.forTile(x, t,
-        key: ValueKey('own-${x.id}'),
+    // Your own tiles. Starters can't be sold or moved, so they don't respond.
+    Widget own(Tile x, String zone, {double? size}) => TileView.forTile(x, t,
+        key: ValueKey('$zone-${x.id}'),
         size: size,
         highlighted: x.id == selected?.id,
-        onTap: () => c.selectTile(x.id));
+        onTap: x.isStarter ? null : () => c.selectTile(x.id));
 
     final shopRow = TileRow(children: [
       for (var i = 0; i < t.shopSize; i++)
@@ -72,14 +84,15 @@ class ShopScreen extends StatelessWidget {
 
     final benchRow = TileRow(children: [
       for (var i = 0; i < t.benchSize; i++)
-        if (i < p.bench.length) own(p.bench[i]) else const TileSlot(),
+        if (i < p.bench.length) own(p.bench[i], 'bench') else const TileSlot(),
     ]);
 
-    final inPlay = [...p.hand, ...p.bag, ...p.discard]
-        .where((x) => !x.isStarter)
-        .toList()
+    // Everything you draw from, starters included: A..Z, and within a letter
+    // the strongest first, starters last.
+    int rank(Tile x) => x.isStarter ? -1 : x.star;
+    final inPlay = p.deck.toList()
       ..sort((a, b) => a.letter == b.letter
-          ? b.star - a.star
+          ? rank(b) - rank(a)
           : a.letter.compareTo(b.letter));
     final rowWidth = t.shopSize * layout.unit + (t.shopSize - 1) * tileGap;
     final small = layout.px('inPlayTile');
@@ -91,18 +104,29 @@ class ShopScreen extends StatelessWidget {
           : Wrap(
               spacing: tileGap,
               runSpacing: tileGap,
-              children: [for (final x in inPlay) own(x, size: small)],
+              children: [for (final x in inPlay) own(x, 'deck', size: small)],
             ),
     );
 
-    Widget labelled(String label, Widget row) => Row(
+    Widget labelled(String label, Widget row, {String? note}) => Row(
           mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: note == null
+              ? CrossAxisAlignment.center
+              : CrossAxisAlignment.start,
           children: [
             SizedBox(
               width: layout.px('rowLabel'),
-              child: Text(label,
-                  style: layout.textStyle('bodyText', theme.textMuted,
-                      weight: FontWeight.bold)),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(label,
+                      style: layout.textStyle('bodyText', theme.textMuted,
+                          weight: FontWeight.bold)),
+                  if (note != null)
+                    Text(note,
+                        style: layout.textStyle('smallText', theme.textMuted)),
+                ],
+              ),
             ),
             row,
           ],
@@ -165,6 +189,8 @@ class ShopScreen extends StatelessWidget {
     // ---------------------------------------------------------- message
     final anyMatch = [for (var i = 0; i < p.shop.length; i++) e.wouldFuse(i)]
         .any((x) => x);
+    final anyOwned =
+        p.shop.whereType<Tile>().any((x) => ownedLetters.contains(x.letter));
     final fusedTile = c.justFused.isEmpty ? null : c.justFused.last;
     final (String message, Color color) = switch (c.shopFailure) {
       Failure.notEnoughCoins => (Strings.notEnoughCoins, theme.danger),
@@ -181,6 +207,7 @@ class ShopScreen extends StatelessWidget {
         ),
       null when p.shopLocked => (Strings.lockedHint, theme.textMuted),
       null when anyMatch => (Strings.matchHint, theme.highlight),
+      null when anyOwned => (Strings.ownedHint, theme.textMuted),
       null => (Strings.tapToBuy(p.name), theme.textMuted),
     };
 
@@ -210,7 +237,8 @@ class ShopScreen extends StatelessWidget {
                           SizedBox(height: pad),
                           labelled(Strings.benchRow, benchRow),
                           SizedBox(height: pad),
-                          labelled(Strings.inPlayRow, inPlayRow),
+                          labelled(Strings.inPlayRow, inPlayRow,
+                              note: Strings.tileCount(inPlay.length)),
                         ],
                       ),
                       SizedBox(width: layout.px('shopColumnGap')),

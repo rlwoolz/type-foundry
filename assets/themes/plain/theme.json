@@ -21,6 +21,9 @@
     "coin": "#F2C14E",
     "coinEdge": "#B8862B",
     "coinText": "#2B2620",
+    "owned": "#4FA35A",
+    "ownedEdge": "#2E6B38",
+    "ownedText": "#FFFFFF",
     "tileText": "#2B2620",
     "starterTile": "#EDE6D6",
     "rarity": {
@@ -81,6 +84,8 @@
 
     "coinBadge": 0.36,
     "coinBadgeLarge": 0.5,
+    "ownedBadge": 0.3,
+    "ownedBadgeInset": 0.07,
     "coinText": 0.55,
     "coinBorder": 0.07,
     "rowLabel": 1.3,

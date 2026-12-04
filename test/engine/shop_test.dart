@@ -103,6 +103,16 @@ void main() {
       }
     });
 
+    test('owned letters: shop tiles in any zone, never starters', () {
+      final e = inShop();
+      final p = e.state.activePlayer;
+      expect(p.ownedShopLetters, isEmpty); // only starters so far
+      p.bench.add(lead(e, 'Q'));
+      p.discard.add(lead(e, 'K', star: 1));
+      expect(p.ownedShopLetters, {'Q', 'K'});
+      expect(p.deck.length, e.t.starters.length + 1); // bench not included
+    });
+
     test('letters the player owns are favoured by ownedLetterWeight', () {
       final t = e0.t;
       final common = t.rarities.first.letters.split('');

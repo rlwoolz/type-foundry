@@ -13,6 +13,7 @@ import 'package:type_foundry/ui/game_assets.dart';
 import 'package:type_foundry/ui/save_store.dart';
 import 'package:type_foundry/ui/strings.dart';
 import 'package:type_foundry/ui/theme/game_theme.dart';
+import 'package:type_foundry/ui/widgets/tile_view.dart';
 
 GameAssets _testAssets() {
   final tuning = Tuning.fromJson(
@@ -87,27 +88,40 @@ void main() {
     Finder keyed(String prefix) => find.byWidgetPredicate((w) =>
         w.key is ValueKey<String> &&
         (w.key! as ValueKey<String>).value.startsWith(prefix));
+    final starters = assets.tuning.starters.length;
     expect(keyed('shop-'), findsNWidgets(assets.tuning.shopSize));
-    expect(keyed('own-'), findsNothing);
+    expect(keyed('bench-'), findsNothing);
+    expect(keyed('owned-'), findsNothing);
+    // The In play row shows the whole deck: the starters to begin with.
+    expect(keyed('deck-'), findsNWidgets(starters));
     await tester.tap(keyed('shop-').first);
     await tester.pumpAndSettle();
     expect(keyed('shop-'), findsNWidgets(assets.tuning.shopSize - 1));
-    expect(keyed('own-'), findsOneWidget);
+    expect(keyed('bench-'), findsOneWidget);
+
+    // Every remaining offer of the letter just bought is marked as owned.
+    final bought = tester.widget<TileView>(keyed('bench-')).letter;
+    final sameLetter = tester
+        .widgetList<TileView>(keyed('shop-'))
+        .where((w) => w.letter == bought)
+        .length;
+    expect(keyed('owned-'), findsNWidgets(sameLetter));
 
     // Put into play asks first; Cancel keeps the tile on the bench.
-    await tester.tap(keyed('own-'));
+    await tester.tap(keyed('bench-'));
     await tester.pumpAndSettle();
     await tester.tap(find.text(Strings.putIntoPlay));
     await tester.pumpAndSettle();
     expect(find.textContaining('into play?'), findsOneWidget);
     await tester.tap(find.text(Strings.cancel));
     await tester.pumpAndSettle();
-    expect(find.text(Strings.noneInPlay), findsOneWidget);
+    expect(keyed('bench-'), findsOneWidget);
     await tester.tap(find.text(Strings.putIntoPlay));
     await tester.pumpAndSettle();
     await tester.tap(find.text(Strings.putIntoPlay).last);
     await tester.pumpAndSettle();
-    expect(find.text(Strings.noneInPlay), findsNothing);
+    expect(keyed('bench-'), findsNothing);
+    expect(keyed('deck-'), findsNWidgets(starters + 1));
 
     await tester.tap(find.text(Strings.drawTiles));
     await tester.pumpAndSettle();

@@ -120,10 +120,7 @@ class GameEngine {
     final old = p.shop.whereType<Tile>().toList();
     final oldLetters = (old.map((x) => x.letter).toList()..sort()).join();
     // Letters the player already owns show up more often.
-    final owned = {
-      for (final x in p.ownedTiles)
-        if (!x.isStarter) x.letter,
-    };
+    final owned = p.ownedShopLetters;
 
     var letters = <String>[];
     for (var attempt = 0; attempt < _rerollAttempts; attempt++) {

@@ -89,6 +89,16 @@ class PlayerState {
   /// Every shop tile and starter this player owns (not the shop offers).
   Iterable<Tile> get ownedTiles => [...hand, ...bag, ...discard, ...bench];
 
+  /// Every tile this player draws from: hand, bag and discard (not bench).
+  Iterable<Tile> get deck => [...hand, ...bag, ...discard];
+
+  /// Letters of the shop tiles this player owns, any zone and star.
+  /// Starters do not count (they never fuse).
+  Set<String> get ownedShopLetters => {
+        for (final x in ownedTiles)
+          if (!x.isStarter) x.letter,
+      };
+
   factory PlayerState.fromJson(Map<String, dynamic> j) => PlayerState(
         name: j['name'] as String,
         hp: j['hp'] as int,
