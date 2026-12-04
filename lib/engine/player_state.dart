@@ -40,6 +40,7 @@ class PlayerState {
     this.submission,
     this.botLevel,
     this.botSeed = 0,
+    this.favouredLetters,
   })  : bag = bag ?? [],
         discard = discard ?? [],
         hand = hand ?? [],
@@ -67,6 +68,12 @@ class PlayerState {
 
   /// A locked shop is not refilled at the start of the next shop phase.
   bool shopLocked;
+
+  /// Shop letters this player had in play when their latest turn began:
+  /// the letters their shop favours this turn when
+  /// `Tuning.favourFromNextTurn` is on. Null before their first turn (and
+  /// in saves from before this rule).
+  Set<String>? favouredLetters;
 
   /// Rerolls that cost nothing in this player's next shop (from items).
   /// Unused ones expire when that shop ends.
@@ -110,6 +117,8 @@ class PlayerState {
         'submission': submission?.toJson(),
         if (botLevel != null) 'botLevel': botLevel,
         if (botLevel != null) 'botSeed': botSeed,
+        if (favouredLetters != null)
+          'favoured': (favouredLetters!.toList()..sort()),
       };
 
   /// Every shop tile and starter this player owns (not the shop offers).
@@ -123,6 +132,19 @@ class PlayerState {
   Set<String> get ownedShopLetters => {
         for (final x in ownedTiles)
           if (!x.isStarter) x.letter,
+      };
+
+  /// Letters of the shop tiles this player has in play (hand, bag,
+  /// discard; not the bench).
+  Set<String> get inPlayShopLetters => {
+        for (final x in deck)
+          if (!x.isStarter) x.letter,
+      };
+
+  /// Letters this player owns a shop tile of at [star] or higher, any zone.
+  Set<String> lettersAtStar(int star) => {
+        for (final x in ownedTiles)
+          if (!x.isStarter && x.star >= star) x.letter,
       };
 
   factory PlayerState.fromJson(Map<String, dynamic> j) => PlayerState(
@@ -149,5 +171,8 @@ class PlayerState {
                 Map<String, dynamic>.from(j['submission'] as Map)),
         botLevel: j['botLevel'] as int?,
         botSeed: (j['botSeed'] ?? 0) as int,
+        favouredLetters: j['favoured'] == null
+            ? null
+            : Set<String>.from(j['favoured'] as List),
       );
 }

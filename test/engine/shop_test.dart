@@ -6,6 +6,7 @@ import 'package:type_foundry/engine/game_state.dart';
 import 'package:type_foundry/engine/pool.dart';
 import 'package:type_foundry/engine/rng.dart';
 import 'package:type_foundry/engine/tile.dart';
+import 'package:type_foundry/engine/tuning.dart';
 
 import 'test_helpers.dart';
 
@@ -135,6 +136,94 @@ void main() {
       final n = common.length, w = t.ownedLetterWeight;
       expect(share(favoured: false), closeTo(1 / n, 0.01));
       expect(share(favoured: true), closeTo(w / (w + n - 1), 0.01));
+    });
+
+    test('favour counts what was in play when the turn began, not new buys',
+        () {
+      final e = newEngine();
+      final me = e.state.active;
+      final p = e.state.activePlayer;
+      p.bag.add(lead(e, 'K')); // in play before the turn
+      p.bench.add(lead(e, 'Q')); // owned, but never put into play
+      e.beginTurn();
+      expect(e.shopFavoured(p), {'K'});
+
+      // Bought and put into play this turn: not favoured on a reroll.
+      p.coins = 100;
+      offer(e, 'D');
+      e.buy(0);
+      e.putIntoPlay(p.bench.firstWhere((x) => x.letter == 'D').id);
+      e.reroll();
+      expect(e.shopFavoured(p), {'K'});
+      // A resume mid-shop keeps the same favour.
+      final resumed =
+          GameState.fromJson(jsonDecode(jsonEncode(e.state.toJson())));
+      expect(resumed.players[me].favouredLetters, {'K'});
+
+      // From the next turn on it is.
+      e.endShop();
+      e.pass();
+      toSpell(e);
+      e.pass();
+      e.continueFromShowdown();
+      while (e.state.active != me) {
+        toSpell(e);
+        e.pass();
+      }
+      e.beginTurn();
+      expect(e.shopFavoured(p), {'K', 'D'});
+    });
+
+    test('without favourFromNextTurn every owned letter counts at once', () {
+      final t = Tuning.fromJson(
+          loadTuning().toJson()..['favourFromNextTurn'] = false);
+      final e = newEngine(tuning: t);
+      e.beginTurn();
+      final p = e.state.activePlayer;
+      p.bench.add(lead(e, 'Q'));
+      expect(e.shopFavoured(p), {'Q'});
+    });
+
+    test('a letter owned at the top star is no longer offered', () {
+      final e = inShop(coins: 100000);
+      final p = e.state.activePlayer;
+      final gold = e.t.maxStar;
+      p.discard.add(lead(e, 'E', star: gold));
+      p.bench.add(lead(e, 'R', star: gold - 1)); // a Silver: still offered
+      expect(e.shopExcluded(p), {'E'});
+      var sawR = false;
+      for (var i = 0; i < 300; i++) {
+        e.reroll();
+        final letters = p.shop.whereType<Tile>().map((x) => x.letter);
+        expect(letters, isNot(contains('E')));
+        sawR |= letters.contains('R');
+      }
+      expect(sawR, isTrue);
+
+      // Sold, the letter comes back.
+      e.sell(p.discard.firstWhere((x) => x.letter == 'E').id);
+      expect(e.shopExcluded(p), isEmpty);
+
+      final off = Tuning.fromJson(
+          loadTuning().toJson()..['topStarLeavesShop'] = false);
+      final e2 = newEngine(tuning: off);
+      e2.state.activePlayer.bag.add(lead(e2, 'E', star: gold));
+      expect(e2.shopExcluded(e2.state.activePlayer), isEmpty);
+    });
+
+    test('an excluded letter is never taken from the pool', () {
+      final t = e0.t;
+      final common = t.rarities.first.letters.split('');
+      final pool = Pool.full(t);
+      final rng = Rng(3);
+      for (var i = 0; i < 2000; i++) {
+        final l = pool.takeFromRarity(t, 0, rng, excluded: {common.first});
+        expect(l, isNot(common.first));
+        pool.put(l!, 1);
+      }
+      // Only excluded letters left in a rarity: nothing to take there.
+      final only = Pool({common.first: 5});
+      expect(only.takeFromRarity(t, 0, rng, excluded: {common.first}), isNull);
     });
 
     test('a locked shop keeps its offers into the next round', () {

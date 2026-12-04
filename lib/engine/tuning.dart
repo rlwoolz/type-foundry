@@ -130,6 +130,8 @@ class Tuning {
     required this.rarities,
     required this.shopOdds,
     required this.ownedLetterWeight,
+    required this.favourFromNextTurn,
+    required this.topStarLeavesShop,
   });
 
   final int handSize;
@@ -174,6 +176,17 @@ class Tuning {
   /// the pool. 1 means no favour.
   final double ownedLetterWeight;
 
+  /// True: [ownedLetterWeight] favours only letters the player had in play
+  /// (bag, hand or discard) when their turn began, so a tile bought or put
+  /// into play this turn counts from their next turn (rerolling right after
+  /// a buy gains nothing). False: every owned shop letter, bench included,
+  /// counts at once.
+  final bool favourFromNextTurn;
+
+  /// True: once a player owns a tile of a letter at the top star (Gold),
+  /// their shop no longer offers that letter.
+  final bool topStarLeavesShop;
+
   // ---------------------------------------------------------------- loading
 
   /// Safety-net defaults. See the library comment.
@@ -212,6 +225,8 @@ class Tuning {
     'draftSize': 4,
     'copiesToFuse': [3, 2],
     'ownedLetterWeight': 2.0,
+    'favourFromNextTurn': true,
+    'topStarLeavesShop': true,
     'stars': [
       {'valueMultiplier': 1, 'itemSlots': 1},
       {'valueMultiplier': 3, 'itemSlots': 2},
@@ -287,6 +302,8 @@ class Tuning {
       shopOdds: maps('shopOdds').map(ShopOdds.fromJson).toList()
         ..sort((a, b) => a.fromRound.compareTo(b.fromRound)),
       ownedLetterWeight: d('ownedLetterWeight'),
+      favourFromNextTurn: v('favourFromNextTurn') as bool,
+      topStarLeavesShop: v('topStarLeavesShop') as bool,
     );
     t.validate();
     return t;
@@ -321,6 +338,8 @@ class Tuning {
         'rarities': rarities.map((e) => e.toJson()).toList(),
         'shopOdds': shopOdds.map((e) => e.toJson()).toList(),
         'ownedLetterWeight': ownedLetterWeight,
+        'favourFromNextTurn': favourFromNextTurn,
+        'topStarLeavesShop': topStarLeavesShop,
       };
 
   /// Throws [FormatException] if the tuning is internally inconsistent.

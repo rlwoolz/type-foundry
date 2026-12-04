@@ -28,13 +28,15 @@ class Pool {
       counts[letter] = count(letter) + copies;
 
   /// Takes one copy of a letter of [rarity], weighted by copies remaining;
-  /// letters in [favoured] weigh [Tuning.ownedLetterWeight] times as much.
-  /// Returns null if that rarity is empty.
+  /// letters in [favoured] weigh [Tuning.ownedLetterWeight] times as much and
+  /// letters in [excluded] are never taken. Returns null if that rarity has
+  /// nothing left to take.
   String? takeFromRarity(Tuning t, int rarity, Rng rng,
-      {Set<String> favoured = const {}}) {
+      {Set<String> favoured = const {}, Set<String> excluded = const {}}) {
     final letters = t.rarities[rarity].letters.split('');
-    double weight(String l) =>
-        count(l) * (favoured.contains(l) ? t.ownedLetterWeight : 1.0);
+    double weight(String l) => excluded.contains(l)
+        ? 0
+        : count(l) * (favoured.contains(l) ? t.ownedLetterWeight : 1.0);
     final total = letters.fold<double>(0, (sum, l) => sum + weight(l));
     if (total <= 0) return null;
     var pick = rng.nextDouble() * total;
@@ -55,8 +57,10 @@ class Pool {
   /// Rolls one shop offer for [round]: picks a rarity by the round's odds,
   /// falling back to the next lower rarity (then higher) if it is empty.
   /// [favoured] letters (ones the player owns) are more likely within a
-  /// rarity. Returns null only if the whole pool is empty.
-  String? roll(Tuning t, int round, Rng rng, {Set<String> favoured = const {}}) {
+  /// rarity; [excluded] letters are never offered. Returns null only if
+  /// nothing is left to offer.
+  String? roll(Tuning t, int round, Rng rng,
+      {Set<String> favoured = const {}, Set<String> excluded = const {}}) {
     final weights = t.shopWeightsForRound(round);
     final totalWeight = weights.fold<num>(0, (a, b) => a + b);
     var rarity = 0;
@@ -71,11 +75,13 @@ class Pool {
       }
     }
     for (var i = rarity; i >= 0; i--) {
-      final letter = takeFromRarity(t, i, rng, favoured: favoured);
+      final letter =
+          takeFromRarity(t, i, rng, favoured: favoured, excluded: excluded);
       if (letter != null) return letter;
     }
     for (var i = rarity + 1; i < t.rarities.length; i++) {
-      final letter = takeFromRarity(t, i, rng, favoured: favoured);
+      final letter =
+          takeFromRarity(t, i, rng, favoured: favoured, excluded: excluded);
       if (letter != null) return letter;
     }
     return null;

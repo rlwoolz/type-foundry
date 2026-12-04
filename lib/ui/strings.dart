@@ -191,7 +191,12 @@ abstract final class Strings {
           'much. ${t.fuseCount(1)} ${silver}s make a $gold, worth '
           '${t.stars[2].valueMultiplier} times as much as the plain letter. A '
           'highlighted letter in the shop completes a match. Letters you '
-          'already own are marked $ownedMark and turn up in your shop more often.',
+          'already own are marked $ownedMark'
+          '${t.favourFromNextTurn ? '. Once a letter is in play, it turns up '
+              'in your shop more often from your next turn on.' : ' and turn '
+              'up in your shop more often.'}'
+          '${t.topStarLeavesShop ? ' Once you have a $gold of a letter, your '
+              'shop stops offering it.' : ''}',
       'Sell a tile from the bench for what you paid, or from play for half. '
           'Starting tiles cannot be sold.',
       'When you are done shopping, tap ${Strings.drawTiles}: you draw '

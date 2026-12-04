@@ -122,6 +122,9 @@ class GameEngine {
   Failure? beginTurn() {
     if (state.phase != Phase.handoff) return Failure.wrongPhase;
     final p = state.activePlayer;
+    // What is in play now is what this turn's shop favours (see
+    // Tuning.favourFromNextTurn).
+    p.favouredLetters = p.inPlayShopLetters;
     if (!p.shopLocked || p.shop.isEmpty) _rollShop(p, avoidRepeat: false);
     p.shopLocked = false;
     state.phase = Phase.shop;
@@ -133,19 +136,32 @@ class GameEngine {
   /// How many times a reroll retries to avoid showing the same letters.
   static const _rerollAttempts = 10;
 
+  /// Letters that show up more often in [p]'s shop: the ones they had in
+  /// play when this turn began, or (without [Tuning.favourFromNextTurn])
+  /// every letter they own.
+  Set<String> shopFavoured(PlayerState p) => t.favourFromNextTurn
+      ? (p.favouredLetters ?? p.inPlayShopLetters)
+      : p.ownedShopLetters;
+
+  /// Letters [p]'s shop no longer offers: ones they own at the top star
+  /// (with [Tuning.topStarLeavesShop]).
+  Set<String> shopExcluded(PlayerState p) =>
+      t.topStarLeavesShop ? p.lettersAtStar(t.maxStar) : const {};
+
   /// Replaces the player's shop offers with new ones from the pool. The old
   /// offers are held out while rolling, then returned.
   void _rollShop(PlayerState p, {required bool avoidRepeat}) {
     final old = p.shop.whereType<Tile>().toList();
     final oldLetters = (old.map((x) => x.letter).toList()..sort()).join();
-    // Letters the player already owns show up more often.
-    final owned = p.ownedShopLetters;
+    final favoured = shopFavoured(p);
+    final excluded = shopExcluded(p);
 
     var letters = <String>[];
     for (var attempt = 0; attempt < _rerollAttempts; attempt++) {
       letters = [
         for (var i = 0; i < t.shopSize; i++)
-          pool.roll(t, state.round, rng, favoured: owned),
+          pool.roll(t, state.round, rng,
+              favoured: favoured, excluded: excluded),
       ].whereType<String>().toList();
       final same = (List.of(letters)..sort()).join() == oldLetters;
       if (!avoidRepeat || !same || attempt == _rerollAttempts - 1) break;
