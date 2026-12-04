@@ -539,17 +539,9 @@ class GameEngine {
   }
 
   /// Damage dealt this round to a loser who scored [loserScore] against
-  /// [winnerScore]: the round's base damage plus the best margin bonus met.
-  int damageFor(int winnerScore, int loserScore) {
-    var bonus = 0;
-    for (final m in t.marginBonuses) {
-      final met = loserScore <= 0
-          ? winnerScore > 0
-          : winnerScore >= m.ratio * loserScore;
-      if (met && m.bonus > bonus) bonus = m.bonus;
-    }
-    return t.damageForRound(state.round) + bonus;
-  }
+  /// [winnerScore] (see [Tuning.damage]).
+  int damageFor(int winnerScore, int loserScore) =>
+      t.damage(state.round, winnerScore, loserScore);
 
   /// Everyone has seen the showdown: end the game, hold a draft (after a
   /// draft round) or start the next round.

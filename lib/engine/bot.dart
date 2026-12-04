@@ -1,0 +1,440 @@
+/// Computer players, for the balance simulator (`tool/simulate.dart`), the
+/// shop-odds tool and tests. Not used by the app.
+///
+/// A bot shops by a [ShopPolicy], attaches each item to its most valuable
+/// tile with a free slot, spells the best word it can find within its
+/// [SpellingSkill], uses swaps on tiles its best word leaves out, and drafts
+/// at random (so item win rates are not skewed by how bots pick).
+library;
+
+import 'game_engine.dart';
+import 'item.dart';
+import 'player_state.dart';
+import 'rng.dart';
+import 'scoring.dart';
+import 'tile.dart';
+import 'tuning.dart';
+import 'word_finder.dart';
+
+/// How a bot spends its coins in the shop.
+class ShopPolicy {
+  const ShopPolicy(this.name, this.describe,
+      {required this.reserve,
+      required this.newPerTurn,
+      required this.maxRerolls,
+      this.focus = false,
+      this.goForGoldAt});
+
+  final String name;
+  final String describe;
+
+  /// Once it owns this many first-star copies' worth of one letter, it
+  /// behaves like a chaser for that letter (all coins, unlimited rerolls).
+  final int Function(Tuning t)? goForGoldAt;
+
+  /// Chases a single letter (its most-owned one) instead of every letter it
+  /// owns, and buys new letters only until it has one to chase.
+  final bool focus;
+
+  /// Coins kept back for interest (ignored to complete a match 3).
+  final int Function(Tuning t) reserve;
+
+  /// Letters it does not own yet that it buys per turn.
+  final int newPerTurn;
+
+  /// Rerolls per turn at most.
+  final int maxRerolls;
+}
+
+/// "As many as it can afford".
+const _unlimited = 1 << 20;
+
+final List<ShopPolicy> shopPolicies = [
+  ShopPolicy('saver', 'keeps max interest, 1 reroll a turn',
+      reserve: (t) => t.interestStep * t.interestCap,
+      newPerTurn: 1,
+      maxRerolls: 1),
+  ShopPolicy('balanced', 'keeps 1 interest step, 2 rerolls a turn',
+      reserve: (t) => t.interestStep, newPerTurn: 1, maxRerolls: 2),
+  ShopPolicy('roller', 'spends everything, rerolls until broke',
+      reserve: (t) => 0, newPerTurn: 1, maxRerolls: _unlimited),
+  ShopPolicy('opportunist', 'balanced, all in once it has a Silver + 1 more',
+      reserve: (t) => t.interestStep,
+      newPerTurn: 1,
+      maxRerolls: 2,
+      goForGoldAt: (t) => t.copiesInStar(1) + 1),
+  ShopPolicy('chaser', 'picks one letter, spends everything chasing it',
+      reserve: (t) => 0,
+      newPerTurn: 1,
+      maxRerolls: _unlimited,
+      focus: true),
+];
+
+ShopPolicy shopPolicyNamed(String name) => shopPolicies.firstWhere(
+    (p) => p.name == name,
+    orElse: () => throw ArgumentError('Unknown shop policy "$name"'));
+
+/// How well a bot spells. [perfect] finds the best-scoring word every time.
+class SpellingSkill {
+  const SpellingSkill({this.vocabulary = 1.0, this.sight = 1.0});
+
+  static const perfect = SpellingSkill();
+
+  /// Share of the word list the bot knows: a fixed random share per bot.
+  final double vocabulary;
+
+  /// Chance of spotting a word it knows, per letter beyond the minimum word
+  /// length: shortest words are always seen, one letter longer with chance
+  /// [sight], two letters longer [sight]², and so on. Rolled every turn, so
+  /// long words are found now and then rather than never.
+  final double sight;
+
+  @override
+  String toString() => 'vocabulary $vocabulary, sight $sight';
+}
+
+/// What a bot did, for the simulator's statistics. Rounds are 1-based.
+class BotStats {
+  /// Round of each Silver and each Gold made.
+  final List<int> silverRounds = [];
+  final List<int> goldRounds = [];
+
+  /// Each letter bought and the round it was first bought.
+  final Map<String, int> lettersBought = {};
+
+  /// Items drafted, with the round of the draft (after that round's
+  /// showdown).
+  final List<(String, int)> itemsDrafted = [];
+
+  int bought = 0;
+  int rerolls = 0;
+  int swaps = 0;
+}
+
+/// A word a bot could play: which hand tiles, in order, as which letters.
+class Play {
+  const Play({
+    required this.tiles,
+    required this.word,
+    required this.playAs,
+    required this.score,
+    required this.value,
+  });
+
+  final List<Tile> tiles;
+  final String word;
+
+  /// Letters chosen for tiles played as another letter, by tile id.
+  final Map<int, String> playAs;
+
+  /// Score without chance effects (as the spelling preview shows it).
+  final int score;
+
+  /// What the bot thinks it is worth: [score] plus coins and next-turn
+  /// effects at [Bot.coinValue] points per coin.
+  final double value;
+}
+
+class Bot {
+  Bot({
+    required this.policy,
+    this.finder,
+    this.skill = SpellingSkill.perfect,
+    int seed = 0,
+    this.coinValue = 0.5,
+    this.maxArrangements = 24,
+  })  : _rng = Rng(seed),
+        _vocabularySeed = seed & 0x3FFFFFFF;
+
+  final ShopPolicy policy;
+
+  /// Anagram index of the word list; without one the bot always passes.
+  final WordFinder? finder;
+  final SpellingSkill skill;
+
+  /// Points a coin (or a free reroll's worth of coins) is worth to the bot
+  /// when choosing between words.
+  final double coinValue;
+
+  /// Tile arrangements tried per word at most (tiles that are alike count
+  /// once).
+  final int maxArrangements;
+
+  final Rng _rng;
+  final int _vocabularySeed;
+  final BotStats stats = BotStats();
+
+  // ---------------------------------------------------------------- shop
+
+  /// The active player's shop phase: buy, reroll, lock, attach items. Does
+  /// not end the shop.
+  void shop(GameEngine e) {
+    final p = e.state.activePlayer;
+    final t = e.t;
+    final goal = _target(e, p);
+    final allIn = policy.goForGoldAt != null &&
+        goal != null &&
+        goal.$2 >= policy.goForGoldAt!(t);
+    final focus = policy.focus || allIn;
+    final reserve = allIn ? 0 : policy.reserve(t);
+    final maxRerolls = allIn ? _unlimited : policy.maxRerolls;
+    var newBought = 0, rerolls = 0;
+    bool wanted(String letter) =>
+        focus ? letter == _target(e, p)?.$1 : _owns(p, letter);
+    int newAllowed() => focus && _target(e, p) != null ? 0 : policy.newPerTurn;
+
+    bool tryBuy(int slot) {
+      final letter = p.shop[slot]?.letter;
+      if (letter == null || e.buy(slot) != null) return false;
+      stats.bought++;
+      stats.lettersBought.putIfAbsent(letter, () => e.state.round);
+      for (final f in e.lastFused) {
+        if (f.star == 1) stats.silverRounds.add(e.state.round);
+        if (f.star == 2) stats.goldRounds.add(e.state.round);
+      }
+      // Everything goes into play; fuses look at every zone anyway.
+      for (final x in List.of(p.bench)) {
+        e.putIntoPlay(x.id);
+      }
+      return true;
+    }
+
+    while (true) {
+      var boughtAny = false;
+      for (var i = 0; i < p.shop.length; i++) {
+        final x = p.shop[i];
+        if (x == null) continue;
+        final cost = e.costOf(x);
+        if (e.wouldFuse(i)) {
+          boughtAny |= tryBuy(i);
+        } else if (wanted(x.letter)) {
+          if (p.coins - cost >= reserve) boughtAny |= tryBuy(i);
+        } else if (!_owns(p, x.letter) &&
+            newBought < newAllowed() &&
+            p.coins - cost >= reserve) {
+          if (tryBuy(i)) {
+            newBought++;
+            boughtAny = true;
+          }
+        }
+      }
+      if (boughtAny) continue;
+      final canReroll = p.freeRerolls > 0 || p.coins - t.rerollCost >= reserve;
+      if (rerolls < maxRerolls && canReroll && e.reroll() == null) {
+        rerolls++;
+        stats.rerolls++;
+        continue;
+      }
+      break;
+    }
+
+    // Lock to keep a match 3 it could not afford this turn.
+    final wantLock = [for (var i = 0; i < p.shop.length; i++) e.wouldFuse(i)]
+        .any((x) => x);
+    if (wantLock != p.shopLocked) e.toggleLock();
+
+    attachItems(e);
+  }
+
+  /// Attaches every tray item to the most valuable tile with a free slot.
+  void attachItems(GameEngine e) {
+    final p = e.state.activePlayer;
+    for (final id in List.of(p.itemTray)) {
+      Tile? best;
+      for (final x in p.ownedTiles) {
+        if (!e.hasFreeSlot(x)) continue;
+        if (best == null || x.baseValue(e.t) > best.baseValue(e.t)) best = x;
+      }
+      if (best == null) return;
+      e.attachItem(id, best.id);
+    }
+  }
+
+  // --------------------------------------------------------------- spell
+
+  /// The active player's spell phase: use swaps, then play the best word
+  /// found, or pass.
+  void spell(GameEngine e) {
+    final p = e.state.activePlayer;
+    while (p.swaps > 0) {
+      final used = {for (final x in bestPlay(e)?.tiles ?? const <Tile>[]) x.id};
+      final spare = p.hand.where((x) => !used.contains(x.id)).toList();
+      if (spare.isEmpty) break;
+      spare.sort((a, b) => a.baseValue(e.t) - b.baseValue(e.t));
+      if (e.swapTile(spare.first.id) != null) break;
+      stats.swaps++;
+    }
+    final play = bestPlay(e);
+    if (play == null ||
+        e.submitWord([for (final x in play.tiles) x.id], playAs: play.playAs) !=
+            null) {
+      e.pass();
+    }
+  }
+
+  /// The most valuable word this bot can see in the active player's hand
+  /// this turn, or null if it sees none.
+  Play? bestPlay(GameEngine e) {
+    final finder = this.finder;
+    if (finder == null) return null;
+    final t = e.t;
+    final p = e.state.activePlayer;
+    final hand = p.hand;
+    final minLength = t.minWordLength;
+    final letters = [for (final x in hand) x.letter + e.wildLetters(x)];
+
+    // Every multiset of letters the hand can make, as an anagram key.
+    final keys = <String>{};
+    for (var mask = 1; mask < (1 << hand.length); mask++) {
+      final picked = [
+        for (var i = 0; i < hand.length; i++)
+          if (mask & (1 << i) != 0) letters[i]
+      ];
+      if (picked.length < minLength) continue;
+      _keys(picked, 0, <int>[], keys);
+    }
+
+    final seen = <String>{};
+    Play? best;
+    for (final key in keys) {
+      for (final word in finder.wordsFor(key)) {
+        if (!seen.add(word)) continue;
+        if (t.noRepeatWords && p.wordsPlayed.contains(word.toLowerCase())) {
+          continue;
+        }
+        if (!_knows(word) || !_spots(word.length - minLength)) continue;
+        final play = _bestArrangement(e, hand, letters, word);
+        if (play != null && (best == null || play.value > best.value)) {
+          best = play;
+        }
+      }
+    }
+    return best;
+  }
+
+  /// Adds the anagram keys of [picked] (each entry: the letters one tile
+  /// may be played as) to [keys].
+  static void _keys(
+      List<String> picked, int k, List<int> acc, Set<String> keys) {
+    if (k == picked.length) {
+      keys.add(String.fromCharCodes(List.of(acc)..sort()));
+      return;
+    }
+    final options = picked[k];
+    for (var j = 0; j < options.length; j++) {
+      acc.add(options.codeUnitAt(j));
+      _keys(picked, k + 1, acc, keys);
+      acc.removeLast();
+    }
+  }
+
+  /// The best way to lay [word] out of [hand] (which tile in which place),
+  /// where [letters] lists what each hand tile may be played as.
+  Play? _bestArrangement(
+      GameEngine e, List<Tile> hand, List<String> letters, String word) {
+    final n = word.length;
+    final chosen = List<Tile?>.filled(n, null);
+    final used = List<bool>.filled(hand.length, false);
+    var tries = 0;
+    Play? best;
+
+    void place(int pos) {
+      if (tries >= maxArrangements) return;
+      if (pos == n) {
+        tries++;
+        final play = _evaluate(e, [for (final x in chosen) x!], word);
+        if (best == null || play.value > best!.value) best = play;
+        return;
+      }
+      final ch = word[pos];
+      final alike = <String>{};
+      for (var i = 0; i < hand.length; i++) {
+        if (used[i] || !letters[i].contains(ch)) continue;
+        final x = hand[i];
+        // Identical tiles give identical scores: try one of them.
+        if (!alike.add('${x.kind.name}${x.letter}${x.star}${x.items}')) continue;
+        used[i] = true;
+        chosen[pos] = x;
+        place(pos + 1);
+        used[i] = false;
+      }
+    }
+
+    place(0);
+    return best;
+  }
+
+  Play _evaluate(GameEngine e, List<Tile> tiles, String word) {
+    final score = scoreWord(tiles, word, e.t, items: e.itemDefs).total;
+    final fx = playedEffects(tiles, e.itemDefs);
+    final value = score +
+        coinValue *
+            (fx.coins +
+                fx.freeRerolls * e.t.rerollCost +
+                fx.extraDraw +
+                fx.swaps);
+    return Play(
+      tiles: tiles,
+      word: word,
+      playAs: {
+        for (var i = 0; i < tiles.length; i++)
+          if (tiles[i].letter != word[i]) tiles[i].id: word[i],
+      },
+      score: score,
+      value: value,
+    );
+  }
+
+  /// True if the word is in this bot's share of the word list. The share is
+  /// fixed per bot: a hash of the word and the bot's seed.
+  bool _knows(String word) {
+    if (skill.vocabulary >= 1) return true;
+    var h = _vocabularySeed;
+    for (final c in word.codeUnits) {
+      h = (h * 33 + c) & 0x3FFFFFFF;
+    }
+    return Rng(h).nextDouble() < skill.vocabulary;
+  }
+
+  /// Rolls whether a known word [extra] letters longer than the shortest
+  /// allowed is spotted this turn.
+  bool _spots(int extra) {
+    if (skill.sight >= 1 || extra <= 0) return true;
+    var chance = 1.0;
+    for (var i = 0; i < extra; i++) {
+      chance *= skill.sight;
+    }
+    return _rng.nextDouble() < chance;
+  }
+
+  // --------------------------------------------------------------- draft
+
+  /// The item this bot takes when it is its pick: a random one.
+  String pickDraft(GameEngine e) {
+    final remaining = e.state.draft!.remaining;
+    final id = remaining[_rng.nextInt(remaining.length)];
+    stats.itemsDrafted.add((id, e.state.round));
+    return id;
+  }
+
+  // ------------------------------------------------------------- helpers
+
+  /// True if the player owns any shop tile of [letter], at any star.
+  static bool _owns(PlayerState p, String letter) =>
+      p.ownedTiles.any((x) => !x.isStarter && x.letter == letter);
+
+  /// The letter the player owns the most first-star copies' worth of (not
+  /// counting letters already at the top star), and that worth.
+  static (String, int)? _target(GameEngine e, PlayerState p) {
+    final top = e.t.copiesInStar(e.t.maxStar);
+    final worth = <String, int>{};
+    for (final x in p.ownedTiles) {
+      if (!x.isStarter) worth[x.letter] = (worth[x.letter] ?? 0) + e.copiesIn(x);
+    }
+    worth.removeWhere((_, w) => w >= top);
+    if (worth.isEmpty) return null;
+    final best =
+        (worth.entries.toList()..sort((a, b) => b.value - a.value)).first;
+    return (best.key, best.value);
+  }
+}

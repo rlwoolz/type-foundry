@@ -7,15 +7,23 @@ import 'package:type_foundry/engine/game_state.dart';
 import 'package:type_foundry/engine/item.dart';
 import 'package:type_foundry/engine/tile.dart';
 import 'package:type_foundry/engine/tuning.dart';
+import 'package:type_foundry/engine/word_finder.dart';
 
 Tuning loadTuning() => Tuning.fromJson(
     jsonDecode(File('assets/config/tuning.json').readAsStringSync()));
 
 Dictionary? _dictionary;
+List<String>? _words;
+WordFinder? _finder;
+
+List<String> _wordList() =>
+    _words ??= File('assets/words/enable.txt').readAsLinesSync();
 
 /// The real word list (loaded once).
-Dictionary loadDictionary() => _dictionary ??=
-    Dictionary(File('assets/words/enable.txt').readAsLinesSync());
+Dictionary loadDictionary() => _dictionary ??= Dictionary(_wordList());
+
+/// An anagram index of the real word list (built once).
+WordFinder loadWordFinder() => _finder ??= WordFinder(_wordList());
 
 /// The enabled items from items.json.
 List<ItemDef> loadItems() => parseItems(

@@ -21,6 +21,7 @@ Refresh PATH first in a fresh tool shell:
 - `flutter analyze` and `flutter test` — both must be clean after every change.
 - Dev server: browser-pane preview `flutter-web` from `.claude/launch.json` (port 8080).
 - Shop simulator: `dart run tool/shop_odds.dart` (options in its header and DESIGN.md 5).
+- Whole-game simulator: `dart run tool/simulate.dart` (bots in `lib/engine/bot.dart`; options in its header; results in DESIGN.md 3.11).
 - Flutter 3.50: Material is `package:material_ui/material_ui.dart`, not `package:flutter/material.dart`.
 
 ## Confirmations
@@ -34,5 +35,6 @@ Flutter web draws to a canvas: drive it with screenshots and coordinates. The de
 - M1 core duel + title menu: done, committed (`83d8fe9`, local only).
 - M2 shop: done (engine, simulator, shop screen, showdown income, 2 Silvers → Gold, owned letters favoured, confirm dialogs). Results in DESIGN.md 3.10.
 - M3 items: done (all 12 items, attach, drafts, item tray, slot dots, item card on hover / press-and-hold, grey starters). Details in DESIGN.md 3.8 and 5.
-- Next: M4 bots, `tool/simulate.dart`, balance (report to Robert before applying tuning changes).
+- After M3: items drawn as icon tiles (hover/hold for name and effect); letter tiles decluttered (one mark per corner).
+- M4: bots and `tool/simulate.dart` done; findings in DESIGN.md 3.11. HP change (26 → 34, or softer margins + HP 28) is proposed and waits for Robert; do not apply tuning changes without his OK.
 - Git identity is repo-local: name `rlwoolz`, email = Robert's GitHub noreply address. Robert does not want his Gmail public: never commit with it.

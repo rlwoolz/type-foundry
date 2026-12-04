@@ -246,7 +246,8 @@ class _WordRow extends StatelessWidget {
                   letter: b.word.length == b.tiles.length ? b.word[i] : null,
                   value: litTiles.contains(i) ? b.tileValues[i] : null,
                   highlighted: litTiles.contains(i),
-                  dimmed: !litTiles.contains(i)),
+                  dimmed: !litTiles.contains(i),
+                  showSlots: false),
           ]);
 
     final scoreText = b.isPass

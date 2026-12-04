@@ -11,7 +11,7 @@ import '../theme/game_theme.dart';
 import '../widgets/attach_flow.dart';
 import '../widgets/confirm_dialog.dart';
 import '../widgets/game_button.dart';
-import '../widgets/item_chip.dart';
+import '../widgets/item_tile.dart';
 import '../widgets/tile_view.dart';
 import '../widgets/top_bar.dart';
 
@@ -95,8 +95,6 @@ class TurnScreen extends StatelessWidget {
         },
     };
 
-    final trayItems = [for (final id in p.itemTray) ?c.itemDef(id)];
-
     return Column(
       children: [
         TopBar(state: state, onMenu: onMenu),
@@ -116,10 +114,10 @@ class TurnScreen extends StatelessWidget {
                           weight: FontWeight.bold)),
                   gap,
                   handRow,
-                  if (trayItems.isNotEmpty) ...[
+                  if (p.itemTray.isNotEmpty) ...[
                     gap,
                     ItemTray(
-                      items: trayItems,
+                      items: p.itemTray,
                       width: maxWord * layout.unit,
                       selected: c.selectedItemIndex,
                       onTap: c.selectItem,

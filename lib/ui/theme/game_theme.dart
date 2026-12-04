@@ -94,6 +94,14 @@ class GameTheme extends ThemeExtension<GameTheme> {
     return v is String ? '$basePath$v' : null;
   }
 
+  /// Full asset path of the theme's picture for an item, or null to use the
+  /// default drawing.
+  String? itemImagePath(String itemId) {
+    final items = images['items'];
+    final v = items is Map ? items[itemId] : null;
+    return v is String ? '$basePath$v' : null;
+  }
+
   // ---------------------------------------------------------------- loading
 
   factory GameTheme.fromJson(Map<String, dynamic> j, {required String basePath}) {

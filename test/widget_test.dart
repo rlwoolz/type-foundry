@@ -16,6 +16,7 @@ import 'package:type_foundry/ui/game_assets.dart';
 import 'package:type_foundry/ui/save_store.dart';
 import 'package:type_foundry/ui/strings.dart';
 import 'package:type_foundry/ui/theme/game_theme.dart';
+import 'package:type_foundry/ui/widgets/item_tile.dart';
 import 'package:type_foundry/ui/widgets/tile_view.dart';
 
 GameAssets _testAssets() {
@@ -202,6 +203,18 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.textContaining("I'm "));
     await tester.pumpAndSettle();
+
+    // Hovering the item in the tray says what it is.
+    final pointer = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await pointer.addPointer(location: Offset.zero);
+    await pointer.moveTo(tester.getCenter(_keyed('tray-')));
+    await tester.pump();
+    expect(find.byType(ItemPeekCard), findsOneWidget);
+    expect(find.text(Strings.itemName('double_strike')), findsOneWidget);
+    await pointer.moveTo(Offset.zero);
+    await tester.pump();
+    await pointer.removePointer();
+    expect(find.byType(ItemPeekCard), findsNothing);
 
     // Pick the item, tap the tile, confirm.
     await tester.tap(_keyed('tray-'));

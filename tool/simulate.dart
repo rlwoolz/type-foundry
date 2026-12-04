@@ -1,0 +1,432 @@
+// Whole-game simulator: bots shop, attach items, spell and draft.
+//
+// Run from the project folder:
+//
+//   dart run tool/simulate.dart [--games 1000] [--seed 1] [--rounds 30]
+//       [--skill casual] [--hp 16-44] [--quick]
+//       [--tuning assets/config/tuning.json] [--set key=value ...]
+//
+// --skill is the spelling skill of both bots in the even games: perfect,
+//   strong, casual (default) or weak, or "vocabulary,sight" such as 0.5,0.7
+//   (see SpellingSkill in lib/engine/bot.dart).
+// --hp is the starting-HP range for the sweep (step 2).
+// --quick skips the second skill level and the skill-gap matchups.
+// --set works as in tool/shop_odds.dart.
+//
+// How HP is handled: every game is played with HP that never runs out,
+// recording each round's scores and loser. Nothing a bot does depends on HP
+// (the draft compares the two players' HP, and that comparison is the same
+// for any starting HP), so where the game would have ended for any starting
+// HP or damage schedule is worked out afterwards from the record. One run
+// gives the whole HP sweep exactly.
+//
+// A command-line report, so printing is the point.
+// ignore_for_file: avoid_print
+import 'dart:io';
+
+import 'package:type_foundry/engine/bot.dart';
+import 'package:type_foundry/engine/dictionary.dart';
+import 'package:type_foundry/engine/game_engine.dart';
+import 'package:type_foundry/engine/game_state.dart';
+import 'package:type_foundry/engine/item.dart';
+import 'package:type_foundry/engine/rng.dart';
+import 'package:type_foundry/engine/tuning.dart';
+import 'package:type_foundry/engine/word_finder.dart';
+
+import 'src/tool_support.dart';
+
+const skills = {
+  'perfect': SpellingSkill.perfect,
+  'strong': SpellingSkill(vocabulary: 0.8, sight: 0.85),
+  'casual': SpellingSkill(vocabulary: 0.5, sight: 0.7),
+  'weak': SpellingSkill(vocabulary: 0.3, sight: 0.6),
+};
+
+/// Target median game length between even players (DESIGN.md 3.9).
+const targetMedian = (12, 14);
+
+late final Dictionary dictionary;
+late final WordFinder finder;
+late final List<ItemDef> items;
+
+void main(List<String> args) {
+  var games = 1000, seed = 1, maxRounds = 30;
+  var skillName = 'casual';
+  var hpFrom = 16, hpTo = 44;
+  var quick = false;
+  var tuningPath = defaultTuningPath;
+  final sets = <String>[];
+  for (var i = 0; i < args.length; i++) {
+    final a = args[i];
+    String next() => args[++i];
+    switch (a) {
+      case '--games':
+        games = int.parse(next());
+      case '--seed':
+        seed = int.parse(next());
+      case '--rounds':
+        maxRounds = int.parse(next());
+      case '--skill':
+        skillName = next();
+      case '--hp':
+        final parts = next().split('-');
+        hpFrom = int.parse(parts[0]);
+        hpTo = int.parse(parts[1]);
+      case '--quick':
+        quick = true;
+      case '--tuning':
+        tuningPath = next();
+      case '--set':
+        sets.add(next());
+      default:
+        stderr.writeln('Unknown argument: $a');
+        exit(64);
+    }
+  }
+
+  final t = loadTuning(tuningPath, sets);
+  final words = loadWords();
+  dictionary = Dictionary(words);
+  finder = WordFinder(words);
+  items = loadItems();
+  final skill = parseSkill(skillName);
+  final watch = Stopwatch()..start();
+
+  print('Type Foundry simulator: $games games per line, seed $seed'
+      '${sets.isEmpty ? '' : '  (${sets.join('  ')})'}');
+  print('Bots pick shop policies at random: '
+      '${shopPolicies.map((p) => p.name).join(', ')}. '
+      'Drafts are random picks.');
+  print('Spelling: $skillName ($skill). Starting HP ${t.startingHp}.');
+  print('');
+
+  final even = run(t, games, seed, maxRounds, [skill, skill]);
+  report(t, even, '$skillName v $skillName');
+  hpSweep(t, even, hpFrom, hpTo, skillName);
+
+  if (!quick) {
+    final otherName = skillName == 'perfect' ? 'casual' : 'perfect';
+    final other = run(t, games ~/ 2, seed + 1, maxRounds,
+        [skills[otherName]!, skills[otherName]!]);
+    print('');
+    print('== Sensitivity: both bots $otherName (${games ~/ 2} games) ==');
+    lengthLine(t, other, t.startingHp);
+    wordTable(playedRounds(t, other));
+    hpSweep(t, other, hpFrom, hpTo, otherName);
+
+    print('');
+    print('== Skill gaps (${games ~/ 2} games each, current HP) ==');
+    for (final (a, b) in [
+      ('strong', 'casual'),
+      ('casual', 'weak'),
+      ('perfect', 'casual'),
+    ]) {
+      final recs = run(t, games ~/ 2, seed + 2, maxRounds,
+          [skills[a]!, skills[b]!]);
+      final ends = [for (final g in recs) endOf(g, t, t.startingHp)];
+      final done = ends.whereType<(int, int)>().toList();
+      final aWins = done.where((e) => e.$2 == 0).length;
+      print('  $a v $b: $a wins ${pct(aWins, done.length)}'
+          '  (median length ${median([for (final e in done) e.$1])} rounds)');
+    }
+  }
+  print('');
+  print('(${(watch.elapsedMilliseconds / 1000).toStringAsFixed(0)} s)');
+}
+
+SpellingSkill parseSkill(String s) {
+  final named = skills[s];
+  if (named != null) return named;
+  final parts = s.split(',');
+  if (parts.length != 2) throw FormatException('Bad --skill "$s"');
+  return SpellingSkill(
+      vocabulary: double.parse(parts[0]), sight: double.parse(parts[1]));
+}
+
+// ------------------------------------------------------------------ games
+
+class GameRecord {
+  GameRecord(this.history, this.stats, this.policies);
+
+  final List<RoundResult> history;
+  final List<BotStats> stats;
+  final List<ShopPolicy> policies;
+}
+
+List<GameRecord> run(Tuning t, int games, int seed, int maxRounds,
+    List<SpellingSkill> spelling) {
+  // HP that never runs out; see the header.
+  final endless = Tuning.fromJson(t.toJson()..['startingHp'] = 1 << 30);
+  final pick = Rng(seed * 7919 + 13);
+  return [
+    for (var g = 0; g < games; g++)
+      playGame(
+        endless,
+        seed * 1000003 + g,
+        maxRounds,
+        [
+          for (var i = 0; i < 2; i++)
+            Bot(
+              policy: shopPolicies[pick.nextInt(shopPolicies.length)],
+              finder: finder,
+              skill: spelling[i],
+              seed: (seed * 1000003 + g) * 2 + i,
+            ),
+        ],
+      ),
+  ];
+}
+
+GameRecord playGame(Tuning t, int seed, int maxRounds, List<Bot> bots) {
+  final state = GameEngine.newGame(tuning: t, seed: seed, names: ['A', 'B']);
+  final e = GameEngine(state, dictionary: dictionary, items: items);
+  while (state.round <= maxRounds) {
+    switch (state.phase) {
+      case Phase.handoff:
+        e.beginTurn();
+      case Phase.shop:
+        bots[state.active].shop(e);
+        e.endShop();
+      case Phase.spell:
+        bots[state.active].spell(e);
+      case Phase.showdown:
+        e.continueFromShowdown();
+      case Phase.draft:
+        e.draftPick(bots[state.draft!.picker].pickDraft(e));
+      case Phase.gameOver:
+        throw StateError('HP ran out; it should never in a simulation');
+    }
+  }
+  return GameRecord(
+      state.history, [for (final b in bots) b.stats], [for (final b in bots) b.policy]);
+}
+
+/// The round the game ends with [hp] starting HP under [t]'s damage rules,
+/// and the winner; null if it lasts beyond the recorded rounds.
+(int, int)? endOf(GameRecord g, Tuning t, int hp) {
+  final left = [hp, hp];
+  for (final r in g.history) {
+    final l = r.loser;
+    if (l == null) continue;
+    left[l] -= t.damage(r.round, r.scores[1 - l].total, r.scores[l].total);
+    if (left[l] <= 0) return (r.round, 1 - l);
+  }
+  return null;
+}
+
+// ---------------------------------------------------------------- report
+
+void report(Tuning t, List<GameRecord> recs, String label) {
+  final hp = t.startingHp;
+  print('== Even games: $label ==');
+  lengthLine(t, recs, hp);
+  final ends = [for (final g in recs) endOf(g, t, hp)];
+
+  // Length histogram.
+  final lengths = [for (final e in ends) e?.$1];
+  final maxLen = lengths.whereType<int>().fold(0, (a, b) => a > b ? a : b);
+  final buf = StringBuffer('  rounds: ');
+  for (var r = 1; r <= maxLen; r++) {
+    final n = lengths.where((x) => x == r).length;
+    if (n > 0) buf.write('$r:${pct(n, recs.length)} ');
+  }
+  final unfinished = lengths.where((x) => x == null).length;
+  if (unfinished > 0) buf.write('unfinished:${pct(unfinished, recs.length)}');
+  print(buf);
+
+  // Rounds actually played (up to each game's end).
+  final played = <RoundResult>[];
+  for (var i = 0; i < recs.length; i++) {
+    final end = ends[i]?.$1 ?? recs[i].history.length;
+    played.addAll(recs[i].history.where((r) => r.round <= end));
+  }
+  final decided = played.where((r) => r.loser != null).toList();
+  int bonusOf(RoundResult r) =>
+      t.damage(r.round, r.scores[1 - r.loser!].total, r.scores[r.loser!].total) -
+      t.damageForRound(r.round);
+  print('  rounds: ${pct(played.length - decided.length, played.length)} ties; '
+      'of the rest, margin bonus +1 in '
+      '${pct(decided.where((r) => bonusOf(r) == 1).length, decided.length)}, '
+      '+2 in ${pct(decided.where((r) => bonusOf(r) >= 2).length, decided.length)}');
+
+  print('');
+  wordTable(played);
+
+  // Shop results within each game's length.
+  final players = <(BotStats, int)>[
+    for (var i = 0; i < recs.length; i++)
+      for (final s in recs[i].stats) (s, ends[i]?.$1 ?? recs[i].history.length)
+  ];
+  final silvers = mean(players.map(
+      (p) => p.$1.silverRounds.where((r) => r <= p.$2).length));
+  final golds = mean([
+    for (var i = 0; i < recs.length; i++)
+      recs[i].stats.fold<int>(
+          0,
+          (a, s) =>
+              a +
+              s.goldRounds
+                  .where((r) => r <= (ends[i]?.$1 ?? recs[i].history.length))
+                  .length)
+  ]);
+  print('');
+  print('  Silvers per player ${silvers.toStringAsFixed(1)} (target about 5-6), '
+      'Golds per game ${golds.toStringAsFixed(2)} (target about 1)');
+
+  // Win rates.
+  final wins = <String, (int, int)>{};
+  void count(String key, bool won) {
+    final (w, n) = wins[key] ?? (0, 0);
+    wins[key] = (w + (won ? 1 : 0), n + 1);
+  }
+
+  for (var i = 0; i < recs.length; i++) {
+    final end = ends[i];
+    if (end == null) continue;
+    for (var p = 0; p < 2; p++) {
+      final won = end.$2 == p;
+      count('policy ${recs[i].policies[p].name}', won);
+      for (final (id, round) in recs[i].stats[p].itemsDrafted) {
+        if (round < end.$1) count('item $id', won);
+      }
+    }
+  }
+
+  // Letters: policies that spread their coins over many letters buy more
+  // letters and also win less, so compare each player with the win rate of
+  // their own policy: +5 means buyers of that letter won 5 points more often
+  // than their policy did overall.
+  final policyRate = {
+    for (final p in shopPolicies)
+      p.name: winShare(wins['policy ${p.name}'] ?? (0, 1))
+  };
+  final letterLift = <String, (double, int)>{};
+  for (var i = 0; i < recs.length; i++) {
+    final end = ends[i];
+    if (end == null) continue;
+    for (var p = 0; p < 2; p++) {
+      final residual =
+          (end.$2 == p ? 1 : 0) - policyRate[recs[i].policies[p].name]!;
+      for (final MapEntry(key: letter, value: round)
+          in recs[i].stats[p].lettersBought.entries) {
+        if (round > end.$1) continue;
+        final (sum, n) = letterLift[letter] ?? (0.0, 0);
+        letterLift[letter] = (sum + residual, n + 1);
+      }
+    }
+  }
+
+  String rate(String key) {
+    final (w, n) = wins[key] ?? (0, 0);
+    return n == 0 ? '-' : '${pct(w, n)} (n=$n)';
+  }
+
+  print('');
+  print('  Win rate by shop policy (field of all five):');
+  for (final p in shopPolicies) {
+    print('    ${p.name.padRight(12)}${rate('policy ${p.name}')}');
+  }
+
+  print('');
+  print('  Letters bought: win rate above or below the buyer\'s policy, '
+      'in points (0 = no effect):');
+  double lift(String l) => letterLift[l]!.$1 / letterLift[l]!.$2 * 100;
+  final letters = letterLift.keys.toList()
+    ..sort((a, b) => lift(b).compareTo(lift(a)));
+  for (var i = 0; i < letters.length; i += 7) {
+    print('    ${[
+      for (final l in letters.skip(i).take(7))
+        '$l ${lift(l) >= 0 ? '+' : ''}${lift(l).toStringAsFixed(0)}'.padRight(8)
+    ].join()}');
+  }
+  final fewest = letterLift.values.map((v) => v.$2).fold(1 << 30,
+      (a, b) => a < b ? a : b);
+  print('    (each letter bought in at least $fewest player-games)');
+
+  print('');
+  print('  Win rate of players who drafted an item (before the game ended):');
+  final itemIds = [for (final d in items) d.id]
+    ..sort((a, b) => winShare(wins['item $b'] ?? (0, 1))
+        .compareTo(winShare(wins['item $a'] ?? (0, 1))));
+  for (final id in itemIds) {
+    print('    ${id.padRight(14)}${rate('item $id')}');
+  }
+  print('');
+}
+
+double winShare((int, int) wn) => wn.$2 == 0 ? 0 : wn.$1 / wn.$2;
+
+/// Rounds played (up to each game's end) at current HP.
+List<RoundResult> playedRounds(Tuning t, List<GameRecord> recs) => [
+      for (final g in recs)
+        ...g.history.where(
+            (r) => r.round <= (endOf(g, t, t.startingHp)?.$1 ?? g.history.length)),
+    ];
+
+/// Words by stage of the game.
+void wordTable(List<RoundResult> played) {
+  print('  ${'rounds'.padRight(8)}${'avg score'.padLeft(10)}'
+      '${'avg letters'.padLeft(12)}${'7+ letters'.padLeft(11)}'
+      '${'passes'.padLeft(8)}${'avg margin'.padLeft(11)}');
+  for (final (from, to) in [(1, 3), (4, 6), (7, 9), (10, 12), (13, 99)]) {
+    final rs = played.where((r) => r.round >= from && r.round <= to).toList();
+    if (rs.isEmpty) continue;
+    final words = [for (final r in rs) ...r.scores];
+    final real = words.where((w) => !w.isPass).toList();
+    final margins = [
+      for (final r in rs) (r.scores[0].total - r.scores[1].total).abs()
+    ];
+    print('  ${(to == 99 ? '$from+' : '$from-$to').padRight(8)}'
+        '${mean(words.map((w) => w.total)).toStringAsFixed(1).padLeft(10)}'
+        '${mean(real.map((w) => w.tiles.length)).toStringAsFixed(1).padLeft(12)}'
+        '${pct(real.where((w) => w.tiles.length >= 7).length, real.length).padLeft(11)}'
+        '${pct(words.length - real.length, words.length).padLeft(8)}'
+        '${mean(margins).toStringAsFixed(1).padLeft(11)}');
+  }
+}
+
+void lengthLine(Tuning t, List<GameRecord> recs, int hp) {
+  final ends = [for (final g in recs) endOf(g, t, hp)];
+  final lengths = [for (final e in ends) e?.$1 ?? 999]..sort();
+  print('  Starting HP $hp: median game ${median(lengths)} rounds '
+      '(middle half ${percentile(lengths, 25)}-${percentile(lengths, 75)}, '
+      '10%-90% ${percentile(lengths, 10)}-${percentile(lengths, 90)}); '
+      'target ${targetMedian.$1}-${targetMedian.$2}');
+}
+
+void hpSweep(Tuning t, List<GameRecord> recs, int from, int to, String label) {
+  print('  HP sweep ($label): starting HP -> median rounds '
+      '[middle half], share of games over by round 10 / past round 16');
+  final hits = <int>[];
+  for (var hp = from; hp <= to; hp += 2) {
+    final lengths = [
+      for (final g in recs) endOf(g, t, hp)?.$1 ?? 999
+    ]..sort();
+    final m = median(lengths);
+    if (m >= targetMedian.$1 && m <= targetMedian.$2) hits.add(hp);
+    final early = lengths.where((x) => x <= 10).length;
+    final late = lengths.where((x) => x > 16).length;
+    print('    ${'$hp'.padLeft(3)} -> ${'$m'.padLeft(3)} '
+        '[${percentile(lengths, 25)}-${percentile(lengths, 75)}]'
+        '  ${pct(early, lengths.length).padLeft(4)} / ${pct(late, lengths.length).padLeft(4)}'
+        '${hp == t.startingHp ? '   <- current' : ''}');
+  }
+  print(hits.isEmpty
+      ? '  No HP in range gives a median of ${targetMedian.$1}-${targetMedian.$2}.'
+      : '  Median ${targetMedian.$1}-${targetMedian.$2} rounds: HP ${hits.first}-${hits.last}.');
+}
+
+// --------------------------------------------------------------- numbers
+
+double mean(Iterable<num> xs) =>
+    xs.isEmpty ? 0 : xs.fold<num>(0, (a, b) => a + b) / xs.length;
+
+int median(List<int> sorted) => percentile(sorted, 50);
+
+int percentile(List<int> xs, int p) {
+  if (xs.isEmpty) return 0;
+  final sorted = List.of(xs)..sort();
+  return sorted[((sorted.length - 1) * p / 100).round()];
+}
+
+String pct(int n, int of) => of == 0 ? '-' : '${(100 * n / of).round()}%';

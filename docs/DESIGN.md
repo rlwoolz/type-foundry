@@ -85,7 +85,7 @@ Length multiplier: 3–4 letters ×1 · 5 ×1.25 · 6 ×1.5 · 7 ×2 · 8+ ×3 (
 ### 3.7 Damage
 - Loser takes damage by round: 2 (rounds 1–3), 3 (4–6), 4 (7–9), 5 (10–12), then +1 each round.
 - Margin bonus: +1 if winner's score ≥ 1.5× loser's, +2 if ≥ 2×. Tie: no damage, no loser coin.
-- Starting HP 26 is a placeholder, calibrated in M4 so the median even match ends in round 12–14.
+- Starting HP 26 is a placeholder. M4 simulation (3.11): HP 26 gives a median of 11 rounds; HP 34 gives 13. Change pending Robert's decision.
 
 ### 3.8 Items
 From drafts only. Attach during your own turn to any of your shop tiles with a free slot, in any zone. Locked once placed. No combining.
@@ -138,6 +138,17 @@ Owned-letter weight sweep (2 Silvers → Gold throughout; Golds per game for bal
 
 History: with the original rules (3 Silvers → Gold, no favour) Silvers were 3.5–4.3 per player but Golds only about 2% of games (a Gold needed 9 copies; one look at a given letter costs about 10 coins of rerolls). Cheaper rerolls, a 6-letter shop, more pool copies and more concentrated rarity odds were all tried and moved Golds far less.
 
+### 3.11 Whole-game simulation (M4, `dart run tool/simulate.dart`)
+Bots shop (a random one of the five policies above each), attach every item to their most valuable tile with room, spell the best word they can see, use Blotter swaps on tiles their best word leaves out, and draft at random. Spelling skill = share of the word list known (fixed per bot) and a per-turn chance of spotting longer words: **casual** knows 50% and spots a word one letter over the minimum 70% of the time (49% two over, …); **perfect** finds the best word every time. Games are played with endless HP and the end worked out afterwards, so one run gives the exact HP sweep (bots never look at HP). 1000 games, casual v casual, current tuning (December 2026):
+
+- **Length:** HP 26 → median 11 rounds (middle half 10–12). Median 12–14 needs HP 30–42; **HP 34 → 13 (middle half 12–14), 7% of games over by round 10, none past 16.** Perfect spellers give the same curve.
+- **Margins:** 7% of rounds tie; of the rest, 26% give +1 and 34% give +2 margin damage. Alternative to raising HP that much: only "+1 at 2×" (no 1.5× tier) with HP 28 → median 13.
+- **Skill gaps:** strong beats casual 67%, casual beats weak 70%, perfect beats casual 81% (at HP 34: 65%, 68%, 78%).
+- **Shop:** 3.7 Silvers per player and 1.0 Gold per game at HP 26 (11 rounds); 4.7 and 1.4 at HP 34. Win rate by policy in a mixed field: chaser 73%, opportunist 59%, saver 44%, balanced 42%, roller 32%. Concentrating on one letter wins: the Gold scores ×9 and every bought tile goes into the draw pile, so spreading out dilutes the hand.
+- **Letters:** every letter within ±4 points of its buyer's policy win rate (best S, A, E +3; worst F −4, Q −3). No outlier.
+- **Items** (random drafts, so no pick bias; n ≈ 500 each, ±2 points): Chameleon 58%, Double Strike 57%, Magnet 52%, Capital 52%, Blotter 51%, Lucky 50%, Serif 49%, Long Tail 47%, Full Stop 47%, Spinner 47%, Anchor 46%, Gilded 45%. Bots use items simply (everything on the best tile, Anchor never planned for), so treat the bottom of the list as a hint.
+- **Words:** casual spellers average 5.7 letters in rounds 1–3 and 13% of those words have 7+ letters; perfect spellers 6.4 letters and 50% (the eight starters anagram easily). Later rounds average about 5 letters as bought consonants join the hand.
+
 ## 4. Parameterization
 
 **Rule: no gameplay number, content list, colour, size, duration or user-facing string is a literal in logic or widget code.**
@@ -152,7 +163,7 @@ Each item: `id`, `effect` (one of a fixed set of effect kinds implemented in cod
 
 ### 4.3 Look: `assets/themes/<name>/theme.json` → `GameTheme`
 - `GameTheme` is a Flutter `ThemeExtension`: colours (table, tile by rarity and star, text, highlight), font family and sizes, corner radii, spacing, animation durations, optional image paths (tile face per star, table background, item icons) and optional sound paths.
-- `TileView` is the only widget that draws a tile. It uses the theme image if present, otherwise drawn shapes. Same pattern for `ItemBadge`, `TableBackground`.
+- `TileView` is the only widget that draws a letter tile. It uses the theme image if present, otherwise drawn shapes. Items: `ItemIcon` uses `images.items.<id>` from the theme if set, otherwise the default picture in `lib/ui/theme/item_glyphs.dart` (Material icons, plus a drawn clover for Lucky and a drawn magnet; their proportions are artwork, like an icon font, so that file is outside the literal check).
 - Default theme `plain` uses drawn shapes only. Re-skinning later means adding a theme folder, listing it under `assets:` in `pubspec.yaml`, and setting `"theme"` in `assets/config/app.json`.
 - Loading of all data files (app.json, tuning, items, theme, word list) is in `lib/ui/game_assets.dart`.
 - Sizes come from one `GameLayout` helper based on screen size; no fixed pixel sizes in widgets.
@@ -171,12 +182,14 @@ Game title, star names, item names and text, button labels, the How to play text
 - **Resume safety:** a game resumed in the middle of a turn shows the "Pass to …" curtain first, so the other player never sees a hand.
 - **Tiles respond on touch-down** (`Listener.onPointerDown`), not on tap: instant, and fast tapping never drops a tile.
 - **Saves** live in `shared_preferences` (browser storage on the web). The save includes the tuning the game started with; `GameState.saveVersion` drops incompatible saves.
-- **Tiles:** starters are light grey with a darker edge (Robert, M3: easy to tell from bought tiles). Item slots are dots in the top-right corner: purple = item, hollow = free slot; starters show none. A tile with items shows a card listing them (name + text) on mouse hover, or while pressed and held on a touch screen. On touch, a tile with items acts when the finger lifts (so a hold can peek without tapping); other tiles still act on touch-down. Hold time: theme `peekHold`. Item definitions reach widgets through `ItemBook` (an InheritedWidget set in `main.dart`).
-- **Item tray** (unattached items, as purple chips with their text): an Items row in the shop (with a "None yet" note before the first draft) and under the hand while spelling (only when not empty).
-- **Draft screen** (shared, after the showdown): items face up; the picker taps one, then Take. Says who picks first and why, then what the first player took.
+- **Tiles:** starters are light grey with a darker edge (Robert, M3: easy to tell from bought tiles). Each mark has its own corner (Robert, after M3: less crowding): star pips top-left, the letter a little above centre, item slots bottom-left as small squares (the item's picture, or an outline for a free slot), value bottom-right. Shop offers and showdown tiles hide the slot squares (the ✓ owned badge and wide boosted values need the room). A tile with items shows a card listing them (picture, name, text) on mouse hover, or while pressed and held on a touch screen. On touch, a tile with items acts when the finger lifts (so a hold can peek without tapping); other tiles still act on touch-down (`widgets/peek.dart`). Hold time: theme `peekHold`. Item definitions reach widgets through `ItemBook` (an InheritedWidget set in `main.dart`).
+- **Items as tiles** (Robert, after M3): an unattached item is a small purple square with a white picture, no text (`widgets/item_tile.dart`). Hover or hold shows its name and effect. Item tray: an Items row in the shop (with a "None yet" note before the first draft) and under the hand while spelling (only when not empty).
+- **Draft screen** (shared, after the showdown): item tiles face up, each with its name underneath; tapping one chooses it and shows what it does, then Take. Says who picks first and why, then what the first player took.
 - **My Tiles panel** (plan, M3): covered by the shop's Bench and In play rows plus the Items row, which together show every owned tile and item; no separate panel.
 - **Shop screen:** tap a shop letter to buy it (price sticker on its top-left corner; a green ✓ inside the bottom-left corner if you already own a shop tile of that letter; dimmed if unaffordable; highlighted if it completes a match 3). The In play row shows your whole deck (hand + bag + discard, starters included, A–Z) with a tile count; starters there don't respond to taps. Tap one of your own tiles (bench or the In play row) to select it, then Put into play or Sell (the button shows the refund); both ask Cancel / confirm first (`widgets/confirm_dialog.dart`, also used by Pass). One message line at the top explains the last action or gives a hint. Draw tiles (under the right-hand buttons since M3, to save height) ends the shop.
 - **Spelling screen:** a Swap a tile button appears when Blotter gave swaps; tap it, then a hand tile.
 - **Showdown** shows each player's income under the result. Tiles show the letter played and, once lit, the value they scored with items; the column after the word shows word bonuses and multipliers ("+2 ×1.5"); a line under the word says what the items did (Lucky hits, coins, next-turn effects). Tile-level item steps are in the breakdown but are not revealed one by one (M5 can animate them).
-- **Simulator:** `dart run tool/shop_odds.dart [--games N] [--rounds R] [--seed S] [--tuning path] [--set key=value]`. `--set` takes a dotted path into tuning.json and a JSON value (e.g. `--set rarities.0.poolCopies=10`). In PowerShell, pass list or object values through a `--tuning` file instead: PowerShell 5.1 strips the inner quotes.
+- **Bots** live in `lib/engine/bot.dart` (pure Dart, shared by both tools and the tests) with the anagram index in `lib/engine/word_finder.dart`. The damage formula is `Tuning.damage`, so the simulator replays games at any HP with the same rule as the engine.
+- **Whole-game simulator:** `dart run tool/simulate.dart [--games N] [--seed S] [--skill casual|strong|perfect|weak|v,s] [--hp 16-44] [--quick] [--tuning path] [--set key=value]`. About 30 s for the default run. Prints game length, the HP sweep, margins, words by stage, Silvers and Golds, win rates by policy, letter and item, and skill gaps.
+- **Shop simulator:** `dart run tool/shop_odds.dart [--games N] [--rounds R] [--seed S] [--tuning path] [--set key=value]`. `--set` takes a dotted path into tuning.json and a JSON value (e.g. `--set rarities.0.poolCopies=10`). In PowerShell, pass list or object values through a `--tuning` file instead: PowerShell 5.1 strips the inner quotes.
 

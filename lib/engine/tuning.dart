@@ -366,6 +366,19 @@ class Tuning {
     return damageByRound.last + extraRounds * damageGrowthAfterSchedule;
   }
 
+  /// Damage dealt in [round] to a loser who scored [loserScore] against
+  /// [winnerScore]: the round's base damage plus the best margin bonus met.
+  int damage(int round, int winnerScore, int loserScore) {
+    var bonus = 0;
+    for (final m in marginBonuses) {
+      final met = loserScore <= 0
+          ? winnerScore > 0
+          : winnerScore >= m.ratio * loserScore;
+      if (met && m.bonus > bonus) bonus = m.bonus;
+    }
+    return damageForRound(round) + bonus;
+  }
+
   /// Word multiplier for a word of [length] letters.
   double lengthMultiplierFor(int length) {
     var result = 1.0;

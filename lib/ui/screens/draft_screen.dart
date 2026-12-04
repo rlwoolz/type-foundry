@@ -1,11 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../engine/item.dart';
 import '../game_controller.dart';
 import '../strings.dart';
 import '../theme/game_layout.dart';
 import '../theme/game_theme.dart';
 import '../widgets/game_button.dart';
-import '../widgets/item_chip.dart';
+import '../widgets/item_tile.dart';
 import '../widgets/top_bar.dart';
 
 /// The item draft between rounds, on the shared screen: items face up, each
@@ -54,22 +55,44 @@ class DraftScreen extends StatelessWidget {
                           weight: FontWeight.bold)),
                   gap,
                   Wrap(
-                    spacing: layout.px('tileGap'),
                     runSpacing: layout.px('tileGap'),
                     alignment: WrapAlignment.center,
                     children: [
                       for (final id in d.remaining)
-                        if (c.itemDef(id) case final def?)
-                          ItemChip(
-                            key: ValueKey('draft-$id'),
-                            item: def,
-                            widthKey: 'itemCardWidth',
-                            selected: choice == id,
-                            onTap: () => c.chooseDraftItem(id),
+                        SizedBox(
+                          width: layout.px('draftItemColumn'),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              ItemTile(
+                                key: ValueKey('draft-$id'),
+                                itemId: id,
+                                size: layout.px('draftItemTile'),
+                                selected: choice == id,
+                                onTap: () => c.chooseDraftItem(id),
+                              ),
+                              SizedBox(height: layout.px('tileGap')),
+                              Text(Strings.itemName(id),
+                                  textAlign: TextAlign.center,
+                                  style: layout.textStyle('smallText',
+                                      choice == id ? theme.highlight : theme.text,
+                                      weight: FontWeight.bold)),
+                            ],
                           ),
+                        ),
                     ],
                   ),
                   gap,
+                  // What the chosen item does, so nobody has to hover.
+                  Text(
+                      switch (choice == null ? null : c.itemDef(choice)) {
+                        final ItemDef def => Strings.itemSummary(
+                            Strings.itemName(def.id), Strings.itemText(def)),
+                        null => '',
+                      },
+                      textAlign: TextAlign.center,
+                      style: layout.textStyle('bodyText', theme.text)),
+                  SizedBox(height: layout.px('tileGap')),
                   Text(Strings.draftNote,
                       style: layout.textStyle('smallText', theme.textMuted)),
                   SizedBox(height: layout.px('sectionGap')),

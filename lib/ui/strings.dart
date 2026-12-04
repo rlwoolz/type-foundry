@@ -251,7 +251,9 @@ abstract final class Strings {
   static const attach = 'Attach';
   static const noFreeSlot = 'That tile has no free item slot';
   static const startersNoItems = 'Starting tiles cannot hold items';
-  static const itemTrayHint = 'Tap an item, then a tile, to attach it';
+  static const itemTrayHint =
+      'Tap an item, then a tile, to attach it. Hold or hover to read it.';
+  static String itemSummary(String name, String text) => '$name: $text';
 
   // --------------------------------------------------- items while spelling
   static String swapTile(int n) => n == 1 ? 'Swap a tile' : 'Swap a tile ($n)';
@@ -270,7 +272,7 @@ abstract final class Strings {
       };
   static String draftTook(String name, String item) => '$name took $item.';
   static String draftNow(String name) => '$name, pick one';
-  static const draftChoose = 'Tap an item to choose it';
+  static const draftChoose = 'Tap an item to see what it does';
   static String takeItem(String item) => 'Take $item';
   static const draftNote =
       'Items go to your item tray. Attach them in your shop.';

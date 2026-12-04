@@ -10,7 +10,7 @@ import '../widgets/attach_flow.dart';
 import '../widgets/coin_badge.dart';
 import '../widgets/confirm_dialog.dart';
 import '../widgets/game_button.dart';
-import '../widgets/item_chip.dart';
+import '../widgets/item_tile.dart';
 import '../widgets/tile_view.dart';
 import '../widgets/top_bar.dart';
 
@@ -51,6 +51,7 @@ class ShopScreen extends StatelessWidget {
           TileView.forTile(x, t,
               key: ValueKey('shop-${x.id}'),
               highlighted: e.wouldFuse(slot),
+              showSlots: false,
               dimmed: p.coins < e.costOf(x),
               onTap: () => c.buy(slot)),
           // Price sticker overhanging the top-left corner.
@@ -200,7 +201,7 @@ class ShopScreen extends StatelessWidget {
 
     // ------------------------------------------------------------ items
     final trayRow = ItemTray(
-      items: [for (final id in p.itemTray) ?c.itemDef(id)],
+      items: p.itemTray,
       width: rowWidth,
       selected: c.selectedItemIndex,
       onTap: c.selectItem,
