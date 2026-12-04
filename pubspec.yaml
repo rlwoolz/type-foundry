@@ -36,6 +36,7 @@ dependencies:
   # Use with the CupertinoIcons class for iOS style icons.
   cupertino_icons: ^1.0.8
   shared_preferences: ^2.5.6
+  audioplayers: ^6.8.1
 
 dev_dependencies:
   flutter_test:
@@ -59,12 +60,14 @@ flutter:
   # the material Icons class.
   uses-material-design: true
 
-  # Data files: tuning, items, app settings, word list, themes.
-  # A new theme folder must be added to this list.
+  # Data files: tuning, items, app settings, word list, sounds, themes.
+  # A new theme folder must be added to this list (and to app.json).
   assets:
     - assets/config/
     - assets/words/
+    - assets/sounds/
     - assets/themes/plain/
+    - assets/themes/night/
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images

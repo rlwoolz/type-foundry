@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../engine/game_state.dart';
 import '../game_controller.dart';
 import '../theme/game_theme.dart';
+import '../widgets/motion.dart';
 import 'curtain_screen.dart';
 import 'draft_screen.dart';
 import 'game_over_screen.dart';
@@ -38,28 +39,38 @@ class _GameScreenState extends State<GameScreen> {
       body: ListenableBuilder(
         listenable: c,
         builder: (context, _) {
-          final phase = c.state.phase;
-          if (c.resumeCurtain || phase == Phase.handoff) {
-            return CurtainScreen(controller: c, onMenu: toMenu);
-          }
-          switch (phase) {
-            case Phase.shop:
-              return ShopScreen(controller: c, onMenu: toMenu);
-            case Phase.spell:
-              return TurnScreen(controller: c, onMenu: toMenu);
-            case Phase.showdown:
-              // Keyed by round so the animation restarts each round.
-              return ShowdownScreen(
-                  key: ValueKey(c.state.round), controller: c);
-            case Phase.gameOver:
-              return GameOverScreen(controller: c, onMenu: toMenu);
-            case Phase.draft:
-              return DraftScreen(controller: c, onMenu: toMenu);
-            case Phase.handoff:
-              return CurtainScreen(controller: c, onMenu: toMenu);
-          }
+          final s = c.state;
+          final curtain = c.resumeCurtain || s.phase == Phase.handoff;
+          // Each new screen fades in from the table. Only the new screen
+          // is shown: the old one never lingers, so a player's tiles are
+          // never visible to the next player.
+          return Appear(
+            key: ValueKey(
+                'screen-${s.round}-${s.active}-${s.phase.name}-$curtain'),
+            entrance: Entrance.fade,
+            child: _screen(c, curtain, toMenu),
+          );
         },
       ),
     );
+  }
+
+  Widget _screen(GameController c, bool curtain, VoidCallback toMenu) {
+    if (curtain) return CurtainScreen(controller: c, onMenu: toMenu);
+    switch (c.state.phase) {
+      case Phase.shop:
+        return ShopScreen(controller: c, onMenu: toMenu);
+      case Phase.spell:
+        return TurnScreen(controller: c, onMenu: toMenu);
+      case Phase.showdown:
+        // Keyed by round so the animation restarts each round.
+        return ShowdownScreen(key: ValueKey(c.state.round), controller: c);
+      case Phase.gameOver:
+        return GameOverScreen(controller: c, onMenu: toMenu);
+      case Phase.draft:
+        return DraftScreen(controller: c, onMenu: toMenu);
+      case Phase.handoff:
+        return CurtainScreen(controller: c, onMenu: toMenu);
+    }
   }
 }

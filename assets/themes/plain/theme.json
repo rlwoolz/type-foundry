@@ -33,6 +33,7 @@
     "peek": "#14261D",
     "peekEdge": "#7A5FC0",
     "tileText": "#2B2620",
+    "tileGlow": "#00000000",
     "starterTile": "#D5D9DD",
     "starterEdge": "#AEB4BA",
     "rarity": {
@@ -126,16 +127,35 @@
     "itemIcon": 0.62,
     "draftItemTile": 1.1,
     "draftItemColumn": 1.9,
-    "pickerTile": 0.8
+    "pickerTile": 0.8,
+
+    "tileGlow": 0,
+
+    "themeCard": 3.4,
+    "themeCardTile": 0.6,
+    "themeCardBorder": 0.03,
+    "themeCardBorderSelected": 0.07,
+
+    "appearScale": 0.6,
+    "bumpScale": 0.18,
+    "shakeAmount": 0.08,
+    "shakeWaves": 3,
+    "fuseScale": 0.3,
+    "fuseGlow": 0.5,
+    "floatRise": 0.6
   },
 
   "durationsMs": {
-    "tileMove": 150,
+    "appear": 180,
+    "appearStagger": 60,
+    "deal": 320,
+    "bump": 240,
+    "floatUp": 800,
     "scoreStep": 300,
     "showdownPause": 600,
     "hpBar": 700,
-    "fuse": 600,
-    "curtain": 250,
+    "fuse": 650,
+    "curtain": 220,
     "peekHold": 350
   },
 

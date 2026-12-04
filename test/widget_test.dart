@@ -12,28 +12,44 @@ import 'package:type_foundry/engine/item.dart';
 import 'package:type_foundry/engine/tile.dart';
 import 'package:type_foundry/engine/tuning.dart';
 import 'package:type_foundry/main.dart';
+import 'package:type_foundry/engine/game_state.dart';
 import 'package:type_foundry/ui/game_assets.dart';
+import 'package:type_foundry/ui/game_controller.dart';
 import 'package:type_foundry/ui/save_store.dart';
+import 'package:type_foundry/ui/screens/settings_screen.dart';
+import 'package:type_foundry/ui/screens/showdown_screen.dart';
+import 'package:type_foundry/ui/settings.dart';
+import 'package:type_foundry/ui/sound/sounds.dart';
 import 'package:type_foundry/ui/strings.dart';
 import 'package:type_foundry/ui/theme/game_theme.dart';
 import 'package:type_foundry/ui/widgets/item_tile.dart';
 import 'package:type_foundry/ui/widgets/tile_view.dart';
 
 GameAssets _testAssets() {
-  final tuning = Tuning.fromJson(
-      jsonDecode(File('assets/config/tuning.json').readAsStringSync()));
-  final items = parseItems(
-      jsonDecode(File('assets/config/items.json').readAsStringSync()) as List);
-  final theme = GameTheme.fromJson(
-    jsonDecode(File('assets/themes/plain/theme.json').readAsStringSync()),
-    basePath: 'assets/themes/plain/',
-  );
+  dynamic json(String path) => jsonDecode(File(path).readAsStringSync());
+  final tuning = Tuning.fromJson(json('assets/config/tuning.json'));
+  final items = parseItems(json('assets/config/items.json') as List);
+  final app = json('assets/config/app.json') as Map;
+  final themes = {
+    for (final id in app['themes'] as List)
+      id as String: GameTheme.fromJson(json('assets/themes/$id/theme.json'),
+          basePath: 'assets/themes/$id/'),
+  };
   return GameAssets(
     tuning: tuning,
     items: items,
-    theme: theme,
+    theme: themes[app['theme']]!,
+    themes: themes,
     dictionary: Dictionary(File('assets/words/enable.txt').readAsLinesSync()),
   );
+}
+
+/// Records the sounds asked for, instead of playing them.
+class _SoundLog extends Sounds {
+  final played = <Sfx>[];
+
+  @override
+  void play(Sfx sfx) => played.add(sfx);
 }
 
 /// An engine for a new game with the shipped items (so drafts happen).
@@ -313,5 +329,161 @@ void main() {
     expect(
         find.textContaining('Reroll (${assets.tuning.rerollCost} coins)'),
         findsOneWidget);
+  });
+
+  testWidgets('settings: pick another look and turn sound off; both saved',
+      (tester) async {
+    _landscape(tester);
+    final assets = _testAssets();
+    await tester.pumpWidget(TypeFoundryApp(assets: assets, store: SaveStore()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(Strings.settings));
+    await tester.pumpAndSettle();
+
+    GameTheme current() =>
+        tester.element(find.byType(SettingsScreen)).gameTheme;
+    expect(current().id, assets.theme.id);
+    final other = assets.themes.keys.firstWhere((id) => id != assets.theme.id);
+    await tester.tap(find.byKey(ValueKey('theme-$other')));
+    await tester.pumpAndSettle();
+    expect(current().id, other);
+
+    await tester.tap(find.byKey(const ValueKey('sound-off')));
+    await tester.pumpAndSettle();
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString('type_foundry.theme'), other);
+    expect(prefs.getBool('type_foundry.soundOn'), isFalse);
+
+    // Next time the app starts, the choices are back.
+    final loaded = await Settings.load(SaveStore(),
+        defaultTheme: assets.theme.id, themes: assets.themes.keys);
+    expect(loaded.theme, other);
+    expect(loaded.soundOn, isFalse);
+  });
+
+  testWidgets('showdown: tiles score one at a time, then damage; tap skips',
+      (tester) async {
+    _landscape(tester);
+    final assets = _testAssets();
+    final t = assets.tuning;
+    final e = _engine(assets);
+    // The first player spells TEA, the second passes.
+    e.beginTurn();
+    e.endShop();
+    final speller = e.state.active;
+    final p = e.state.activePlayer;
+    Tile tile(String letter) => Tile(
+        id: e.state.nextTileId++,
+        letter: letter,
+        kind: TileKind.shop,
+        rarity: t.rarityIndexOf(letter));
+    final word = [tile('T'), tile('E'), tile('A')];
+    p.discard.addAll(p.hand);
+    p.hand
+      ..clear()
+      ..addAll(word);
+    expect(e.submitWord([for (final x in word) x.id]), isNull);
+    e.beginTurn();
+    e.endShop();
+    expect(e.pass(), isNull);
+    expect(e.state.phase, Phase.showdown);
+    final result = e.state.lastResult!;
+    final firstPoints = Strings.plus(result.scores[speller].tileValues.first);
+    await SaveStore().saveGame(e.state);
+
+    final log = _SoundLog();
+    await tester.pumpWidget(
+        TypeFoundryApp(assets: assets, store: SaveStore(), sounds: log));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(Strings.continueGame));
+    // A new page is built offstage for its first frame.
+    await tester.pump();
+    await tester.pump();
+    expect(find.byType(ShowdownScreen), findsOneWidget);
+    expect(find.text(Strings.tapToSkip), findsOneWidget);
+
+    // Wait for the first word's first step: its first tile scores, and its
+    // points rise off it with a tick. (The order of the words may put the
+    // pass first.)
+    final theme = assets.theme;
+    final passFirst = result.order.first != speller;
+    await tester.pump(theme.duration('scoreStep'));
+    if (passFirst) await tester.pump(theme.duration('showdownPause'));
+    expect(find.text(firstPoints), findsOneWidget);
+    expect(log.played, contains(Sfx.scoreTile));
+    expect(find.text(Strings.nextRound), findsNothing);
+
+    // A tap shows the rest at once: the result, the damage, the button.
+    await tester.tap(find.byType(ShowdownScreen));
+    await tester.pumpAndSettle();
+    expect(find.text(Strings.nextRound), findsOneWidget);
+    expect(find.text(Strings.minus(result.damage)), findsOneWidget);
+    expect(log.played.last, Sfx.damage);
+  });
+
+  testWidgets('a match 3 in the shop flares the new tile, with its sound',
+      (tester) async {
+    _landscape(tester);
+    final assets = _testAssets();
+    final e = _engine(assets);
+    e.beginTurn();
+    final p = e.state.activePlayer;
+    final offer = p.shop.first!;
+    for (var i = 0; i < 2; i++) {
+      p.bench.add(Tile(
+          id: e.state.nextTileId++,
+          letter: offer.letter,
+          kind: TileKind.shop,
+          rarity: offer.rarity));
+    }
+    await SaveStore().saveGame(e.state);
+
+    final log = _SoundLog();
+    await tester.pumpWidget(
+        TypeFoundryApp(assets: assets, store: SaveStore(), sounds: log));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(Strings.continueGame));
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining("I'm "));
+    await tester.pumpAndSettle();
+    expect(_keyed('fuse-'), findsNothing);
+
+    await tester.tap(find.byKey(ValueKey('shop-${offer.id}')));
+    await tester.pump();
+    expect(_keyed('fuse-'), findsOneWidget);
+    expect(find.text(Strings.fused(offer.letter, 1, onBench: true)),
+        findsOneWidget);
+    expect(log.played.last, Sfx.fuse);
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('the controller plays each action\'s sound, or the refusal',
+      (tester) async {
+    final assets = _testAssets();
+    final log = _SoundLog();
+    final c = GameController(
+        assets: assets,
+        store: SaveStore(),
+        state: _engine(assets).state,
+        sounds: log);
+    c.startTurn();
+    c.buy(0);
+    c.reroll();
+    c.state.activePlayer.coins = 0;
+    c.buy(1);
+    c.endShop();
+    final first = c.handOrder.first;
+    c.toggleTile(first);
+    c.toggleTile(first);
+    expect(log.played, [
+      Sfx.turnStart,
+      Sfx.buy,
+      Sfx.reroll,
+      Sfx.refuse,
+      Sfx.draw,
+      Sfx.tilePick,
+      Sfx.tileDrop,
+    ]);
+    c.dispose();
   });
 }

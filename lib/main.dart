@@ -5,7 +5,11 @@ import 'ui/game_assets.dart';
 import 'ui/item_book.dart';
 import 'ui/save_store.dart';
 import 'ui/screens/title_screen.dart';
+import 'ui/settings.dart';
+import 'ui/sound/sound_board.dart';
+import 'ui/sound/sounds.dart';
 import 'ui/strings.dart';
+import 'ui/theme/game_theme.dart';
 import 'ui/widgets/orientation_gate.dart';
 
 Future<void> main() async {
@@ -16,35 +20,100 @@ Future<void> main() async {
     DeviceOrientation.landscapeRight,
   ]);
   final assets = await GameAssets.load();
-  runApp(TypeFoundryApp(assets: assets, store: SaveStore()));
+  final store = SaveStore();
+  final settings = await Settings.load(store,
+      defaultTheme: assets.theme.id, themes: assets.themes.keys);
+  final sounds = SoundBoard(assets.sounds, isOn: () => settings.soundOn);
+  runApp(TypeFoundryApp(
+      assets: assets, store: store, settings: settings, sounds: sounds));
 }
 
-class TypeFoundryApp extends StatelessWidget {
-  const TypeFoundryApp({super.key, required this.assets, required this.store});
+class TypeFoundryApp extends StatefulWidget {
+  const TypeFoundryApp({
+    super.key,
+    required this.assets,
+    required this.store,
+    this.settings,
+    this.sounds = Sounds.silent,
+  });
 
   final GameAssets assets;
   final SaveStore store;
 
+  /// Null: start from the defaults (widget tests).
+  final Settings? settings;
+  final Sounds sounds;
+
+  @override
+  State<TypeFoundryApp> createState() => _TypeFoundryAppState();
+}
+
+class _TypeFoundryAppState extends State<TypeFoundryApp> {
+  late final Settings _settings = widget.settings ??
+      Settings(store: widget.store, theme: widget.assets.theme.id);
+  String? _soundsFor;
+
+  GameTheme get _theme => widget.assets.themeFor(_settings.theme);
+
+  @override
+  void initState() {
+    super.initState();
+    _settings.addListener(_themeSounds);
+    _themeSounds();
+  }
+
+  @override
+  void dispose() {
+    _settings.removeListener(_themeSounds);
+    if (widget.settings == null) _settings.dispose();
+    super.dispose();
+  }
+
+  /// A theme may bring its own sounds for some effects.
+  void _themeSounds() {
+    final theme = _theme;
+    if (theme.id == _soundsFor) return;
+    _soundsFor = theme.id;
+    widget.sounds.useOverrides({
+      for (final s in Sfx.values)
+        if (theme.soundPath(s.name) case final String path) s: path,
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
-    final theme = assets.theme;
-    return MaterialApp(
-      title: Strings.gameTitle,
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        fontFamily: theme.fontFamily,
-        scaffoldBackgroundColor: theme.table,
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: theme.highlight,
-          brightness: Brightness.dark,
-        ),
-        extensions: [theme],
-      ),
-      builder: (context, child) => ItemBook(
-        items: assets.itemBook,
-        child: OrientationGate(child: child!),
-      ),
-      home: TitleScreen(assets: assets, store: store),
+    return ListenableBuilder(
+      listenable: _settings,
+      builder: (context, _) {
+        final theme = _theme;
+        return MaterialApp(
+          title: Strings.gameTitle,
+          debugShowCheckedModeBanner: false,
+          theme: ThemeData(
+            fontFamily: theme.fontFamily,
+            scaffoldBackgroundColor: theme.table,
+            colorScheme: ColorScheme.fromSeed(
+              seedColor: theme.highlight,
+              brightness: Brightness.dark,
+            ),
+            extensions: [theme],
+          ),
+          builder: (context, child) => AppScope(
+            settings: _settings,
+            sounds: widget.sounds,
+            child: ItemBook(
+              items: widget.assets.itemBook,
+              // Browsers allow sound only from a tap: ready it on each tap.
+              child: Listener(
+                behavior: HitTestBehavior.translucent,
+                onPointerDown: (_) => widget.sounds.unlock(),
+                child: OrientationGate(child: child!),
+              ),
+            ),
+          ),
+          home: TitleScreen(assets: widget.assets, store: widget.store),
+        );
+      },
     );
   }
 }

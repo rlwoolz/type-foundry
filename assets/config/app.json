@@ -1,3 +1,4 @@
 {
-  "theme": "plain"
+  "theme": "plain",
+  "themes": ["plain", "night"]
 }

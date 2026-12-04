@@ -7,6 +7,7 @@ import '../theme/game_layout.dart';
 import '../theme/game_theme.dart';
 import '../widgets/game_button.dart';
 import '../widgets/item_tile.dart';
+import '../widgets/motion.dart';
 import '../widgets/top_bar.dart';
 
 /// The item draft between rounds, on the shared screen: items face up, each
@@ -64,12 +65,15 @@ class DraftScreen extends StatelessWidget {
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              ItemTile(
-                                key: ValueKey('draft-$id'),
-                                itemId: id,
-                                size: layout.px('draftItemTile'),
-                                selected: choice == id,
-                                onTap: () => c.chooseDraftItem(id),
+                              Bump(
+                                trigger: choice == id,
+                                child: ItemTile(
+                                  key: ValueKey('draft-$id'),
+                                  itemId: id,
+                                  size: layout.px('draftItemTile'),
+                                  selected: choice == id,
+                                  onTap: () => c.chooseDraftItem(id),
+                                ),
                               ),
                               SizedBox(height: layout.px('tileGap')),
                               Text(Strings.itemName(id),

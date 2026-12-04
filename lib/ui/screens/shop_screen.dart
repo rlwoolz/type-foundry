@@ -11,6 +11,7 @@ import '../widgets/coin_badge.dart';
 import '../widgets/confirm_dialog.dart';
 import '../widgets/game_button.dart';
 import '../widgets/item_tile.dart';
+import '../widgets/motion.dart';
 import '../widgets/tile_view.dart';
 import '../widgets/top_bar.dart';
 
@@ -26,7 +27,12 @@ class ShopScreen extends StatelessWidget {
   final VoidCallback onMenu;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      AfterFirstFrame(builder: (context, started) => _build(context, started));
+
+  /// [started] is false on the screen's first frame: tiles already owned
+  /// then are shown as they are; tiles that arrive later pop in.
+  Widget _build(BuildContext context, bool started) {
     final layout = GameLayout.of(context);
     final theme = context.gameTheme;
     final c = controller;
@@ -42,10 +48,15 @@ class ShopScreen extends StatelessWidget {
     final badge = layout.px('coinBadge');
     final ownedInset = layout.px('ownedBadgeInset');
     final ownedLetters = p.ownedShopLetters;
+    // Each new offer turns over, left to right: the shop rolling.
     Widget offer(int slot) {
       final x = p.shop[slot];
       if (x == null) return const TileSlot();
-      return Stack(
+      return Appear(
+        key: ValueKey('roll-${x.id}'),
+        entrance: Entrance.flip,
+        order: slot,
+        child: Stack(
         clipBehavior: Clip.none,
         children: [
           TileView.forTile(x, t,
@@ -70,23 +81,35 @@ class ShopScreen extends StatelessWidget {
               child: OwnedBadge(size: layout.px('ownedBadge')),
             ),
         ],
+      ),
       );
     }
 
     // Your own tiles. With an item picked, tapping one attaches it (tiles
     // that can take it are highlighted). Otherwise tapping picks a tile to
     // put into play or sell; starters can't be either, so they don't respond.
+    // A tile that just arrived pops in; one made by match 3 flares.
     final pickedItem = c.selectedItemId;
-    Widget own(Tile x, String zone, {double? size}) => TileView.forTile(x, t,
-        key: ValueKey('$zone-${x.id}'),
-        size: size,
-        highlighted:
-            pickedItem == null ? x.id == selected?.id : c.canAttachTo(x),
-        onTap: pickedItem != null
-            ? () => attachPickedItemTo(context, c, x)
-            : x.isStarter
-                ? null
-                : () => c.selectTile(x.id));
+    final fusedIds = {for (final f in c.justFused) f.id};
+    Widget own(Tile x, String zone, {double? size}) {
+      Widget tile = TileView.forTile(x, t,
+          key: ValueKey('$zone-${x.id}'),
+          size: size,
+          highlighted:
+              pickedItem == null ? x.id == selected?.id : c.canAttachTo(x),
+          onTap: pickedItem != null
+              ? () => attachPickedItemTo(context, c, x)
+              : x.isStarter
+                  ? null
+                  : () => c.selectTile(x.id));
+      if (fusedIds.contains(x.id)) {
+        tile = Burst(
+            key: ValueKey('fuse-${x.id}'),
+            radius: theme.size('tileRadius') * (size ?? layout.unit),
+            child: tile);
+      }
+      return Appear(key: ValueKey('in-$zone-${x.id}'), enabled: started, child: tile);
+    }
 
     final shopRow = TileRow(children: [
       for (var i = 0; i < t.shopSize; i++)
@@ -153,7 +176,10 @@ class ShopScreen extends StatelessWidget {
         Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            CoinBadge(amount: p.coins, size: layout.px('coinBadgeLarge')),
+            Bump(
+              trigger: p.coins,
+              child: CoinBadge(amount: p.coins, size: layout.px('coinBadgeLarge')),
+            ),
             SizedBox(width: tileGap),
             Text(Strings.coins,
                 style: layout.textStyle('bodyText', theme.text,

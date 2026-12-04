@@ -111,6 +111,9 @@ class TileView extends StatelessWidget {
     final border = theme.starBorderWidth(isStarter ? 0 : star) * s;
     // Positions below are inside the border.
     final inset = theme.size('tileInset') * s;
+    // A theme may give tiles a soft glow (0 = none); a highlighted tile
+    // glows in the highlight colour.
+    final glow = theme.size('tileGlow') * s;
 
     TextStyle style(String sizeKey, Color color, {bool bold = false}) =>
         TextStyle(
@@ -128,6 +131,14 @@ class TileView extends StatelessWidget {
         color: theme.tileFill(rarityId),
         borderRadius: BorderRadius.circular(theme.size('tileRadius') * s),
         border: Border.all(color: borderColor, width: border),
+        boxShadow: glow > 0 && !dimmed
+            ? [
+                BoxShadow(
+                  color: highlighted ? theme.highlight : theme.color('tileGlow'),
+                  blurRadius: glow,
+                ),
+              ]
+            : null,
         image: imagePath == null
             ? null
             : DecorationImage(image: AssetImage(imagePath), fit: BoxFit.cover),

@@ -12,6 +12,7 @@ import '../widgets/attach_flow.dart';
 import '../widgets/confirm_dialog.dart';
 import '../widgets/game_button.dart';
 import '../widgets/item_tile.dart';
+import '../widgets/motion.dart';
 import '../widgets/tile_view.dart';
 import '../widgets/top_bar.dart';
 
@@ -27,7 +28,12 @@ class TurnScreen extends StatelessWidget {
   final VoidCallback onMenu;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      AfterFirstFrame(builder: (context, started) => _build(context, started));
+
+  /// [started] is false on the screen's first frame, when the hand is dealt
+  /// in one tile after another; later arrivals just pop in.
+  Widget _build(BuildContext context, bool started) {
     final layout = GameLayout.of(context);
     final theme = context.gameTheme;
     final c = controller;
@@ -47,24 +53,34 @@ class TurnScreen extends StatelessWidget {
       for (var i = 0; i < maxWord; i++)
         if ((i < c.word.length ? c.handTile(c.word[i]) : null)
             case final Tile x)
-          TileView.forTile(x, tuning,
-              key: ValueKey('word-${x.id}'),
-              letter: c.playAs[x.id],
-              highlighted: pickedItem != null && c.canAttachTo(x),
-              onTap: tapFor(x, () => c.toggleTile(x.id)))
+          Appear(
+            key: ValueKey('place-${x.id}'),
+            child: TileView.forTile(x, tuning,
+                key: ValueKey('word-${x.id}'),
+                letter: c.playAs[x.id],
+                highlighted: pickedItem != null && c.canAttachTo(x),
+                onTap: tapFor(x, () => c.toggleTile(x.id))),
+          )
         else
           const TileSlot(),
     ]);
 
+    // Keyed by the shuffle count too, so Shuffle deals the hand again.
     final handRow = TileRow(children: [
-      for (final id in c.handOrder)
+      for (final (i, id) in c.handOrder.indexed)
         if (c.word.contains(id) || c.handTile(id) == null)
           const TileSlot()
         else
-          TileView.forTile(c.handTile(id)!, tuning,
-              key: ValueKey('hand-$id'),
-              highlighted: pickedItem != null && c.canAttachTo(c.handTile(id)!),
-              onTap: tapFor(c.handTile(id)!, () => _place(context, id))),
+          Appear(
+            key: ValueKey('deal-$id-${c.shuffles}'),
+            entrance: started ? Entrance.pop : Entrance.flip,
+            order: started ? 0 : i,
+            child: TileView.forTile(c.handTile(id)!, tuning,
+                key: ValueKey('hand-$id'),
+                highlighted:
+                    pickedItem != null && c.canAttachTo(c.handTile(id)!),
+                onTap: tapFor(c.handTile(id)!, () => _place(context, id))),
+          ),
     ]);
 
     final lucky = check.isOk &&

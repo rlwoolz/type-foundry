@@ -5,6 +5,7 @@ import '../strings.dart';
 import '../theme/game_layout.dart';
 import '../theme/game_theme.dart';
 import '../widgets/game_button.dart';
+import '../widgets/motion.dart';
 
 /// Winner, then every round's words and scores.
 class GameOverScreen extends StatelessWidget {
@@ -36,9 +37,11 @@ class GameOverScreen extends StatelessWidget {
         child: Column(
           children: [
             SizedBox(height: layout.px('sectionGap')),
-            Text(Strings.winsGame(winner.name),
-                style: layout.textStyle('titleText', theme.highlight,
-                    weight: FontWeight.bold)),
+            Appear(
+              child: Text(Strings.winsGame(winner.name),
+                  style: layout.textStyle('titleText', theme.highlight,
+                      weight: FontWeight.bold)),
+            ),
             Text(Strings.afterRounds(state.history.length),
                 style: layout.textStyle('bodyText', theme.textMuted)),
             gap,

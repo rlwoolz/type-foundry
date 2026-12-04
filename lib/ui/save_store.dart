@@ -4,10 +4,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../engine/game_state.dart';
 
-/// Saves the game in progress and the last player names on the device.
+/// Saves the game in progress, the last player names and the settings on
+/// the device.
 class SaveStore {
   static const _gameKey = 'type_foundry.savedGame';
   static const _namesKey = 'type_foundry.playerNames';
+  static const _themeKey = 'type_foundry.theme';
+  static const _soundKey = 'type_foundry.soundOn';
 
   Future<SharedPreferences> get _prefs => SharedPreferences.getInstance();
 
@@ -41,4 +44,14 @@ class SaveStore {
 
   Future<void> saveNames(List<String> names) async =>
       (await _prefs).setStringList(_namesKey, names);
+
+  Future<String?> loadTheme() async => (await _prefs).getString(_themeKey);
+
+  Future<void> saveTheme(String id) async =>
+      (await _prefs).setString(_themeKey, id);
+
+  Future<bool?> loadSoundOn() async => (await _prefs).getBool(_soundKey);
+
+  Future<void> saveSoundOn(bool on) async =>
+      (await _prefs).setBool(_soundKey, on);
 }

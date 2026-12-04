@@ -4,16 +4,20 @@ import '../../engine/game_state.dart';
 import '../game_assets.dart';
 import '../game_controller.dart';
 import '../save_store.dart';
+import '../settings.dart';
 import '../strings.dart';
 import '../theme/game_layout.dart';
 import '../theme/game_theme.dart';
 import '../widgets/game_button.dart';
+import '../widgets/motion.dart';
 import '../widgets/tile_view.dart';
 import 'game_screen.dart';
 import 'how_to_play_screen.dart';
 import 'new_game_screen.dart';
+import 'settings_screen.dart';
 
-/// Title menu: Continue (when a game is saved), New game, How to play.
+/// Title menu: Continue (when a game is saved), New game, How to play,
+/// Settings.
 class TitleScreen extends StatefulWidget {
   const TitleScreen({super.key, required this.assets, required this.store});
 
@@ -54,6 +58,7 @@ class _TitleScreenState extends State<TitleScreen> {
       store: widget.store,
       state: _saved!,
       resumed: true,
+      sounds: AppScope.soundsOf(context),
     );
     _open(GameScreen(controller: controller));
   }
@@ -66,6 +71,8 @@ class _TitleScreenState extends State<TitleScreen> {
 
   void _howToPlay() => _open(HowToPlayScreen(tuning: widget.assets.tuning));
 
+  void _settings() => _open(SettingsScreen(assets: widget.assets));
+
   @override
   Widget build(BuildContext context) {
     final layout = GameLayout.of(context);
@@ -75,13 +82,19 @@ class _TitleScreenState extends State<TitleScreen> {
     final buttonWidth = layout.px('menuButtonWidth');
     final gap = SizedBox(height: layout.px('padding'));
 
-    // The title spelled in tiles, each with its real letter value.
+    // The title spelled in tiles, each with its real letter value, dealt
+    // one after another.
     final words = Strings.gameTitle.toUpperCase().split(' ');
+    var dealt = 0;
     Widget titleWord(String w) => TileRow(
           size: tileSize,
           children: [
             for (final ch in w.split(''))
-              _titleTile(ch, tuning.rarityIndexOf(ch), tileSize),
+              Appear(
+                entrance: Entrance.flip,
+                order: dealt++,
+                child: _titleTile(ch, tuning.rarityIndexOf(ch), tileSize),
+              ),
           ],
         );
 
@@ -125,6 +138,13 @@ class _TitleScreenState extends State<TitleScreen> {
                 GameButton(
                   label: Strings.howToPlay,
                   onPressed: _howToPlay,
+                  width: buttonWidth,
+                  kind: GameButtonKind.secondary,
+                ),
+                gap,
+                GameButton(
+                  label: Strings.settings,
+                  onPressed: _settings,
                   width: buttonWidth,
                   kind: GameButtonKind.secondary,
                 ),

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../game_assets.dart';
 import '../game_controller.dart';
 import '../save_store.dart';
+import '../settings.dart';
 import '../strings.dart';
 import '../theme/game_layout.dart';
 import '../theme/game_theme.dart';
@@ -63,6 +64,7 @@ class _NewGameScreenState extends State<NewGameScreen> {
       assets: widget.assets,
       store: widget.store,
       names: names,
+      sounds: AppScope.soundsOf(context),
     );
     await Navigator.of(context).pushReplacement(
       MaterialPageRoute(builder: (_) => GameScreen(controller: controller)),

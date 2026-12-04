@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 @immutable
 class GameTheme extends ThemeExtension<GameTheme> {
   const GameTheme({
+    required this.id,
     required this.name,
     required this.basePath,
     required this.colors,
@@ -23,6 +24,10 @@ class GameTheme extends ThemeExtension<GameTheme> {
     required this.sounds,
   });
 
+  /// Folder name, e.g. `plain`; what Settings stores.
+  final String id;
+
+  /// Display name, from theme.json.
   final String name;
 
   /// Asset folder of this theme, e.g. `assets/themes/plain/`.
@@ -102,6 +107,13 @@ class GameTheme extends ThemeExtension<GameTheme> {
     return v is String ? '$basePath$v' : null;
   }
 
+  /// Full asset path of the theme's own sound for an effect (the key is the
+  /// effect's name), or null to use the default in assets/sounds.
+  String? soundPath(String key) {
+    final v = sounds[key];
+    return v is String ? '$basePath$v' : null;
+  }
+
   // ---------------------------------------------------------------- loading
 
   factory GameTheme.fromJson(Map<String, dynamic> j, {required String basePath}) {
@@ -116,6 +128,7 @@ class GameTheme extends ThemeExtension<GameTheme> {
     final layout = m(j['layout']);
 
     return GameTheme(
+      id: basePath.split('/').lastWhere((s) => s.isNotEmpty),
       name: (j['name'] ?? 'Unnamed') as String,
       basePath: basePath,
       colors: colors,

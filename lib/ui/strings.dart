@@ -22,6 +22,15 @@ abstract final class Strings {
   static const continueGame = 'Continue';
   static const newGame = 'New game';
   static const howToPlay = 'How to play';
+  static const settings = 'Settings';
+
+  // ------------------------------------------------------------- settings
+  static const settingsHeading = 'Settings';
+  static const lookLabel = 'Look';
+  static const soundLabel = 'Sound';
+  static const soundOn = 'On';
+  static const soundOff = 'Off';
+  static const settingsNote = 'Saved on this device.';
 
   // ------------------------------------------------------------- new game
   static const newGameHeading = 'New game';
@@ -105,6 +114,7 @@ abstract final class Strings {
   static const passed = 'passed';
   static String multiplier(num m) => '×${_trim(m)}';
   static String plus(num n) => '+${_trim(n)}';
+  static String minus(num n) => '−${_trim(n)}';
   static String roundWinner(String winner, String loser, int damage) =>
       '$winner wins the round. $loser takes $damage damage.';
   static const tie = 'Tie. No damage.';

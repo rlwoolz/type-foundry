@@ -8,17 +8,19 @@ import '../engine/item.dart';
 import '../engine/tile.dart';
 import 'game_assets.dart';
 import 'save_store.dart';
+import 'sound/sounds.dart';
 
 /// The one bridge between the screens and the engine. Holds the game state
 /// plus UI-only state for the current turn (tiles placed in the word row,
-/// hand display order, what is picked), saves after every action and
-/// notifies listeners.
+/// hand display order, what is picked), saves after every action, plays the
+/// action's sound and notifies listeners.
 class GameController extends ChangeNotifier {
   GameController({
     required this.assets,
     required this.store,
     required GameState state,
     bool resumed = false,
+    this.sounds = Sounds.silent,
   }) : _engine = _makeEngine(assets, state) {
     // A game resumed mid-turn must not show that player's tiles until the
     // right person has the device.
@@ -32,20 +34,26 @@ class GameController extends ChangeNotifier {
     required GameAssets assets,
     required SaveStore store,
     required List<String> names,
+    Sounds sounds = Sounds.silent,
   }) {
     final state = GameEngine.newGame(
       tuning: assets.tuning,
       seed: DateTime.now().microsecondsSinceEpoch,
       names: names,
     );
-    final c = GameController(assets: assets, store: store, state: state);
+    final c = GameController(
+        assets: assets, store: store, state: state, sounds: sounds);
     c._persist();
     return c;
   }
 
   final GameAssets assets;
   final SaveStore store;
+  final Sounds sounds;
   GameEngine _engine;
+
+  /// Counts hand shuffles, so the hand can deal itself again.
+  int shuffles = 0;
 
   static GameEngine _makeEngine(GameAssets assets, GameState state) =>
       GameEngine(state, dictionary: assets.dictionary, items: assets.items);
@@ -131,41 +139,44 @@ class GameController extends ChangeNotifier {
     resumeCurtain = false;
     if (state.phase == Phase.handoff) _engine.beginTurn();
     _resetTurnUi();
+    sounds.play(Sfx.turnStart);
     _changed();
   }
 
   // ------------------------------------------------------------------ shop
 
-  void buy(int slot) => _act(() => _engine.buy(slot), isBuy: true);
+  void buy(int slot) => _act(() => _engine.buy(slot), Sfx.buy, isBuy: true);
 
-  void reroll() => _act(_engine.reroll);
+  void reroll() => _act(_engine.reroll, Sfx.reroll);
 
-  void toggleLock() => _act(_engine.toggleLock);
+  void toggleLock() => _act(_engine.toggleLock, Sfx.lock);
 
   /// Picks (or un-picks) one of the player's own shop tiles.
   void selectTile(int id) {
     _selectedId = _selectedId == id ? null : id;
     _selectedItem = null;
     _clearMessages();
+    sounds.play(Sfx.tilePick);
     notifyListeners();
   }
 
   void putSelectedIntoPlay() {
     final id = _selectedId;
     if (id == null) return;
-    _act(() => _engine.putIntoPlay(id));
+    _act(() => _engine.putIntoPlay(id), Sfx.tileDrop);
     if (failure == null) _selectedId = null;
   }
 
   void sellSelected() {
     final id = _selectedId;
-    if (id != null) _act(() => _engine.sell(id));
+    if (id != null) _act(() => _engine.sell(id), Sfx.sell);
   }
 
   /// Done shopping: draw the hand and start spelling.
   void endShop() {
     if (_engine.endShop() == null) {
       _resetTurnUi();
+      sounds.play(Sfx.draw);
       _changed();
     }
   }
@@ -178,6 +189,7 @@ class GameController extends ChangeNotifier {
     _selectedId = null;
     swapMode = false;
     _clearMessages();
+    sounds.play(Sfx.tilePick);
     notifyListeners();
   }
 
@@ -185,6 +197,7 @@ class GameController extends ChangeNotifier {
   void refuseAttach(Tile tile) {
     failure = tile.isStarter ? Failure.cannotHoldItems : Failure.noFreeSlot;
     justFused = const [];
+    sounds.play(Sfx.refuse);
     notifyListeners();
   }
 
@@ -192,7 +205,7 @@ class GameController extends ChangeNotifier {
   void attachSelectedTo(int tileId) {
     final id = selectedItemId;
     if (id == null) return;
-    _act(() => _engine.attachItem(id, tileId));
+    _act(() => _engine.attachItem(id, tileId), Sfx.attach);
     if (failure == null) _selectedItem = null;
   }
 
@@ -205,9 +218,11 @@ class GameController extends ChangeNotifier {
     if (word.contains(id)) {
       word.remove(id);
       playAs.remove(id);
+      sounds.play(Sfx.tileDrop);
     } else if (handTile(id) != null) {
       word.add(id);
       if (letter != null) playAs[id] = letter;
+      sounds.play(Sfx.tilePick);
     }
     notifyListeners();
   }
@@ -215,11 +230,14 @@ class GameController extends ChangeNotifier {
   void clearWord() {
     word.clear();
     playAs.clear();
+    sounds.play(Sfx.tileDrop);
     notifyListeners();
   }
 
   void shuffleHand() {
     handOrder.shuffle(_cosmeticRandom);
+    shuffles++;
+    sounds.play(Sfx.shuffle);
     notifyListeners();
   }
 
@@ -246,8 +264,10 @@ class GameController extends ChangeNotifier {
         handOrder[i] = fresh.first.id;
       }
       handOrder.removeWhere((x) => handTile(x) == null);
+      sounds.play(Sfx.draw);
       _changed();
     } else {
+      sounds.play(Sfx.refuse);
       notifyListeners();
     }
   }
@@ -255,6 +275,7 @@ class GameController extends ChangeNotifier {
   void submitWord() {
     if (_engine.submitWord(List.of(word), playAs: Map.of(playAs)) == null) {
       _resetTurnUi();
+      sounds.play(Sfx.submit);
       _changed();
     }
   }
@@ -262,6 +283,7 @@ class GameController extends ChangeNotifier {
   void pass() {
     if (_engine.pass() == null) {
       _resetTurnUi();
+      sounds.play(Sfx.pass);
       _changed();
     }
   }
@@ -269,6 +291,7 @@ class GameController extends ChangeNotifier {
   void continueFromShowdown() {
     if (_engine.continueFromShowdown() == null) {
       draftChoice = null;
+      if (state.phase == Phase.gameOver) sounds.play(Sfx.gameOver);
       _changed();
     }
   }
@@ -277,6 +300,7 @@ class GameController extends ChangeNotifier {
 
   void chooseDraftItem(String id) {
     draftChoice = draftChoice == id ? null : id;
+    sounds.play(Sfx.tilePick);
     notifyListeners();
   }
 
@@ -287,6 +311,7 @@ class GameController extends ChangeNotifier {
     if (_engine.draftPick(id) == null) {
       draftChoice = null;
       _resetTurnUi();
+      sounds.play(Sfx.draft);
       _changed();
     }
   }
@@ -309,14 +334,18 @@ class GameController extends ChangeNotifier {
 
   // --------------------------------------------------------------- helpers
 
-  void _act(Failure? Function() action, {bool isBuy = false}) {
+  /// Runs an engine action; plays [sound] if it worked (or the match-3
+  /// sound if a buy fused tiles), the refusal sound if not.
+  void _act(Failure? Function() action, Sfx sound, {bool isBuy = false}) {
     final failed = action();
     failure = failed;
     justFused = failed == null && isBuy ? List.of(_engine.lastFused) : const [];
     if (failed == null) {
       if (selectedTile == null) _selectedId = null;
+      sounds.play(justFused.isEmpty ? sound : Sfx.fuse);
       _changed();
     } else {
+      sounds.play(Sfx.refuse);
       notifyListeners();
     }
   }
@@ -327,6 +356,7 @@ class GameController extends ChangeNotifier {
   }
 
   void _resetTurnUi() {
+    shuffles = 0;
     _selectedId = null;
     _selectedItem = null;
     swapMode = false;
