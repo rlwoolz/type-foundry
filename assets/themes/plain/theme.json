@@ -18,6 +18,9 @@
     "buttonDisabled": "#34483F",
     "buttonDisabledText": "#7D8A83",
     "slot": "#3E6150",
+    "coin": "#F2C14E",
+    "coinEdge": "#B8862B",
+    "coinText": "#2B2620",
     "tileText": "#2B2620",
     "starterTile": "#EDE6D6",
     "rarity": {
@@ -26,8 +29,10 @@
       "rare": "#C8D7EE",
       "epic": "#E3CBE8"
     },
-    "starBorder": ["#6E6A60", "#C0C6CC", "#E0B83C"]
+    "starBorder": ["#6E6A60", "#7F8C99", "#D9A521"]
   },
+
+  "starBorderWidths": [0.05, 0.09, 0.11],
 
   "fontFamily": null,
 
@@ -42,6 +47,7 @@
     "tileBorder": 0.05,
     "tileLetter": 0.55,
     "tileValue": 0.2,
+    "tilePip": 0.2,
     "titleTile": 0.85,
     "showdownTile": 0.75,
     "slotBorder": 0.03,
@@ -71,7 +77,16 @@
     "scoreColumn": 1.2,
     "textFieldWidth": 4.0,
     "contentWidth": 9.0,
-    "dimmedOpacity": 0.35
+    "dimmedOpacity": 0.35,
+
+    "coinBadge": 0.36,
+    "coinBadgeLarge": 0.5,
+    "coinText": 0.55,
+    "coinBorder": 0.07,
+    "rowLabel": 1.3,
+    "shopButtonWidth": 3.2,
+    "shopColumnGap": 0.5,
+    "inPlayTile": 0.5
   },
 
   "durationsMs": {

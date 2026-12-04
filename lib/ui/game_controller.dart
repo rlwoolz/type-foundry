@@ -60,6 +60,15 @@ class GameController extends ChangeNotifier {
   /// True when a resumed game must show a "pass to" screen before the turn.
   bool resumeCurtain = false;
 
+  /// Shop: the player's own tile picked for Put into play / Sell.
+  int? _selectedId;
+
+  /// Shop: why the last shop action was refused, if it was.
+  Failure? shopFailure;
+
+  /// Shop: tiles made by match 3 on the last purchase (empty if none).
+  List<Tile> justFused = const [];
+
   final Random _cosmeticRandom = Random();
 
   WordCheck get check => _engine.checkWord(word);
@@ -71,17 +80,79 @@ class GameController extends ChangeNotifier {
     return null;
   }
 
+  /// The selected shop tile, if it is still owned by the active player.
+  Tile? get selectedTile {
+    final p = state.activePlayer;
+    for (final x in [...p.bench, ...p.hand, ...p.bag, ...p.discard]) {
+      if (x.id == _selectedId && !x.isStarter) return x;
+    }
+    return null;
+  }
+
+  bool get selectedOnBench {
+    final s = selectedTile;
+    return s != null && state.activePlayer.bench.contains(s);
+  }
+
   // --------------------------------------------------------------- actions
 
   /// The player on the curtain screen tapped "ready".
   void startTurn() {
     resumeCurtain = false;
     if (state.phase == Phase.handoff) _engine.beginTurn();
-    // No shop yet (milestone 2): go straight to drawing.
-    if (state.phase == Phase.shop) _engine.endShop();
     _resetTurnUi();
     _changed();
   }
+
+  // ------------------------------------------------------------------ shop
+
+  void buy(int slot) => _shopAction(() => _engine.buy(slot), isBuy: true);
+
+  void reroll() => _shopAction(_engine.reroll);
+
+  void toggleLock() => _shopAction(_engine.toggleLock);
+
+  /// Picks (or un-picks) one of the player's own shop tiles.
+  void selectTile(int id) {
+    _selectedId = _selectedId == id ? null : id;
+    shopFailure = null;
+    justFused = const [];
+    notifyListeners();
+  }
+
+  void putSelectedIntoPlay() {
+    final id = _selectedId;
+    if (id == null) return;
+    _shopAction(() => _engine.putIntoPlay(id));
+    if (shopFailure == null) _selectedId = null;
+  }
+
+  void sellSelected() {
+    final id = _selectedId;
+    if (id != null) _shopAction(() => _engine.sell(id));
+  }
+
+  /// Done shopping: draw the hand and start spelling.
+  void endShop() {
+    if (_engine.endShop() == null) {
+      _resetTurnUi();
+      _changed();
+    }
+  }
+
+  void _shopAction(Failure? Function() action, {bool isBuy = false}) {
+    final failure = action();
+    shopFailure = failure;
+    justFused = failure == null && isBuy ? List.of(_engine.lastFused) : const [];
+    if (failure == null) {
+      if (selectedTile == null) _selectedId = null;
+      _changed();
+    } else {
+      notifyListeners();
+    }
+  }
+
+  // -------------------------------------------------------------- spelling
 
   void toggleTile(int id) {
     if (word.contains(id)) {
@@ -139,6 +210,9 @@ class GameController extends ChangeNotifier {
   // --------------------------------------------------------------- helpers
 
   void _resetTurnUi() {
+    _selectedId = null;
+    shopFailure = null;
+    justFused = const [];
     word.clear();
     handOrder
       ..clear()

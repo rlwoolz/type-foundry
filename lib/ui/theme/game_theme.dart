@@ -13,6 +13,7 @@ class GameTheme extends ThemeExtension<GameTheme> {
     required this.colors,
     required this.rarityColors,
     required this.starBorders,
+    required this.starBorderWidths,
     required this.fontFamily,
     required this.tilesAcross,
     required this.rowsDown,
@@ -30,6 +31,9 @@ class GameTheme extends ThemeExtension<GameTheme> {
   final Map<String, Color> colors;
   final Map<String, Color> rarityColors;
   final List<Color> starBorders;
+
+  /// Tile border width per star, in tile sizes (falls back to `tileBorder`).
+  final List<double> starBorderWidths;
   final String? fontFamily;
   final double tilesAcross;
   final double rowsDown;
@@ -65,6 +69,11 @@ class GameTheme extends ThemeExtension<GameTheme> {
   /// Border colour for a star index (0 = first star).
   Color starBorder(int star) =>
       starBorders[star.clamp(0, starBorders.length - 1)];
+
+  /// Border width for a star index, as a fraction of the tile size.
+  double starBorderWidth(int star) => starBorderWidths.isEmpty
+      ? size('tileBorder')
+      : starBorderWidths[star.clamp(0, starBorderWidths.length - 1)];
 
   /// A size in layout units (multiply by GameLayout.unit for pixels).
   double size(String key) {
@@ -106,6 +115,9 @@ class GameTheme extends ThemeExtension<GameTheme> {
           .map((k, v) => MapEntry(k, parseHexColor(v as String))),
       starBorders: ((rawColors['starBorder'] ?? const []) as List)
           .map((e) => parseHexColor(e as String))
+          .toList(),
+      starBorderWidths: ((j['starBorderWidths'] ?? const []) as List)
+          .map((e) => (e as num).toDouble())
           .toList(),
       fontFamily: j['fontFamily'] as String?,
       tilesAcross: (layout['tilesAcross'] as num).toDouble(),

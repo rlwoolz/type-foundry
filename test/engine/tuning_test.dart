@@ -50,6 +50,14 @@ void main() {
     expect(t.rarityIndexOf('E'), 0);
   });
 
+  test('an old single copiesToFuse number still loads, for every star', () {
+    final old = Tuning.fromJson({'copiesToFuse': 3});
+    expect(old.copiesToFuse, [3, 3]);
+    expect(old.copiesInStar(2), 9);
+    expect(() => Tuning.fromJson({'copiesToFuse': [3, 1]}),
+        throwsFormatException);
+  });
+
   test('bad tuning is rejected', () {
     expect(
       () => Tuning.fromJson({

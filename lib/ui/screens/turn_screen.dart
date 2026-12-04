@@ -5,6 +5,7 @@ import '../game_controller.dart';
 import '../strings.dart';
 import '../theme/game_layout.dart';
 import '../theme/game_theme.dart';
+import '../widgets/confirm_dialog.dart';
 import '../widgets/game_button.dart';
 import '../widgets/tile_view.dart';
 import '../widgets/top_bar.dart';
@@ -106,29 +107,11 @@ class TurnScreen extends StatelessWidget {
   }
 
   Future<void> _confirmPass(BuildContext context) async {
-    final layout = GameLayout.of(context);
-    final theme = context.gameTheme;
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: theme.panel,
-        title: Text(Strings.passConfirmTitle,
-            style: layout.textStyle('headingText', theme.text)),
-        content: Text(Strings.passConfirmBody,
-            style: layout.textStyle('bodyText', theme.textMuted)),
-        actions: [
-          GameButton(
-            label: Strings.cancel,
-            kind: GameButtonKind.secondary,
-            onPressed: () => Navigator.of(ctx).pop(false),
-          ),
-          GameButton(
-            label: Strings.pass,
-            onPressed: () => Navigator.of(ctx).pop(true),
-          ),
-        ],
-      ),
-    );
-    if (ok == true) controller.pass();
+    if (await confirmAction(context,
+        title: Strings.passConfirmTitle,
+        body: Strings.passConfirmBody,
+        confirmLabel: Strings.pass)) {
+      controller.pass();
+    }
   }
 }

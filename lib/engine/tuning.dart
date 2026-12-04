@@ -129,6 +129,7 @@ class Tuning {
     required this.stars,
     required this.rarities,
     required this.shopOdds,
+    required this.ownedLetterWeight,
   });
 
   final int handSize;
@@ -161,10 +162,17 @@ class Tuning {
   final List<int> draftRounds;
   final int draftSize;
 
-  final int copiesToFuse;
+  /// `copiesToFuse[i]`: identical tiles of star i that fuse into one tile of
+  /// star i + 1 (Lead → Silver, Silver → Gold). Use [fuseCount].
+  final List<int> copiesToFuse;
   final List<StarDef> stars;
   final List<RarityDef> rarities;
   final List<ShopOdds> shopOdds;
+
+  /// In a player's shop, a letter they already own (as a shop tile) is this
+  /// many times as likely as an unowned letter with the same copies left in
+  /// the pool. 1 means no favour.
+  final double ownedLetterWeight;
 
   // ---------------------------------------------------------------- loading
 
@@ -202,7 +210,8 @@ class Tuning {
     'sellRefundInPlay': 0.5,
     'draftRounds': [3, 6, 9, 12],
     'draftSize': 4,
-    'copiesToFuse': 3,
+    'copiesToFuse': [3, 2],
+    'ownedLetterWeight': 2.0,
     'stars': [
       {'valueMultiplier': 1, 'itemSlots': 1},
       {'valueMultiplier': 3, 'itemSlots': 2},
@@ -237,6 +246,14 @@ class Tuning {
     List<Map<String, dynamic>> maps(String key) =>
         (v(key) as List).map((e) => Map<String, dynamic>.from(e as Map)).toList();
 
+    final stars = maps('stars').map(StarDef.fromJson).toList();
+    // A single number (older files and saves) means the same at every star.
+    final fuse = v('copiesToFuse');
+    final copiesToFuse = fuse is List
+        ? ints('copiesToFuse')
+        : List.filled(stars.length > 1 ? stars.length - 1 : 1,
+            (fuse as num).toInt());
+
     final t = Tuning(
       handSize: i('handSize'),
       benchSize: i('benchSize'),
@@ -264,11 +281,12 @@ class Tuning {
       sellRefundInPlay: d('sellRefundInPlay'),
       draftRounds: ints('draftRounds'),
       draftSize: i('draftSize'),
-      copiesToFuse: i('copiesToFuse'),
-      stars: maps('stars').map(StarDef.fromJson).toList(),
+      copiesToFuse: copiesToFuse,
+      stars: stars,
       rarities: maps('rarities').map(RarityDef.fromJson).toList(),
       shopOdds: maps('shopOdds').map(ShopOdds.fromJson).toList()
         ..sort((a, b) => a.fromRound.compareTo(b.fromRound)),
+      ownedLetterWeight: d('ownedLetterWeight'),
     );
     t.validate();
     return t;
@@ -302,6 +320,7 @@ class Tuning {
         'stars': stars.map((e) => e.toJson()).toList(),
         'rarities': rarities.map((e) => e.toJson()).toList(),
         'shopOdds': shopOdds.map((e) => e.toJson()).toList(),
+        'ownedLetterWeight': ownedLetterWeight,
       };
 
   /// Throws [FormatException] if the tuning is internally inconsistent.
@@ -313,7 +332,10 @@ class Tuning {
     check(handSize > 0, 'handSize must be positive');
     check(stars.isNotEmpty, 'stars must not be empty');
     check(rarities.isNotEmpty, 'rarities must not be empty');
-    check(copiesToFuse >= 2, 'copiesToFuse must be at least 2');
+    check(copiesToFuse.length >= stars.length - 1,
+        'copiesToFuse needs one entry per star above the first');
+    check(copiesToFuse.every((n) => n >= 2), 'copiesToFuse entries must be at least 2');
+    check(ownedLetterWeight > 0, 'ownedLetterWeight must be positive');
     check(stipendByRound.isNotEmpty, 'stipendByRound must not be empty');
     check(damageByRound.isNotEmpty, 'damageByRound must not be empty');
     check(lengthMultipliers.isNotEmpty, 'lengthMultipliers must not be empty');
@@ -373,4 +395,17 @@ class Tuning {
 
   /// Highest star index (0-based).
   int get maxStar => stars.length - 1;
+
+  /// Identical tiles of [star] that fuse into one tile of the next star.
+  int fuseCount(int star) =>
+      copiesToFuse[star.clamp(0, copiesToFuse.length - 1)];
+
+  /// First-star copies one tile of [star] is made from (1, 3, 6 by default).
+  int copiesInStar(int star) {
+    var n = 1;
+    for (var s = 0; s < star; s++) {
+      n *= fuseCount(s);
+    }
+    return n;
+  }
 }

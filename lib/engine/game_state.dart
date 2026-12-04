@@ -1,4 +1,5 @@
 import 'player_state.dart';
+import 'pool.dart';
 import 'rng.dart';
 import 'scoring.dart';
 import 'tuning.dart';
@@ -20,6 +21,7 @@ class RoundResult {
     required this.damage,
     required this.hpBefore,
     required this.hpAfter,
+    required this.income,
   });
 
   final int round;
@@ -36,6 +38,9 @@ class RoundResult {
   final List<int> hpBefore;
   final List<int> hpAfter;
 
+  /// Coins each player received at this showdown.
+  final List<int> income;
+
   bool get isTie => loser == null;
   int? get winner => loser == null ? null : 1 - loser!;
 
@@ -47,6 +52,7 @@ class RoundResult {
         'damage': damage,
         'hpBefore': hpBefore,
         'hpAfter': hpAfter,
+        'income': income,
       };
 
   factory RoundResult.fromJson(Map<String, dynamic> j) => RoundResult(
@@ -60,6 +66,7 @@ class RoundResult {
         damage: j['damage'] as int,
         hpBefore: List<int>.from(j['hpBefore'] as List),
         hpAfter: List<int>.from(j['hpAfter'] as List),
+        income: List<int>.from(j['income'] as List),
       );
 }
 
@@ -74,12 +81,16 @@ class GameState {
     required this.active,
     required this.players,
     required this.nextTileId,
+    required this.pool,
     List<RoundResult>? history,
     this.winner,
   }) : history = history ?? [];
 
   /// Bump when the save format changes incompatibly; old saves are dropped.
-  static const saveVersion = 1;
+  static const saveVersion = 2;
+
+  /// Shared supply of shop tiles.
+  final Pool pool;
 
   /// The tuning this game was started with (saved with it, so a resumed game
   /// keeps its rules even if tuning.json changes).
@@ -115,6 +126,7 @@ class GameState {
         'active': active,
         'players': players.map((p) => p.toJson()).toList(),
         'nextTileId': nextTileId,
+        'pool': pool.toJson(),
         'history': history.map((r) => r.toJson()).toList(),
         'winner': winner,
       };
@@ -135,6 +147,7 @@ class GameState {
           .map((e) => PlayerState.fromJson(Map<String, dynamic>.from(e as Map)))
           .toList(),
       nextTileId: j['nextTileId'] as int,
+      pool: Pool.fromJson(Map<String, dynamic>.from(j['pool'] as Map)),
       history: (j['history'] as List)
           .map((e) => RoundResult.fromJson(Map<String, dynamic>.from(e as Map)))
           .toList(),

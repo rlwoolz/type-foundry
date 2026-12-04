@@ -1,0 +1,250 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../engine/game_engine.dart';
+import '../../engine/tile.dart';
+import '../game_controller.dart';
+import '../strings.dart';
+import '../theme/game_layout.dart';
+import '../theme/game_theme.dart';
+import '../widgets/coin_badge.dart';
+import '../widgets/confirm_dialog.dart';
+import '../widgets/game_button.dart';
+import '../widgets/tile_view.dart';
+import '../widgets/top_bar.dart';
+
+/// The first part of a player's private turn: buy letters, match 3, sell,
+/// then draw a hand.
+///
+/// Tap a shop letter to buy it (it goes to the bench). Tap one of your own
+/// tiles (bench or in play) to pick it, then Put into play or Sell.
+class ShopScreen extends StatelessWidget {
+  const ShopScreen({super.key, required this.controller, required this.onMenu});
+
+  final GameController controller;
+  final VoidCallback onMenu;
+
+  @override
+  Widget build(BuildContext context) {
+    final layout = GameLayout.of(context);
+    final theme = context.gameTheme;
+    final c = controller;
+    final e = c.engine;
+    final t = c.state.tuning;
+    final p = c.state.activePlayer;
+    final selected = c.selectedTile;
+    final onBench = c.selectedOnBench;
+    final pad = layout.px('padding');
+    final tileGap = layout.px('tileGap');
+
+    // ------------------------------------------------------------ rows
+    final coinSize = layout.px('coinBadge');
+    Widget offer(int slot) {
+      final x = p.shop[slot];
+      if (x == null) return const TileSlot();
+      return Stack(
+        clipBehavior: Clip.none,
+        children: [
+          TileView.forTile(x, t,
+              key: ValueKey('shop-${x.id}'),
+              highlighted: e.wouldFuse(slot),
+              dimmed: p.coins < e.costOf(x),
+              onTap: () => c.buy(slot)),
+          // Price sticker on the corner.
+          Positioned(
+            left: -coinSize / 2,
+            top: -coinSize / 2,
+            child: CoinBadge(amount: e.costOf(x)),
+          ),
+        ],
+      );
+    }
+
+    Widget own(Tile x, {double? size}) => TileView.forTile(x, t,
+        key: ValueKey('own-${x.id}'),
+        size: size,
+        highlighted: x.id == selected?.id,
+        onTap: () => c.selectTile(x.id));
+
+    final shopRow = TileRow(children: [
+      for (var i = 0; i < t.shopSize; i++)
+        if (i < p.shop.length) offer(i) else const TileSlot(),
+    ]);
+
+    final benchRow = TileRow(children: [
+      for (var i = 0; i < t.benchSize; i++)
+        if (i < p.bench.length) own(p.bench[i]) else const TileSlot(),
+    ]);
+
+    final inPlay = [...p.hand, ...p.bag, ...p.discard]
+        .where((x) => !x.isStarter)
+        .toList()
+      ..sort((a, b) => a.letter == b.letter
+          ? b.star - a.star
+          : a.letter.compareTo(b.letter));
+    final rowWidth = t.shopSize * layout.unit + (t.shopSize - 1) * tileGap;
+    final small = layout.px('inPlayTile');
+    final inPlayRow = SizedBox(
+      width: rowWidth,
+      child: inPlay.isEmpty
+          ? Text(Strings.noneInPlay,
+              style: layout.textStyle('bodyText', theme.textMuted))
+          : Wrap(
+              spacing: tileGap,
+              runSpacing: tileGap,
+              children: [for (final x in inPlay) own(x, size: small)],
+            ),
+    );
+
+    Widget labelled(String label, Widget row) => Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SizedBox(
+              width: layout.px('rowLabel'),
+              child: Text(label,
+                  style: layout.textStyle('bodyText', theme.textMuted,
+                      weight: FontWeight.bold)),
+            ),
+            row,
+          ],
+        );
+
+    // ---------------------------------------------------------- buttons
+    final buttonWidth = layout.px('shopButtonWidth');
+    final buttons = Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            CoinBadge(amount: p.coins, size: layout.px('coinBadgeLarge')),
+            SizedBox(width: tileGap),
+            Text(Strings.coins,
+                style: layout.textStyle('bodyText', theme.text,
+                    weight: FontWeight.bold)),
+          ],
+        ),
+        SizedBox(height: tileGap),
+        GameButton(
+          width: buttonWidth,
+          kind: GameButtonKind.secondary,
+          label: p.freeRerolls > 0
+              ? Strings.rerollFree
+              : Strings.reroll(t.rerollCost),
+          onPressed: c.reroll,
+        ),
+        SizedBox(height: tileGap),
+        GameButton(
+          width: buttonWidth,
+          kind: GameButtonKind.secondary,
+          label: p.shopLocked ? Strings.unlockShop : Strings.lockShop,
+          onPressed: c.toggleLock,
+        ),
+        SizedBox(height: tileGap),
+        GameButton(
+          width: buttonWidth,
+          kind: GameButtonKind.secondary,
+          label: Strings.putIntoPlay,
+          onPressed: onBench && selected != null
+              ? () => _confirmPutIntoPlay(context, selected)
+              : null,
+        ),
+        SizedBox(height: tileGap),
+        GameButton(
+          width: buttonWidth,
+          kind: GameButtonKind.secondary,
+          label: selected == null
+              ? Strings.sell
+              : Strings.sellFor(e.sellValue(selected, onBench: onBench)),
+          onPressed: selected == null
+              ? null
+              : () => _confirmSell(context, selected, onBench: onBench),
+        ),
+      ],
+    );
+
+    // ---------------------------------------------------------- message
+    final anyMatch = [for (var i = 0; i < p.shop.length; i++) e.wouldFuse(i)]
+        .any((x) => x);
+    final fusedTile = c.justFused.isEmpty ? null : c.justFused.last;
+    final (String message, Color color) = switch (c.shopFailure) {
+      Failure.notEnoughCoins => (Strings.notEnoughCoins, theme.danger),
+      Failure.benchFull => (Strings.benchFull, theme.danger),
+      Failure() => (Strings.cannotDoThat, theme.danger),
+      null when fusedTile != null => (
+          Strings.fused(fusedTile.letter, fusedTile.star,
+              onBench: p.bench.contains(fusedTile)),
+          theme.highlight
+        ),
+      null when selected != null => (
+          onBench ? Strings.benchTileHint : Strings.inPlayTileHint,
+          theme.textMuted
+        ),
+      null when p.shopLocked => (Strings.lockedHint, theme.textMuted),
+      null when anyMatch => (Strings.matchHint, theme.highlight),
+      null => (Strings.tapToBuy(p.name), theme.textMuted),
+    };
+
+    return Column(
+      children: [
+        TopBar(state: c.state, onMenu: onMenu),
+        Expanded(
+          child: Center(
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(message,
+                      textAlign: TextAlign.center,
+                      style: layout.textStyle('bodyText', color,
+                          weight: FontWeight.bold)),
+                  SizedBox(height: pad),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          labelled(Strings.shopRow, shopRow),
+                          SizedBox(height: pad),
+                          labelled(Strings.benchRow, benchRow),
+                          SizedBox(height: pad),
+                          labelled(Strings.inPlayRow, inPlayRow),
+                        ],
+                      ),
+                      SizedBox(width: layout.px('shopColumnGap')),
+                      buttons,
+                    ],
+                  ),
+                  SizedBox(height: layout.px('sectionGap')),
+                  GameButton(label: Strings.drawTiles, onPressed: c.endShop),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Future<void> _confirmPutIntoPlay(BuildContext context, Tile tile) async {
+    if (await confirmAction(context,
+        title: Strings.putIntoPlayTitle(Strings.tileName(tile.letter, tile.star)),
+        body: Strings.putIntoPlayBody,
+        confirmLabel: Strings.putIntoPlay)) {
+      controller.putSelectedIntoPlay();
+    }
+  }
+
+  Future<void> _confirmSell(BuildContext context, Tile tile,
+      {required bool onBench}) async {
+    final coins = controller.engine.sellValue(tile, onBench: onBench);
+    if (await confirmAction(context,
+        title: Strings.sellTitle(Strings.tileName(tile.letter, tile.star), coins),
+        body: onBench ? Strings.sellBenchBody : Strings.sellInPlayBody,
+        confirmLabel: Strings.sell)) {
+      controller.sellSelected();
+    }
+  }
+}

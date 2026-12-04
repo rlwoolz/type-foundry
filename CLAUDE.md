@@ -20,16 +20,18 @@ Refresh PATH first in a fresh tool shell:
 `$env:Path = [Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [Environment]::GetEnvironmentVariable('Path','User')`
 - `flutter analyze` and `flutter test` — both must be clean after every change.
 - Dev server: browser-pane preview `flutter-web` from `.claude/launch.json` (port 8080).
+- Shop simulator: `dart run tool/shop_odds.dart` (options in its header and DESIGN.md 5).
 - Flutter 3.50: Material is `package:material_ui/material_ui.dart`, not `package:flutter/material.dart`.
 
 ## Confirmations
 Never push or publish without Robert's go-ahead at that moment. No global git config. Ask before adding mechanics or packages.
 
 ## Testing in the browser pane
-Flutter web draws to a canvas: drive it with screenshots and coordinates. The dev server does not hot-reload from here; restart the `flutter-web` preview after code changes. Saved games are in localStorage under `flutter.type_foundry.savedGame` (a JSON string inside a JSON string), handy for jumping to a late-game state.
+Flutter web draws to a canvas: drive it with screenshots and coordinates. The dev server does not hot-reload from here; restart the `flutter-web` preview after code changes, then reload the tab (navigate to the URL) or it keeps showing the old build. Saved games are in localStorage under `flutter.type_foundry.savedGame` (a JSON string inside a JSON string), handy for jumping to a late-game state or planting tiles (e.g. a third copy in a locked shop to test match 3). Remove the key after such tests.
 
 ## Status
 - M0 pipeline: done. GitHub repo `rlwoolz/type-foundry` exists but is empty; Robert publishes once there's something worth playing.
-- M1 core duel + title menu: done (starters only, no shop).
-- Next: M2 shop, starting with `tool/shop_odds.dart`.
-- No commits yet: ask Robert for the name/email to use (repo-local) first.
+- M1 core duel + title menu: done, committed (`83d8fe9`, local only).
+- M2 shop: done (engine, simulator, shop screen, showdown income, 2 Silvers → Gold, owned letters favoured, confirm dialogs). Results in DESIGN.md 3.10.
+- Next: M3 items, drafts, My Tiles panel.
+- Git identity is repo-local: name `rlwoolz`, email = Robert's GitHub noreply address. Robert does not want his Gmail public: never commit with it.

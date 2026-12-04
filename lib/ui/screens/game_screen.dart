@@ -5,6 +5,7 @@ import '../game_controller.dart';
 import '../theme/game_theme.dart';
 import 'curtain_screen.dart';
 import 'game_over_screen.dart';
+import 'shop_screen.dart';
 import 'showdown_screen.dart';
 import 'turn_screen.dart';
 
@@ -42,6 +43,7 @@ class _GameScreenState extends State<GameScreen> {
           }
           switch (phase) {
             case Phase.shop:
+              return ShopScreen(controller: c, onMenu: toMenu);
             case Phase.spell:
               return TurnScreen(controller: c, onMenu: toMenu);
             case Phase.showdown:

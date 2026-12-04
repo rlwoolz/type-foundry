@@ -1,0 +1,88 @@
+import 'rng.dart';
+import 'tuning.dart';
+
+/// The shared, finite supply of first-star shop tiles, by letter.
+///
+/// Tiles shown in a shop are held out of the pool; they come back when a
+/// shop is refilled or rerolled. A sold tile returns all the first-star
+/// copies it was made from (1, 3 or 9 with the default tuning).
+class Pool {
+  Pool(Map<String, int> counts) : counts = Map.of(counts);
+
+  factory Pool.full(Tuning t) => Pool({
+        for (final r in t.rarities)
+          for (final letter in r.letters.split('')) letter: r.poolCopies,
+      });
+
+  final Map<String, int> counts;
+
+  int count(String letter) => counts[letter] ?? 0;
+
+  int get total => counts.values.fold(0, (a, b) => a + b);
+
+  int remainingInRarity(Tuning t, int rarity) => t.rarities[rarity].letters
+      .split('')
+      .fold(0, (sum, l) => sum + count(l));
+
+  void put(String letter, int copies) =>
+      counts[letter] = count(letter) + copies;
+
+  /// Takes one copy of a letter of [rarity], weighted by copies remaining;
+  /// letters in [favoured] weigh [Tuning.ownedLetterWeight] times as much.
+  /// Returns null if that rarity is empty.
+  String? takeFromRarity(Tuning t, int rarity, Rng rng,
+      {Set<String> favoured = const {}}) {
+    final letters = t.rarities[rarity].letters.split('');
+    double weight(String l) =>
+        count(l) * (favoured.contains(l) ? t.ownedLetterWeight : 1.0);
+    final total = letters.fold<double>(0, (sum, l) => sum + weight(l));
+    if (total <= 0) return null;
+    var pick = rng.nextDouble() * total;
+    String? last;
+    for (final letter in letters) {
+      final w = weight(letter);
+      if (w <= 0) continue;
+      last = letter;
+      if (pick < w) break;
+      pick -= w;
+    }
+    // `last` is the picked letter (or, after rounding error, the last one
+    // with any weight).
+    counts[last!] = count(last) - 1;
+    return last;
+  }
+
+  /// Rolls one shop offer for [round]: picks a rarity by the round's odds,
+  /// falling back to the next lower rarity (then higher) if it is empty.
+  /// [favoured] letters (ones the player owns) are more likely within a
+  /// rarity. Returns null only if the whole pool is empty.
+  String? roll(Tuning t, int round, Rng rng, {Set<String> favoured = const {}}) {
+    final weights = t.shopWeightsForRound(round);
+    final totalWeight = weights.fold<num>(0, (a, b) => a + b);
+    var rarity = 0;
+    if (totalWeight > 0) {
+      var r = rng.nextDouble() * totalWeight;
+      for (var i = 0; i < weights.length; i++) {
+        if (r < weights[i]) {
+          rarity = i;
+          break;
+        }
+        r -= weights[i];
+      }
+    }
+    for (var i = rarity; i >= 0; i--) {
+      final letter = takeFromRarity(t, i, rng, favoured: favoured);
+      if (letter != null) return letter;
+    }
+    for (var i = rarity + 1; i < t.rarities.length; i++) {
+      final letter = takeFromRarity(t, i, rng, favoured: favoured);
+      if (letter != null) return letter;
+    }
+    return null;
+  }
+
+  Map<String, dynamic> toJson() => Map<String, dynamic>.of(counts);
+
+  factory Pool.fromJson(Map<String, dynamic> j) =>
+      Pool(j.map((k, v) => MapEntry(k, v as int)));
+}

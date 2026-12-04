@@ -111,9 +111,19 @@ class _ShowdownScreenState extends State<ShowdownScreen> {
               ...rows,
               Opacity(
                 opacity: _done ? 1 : 0,
-                child: Text(resultText,
-                    style: layout.textStyle('bodyText', theme.highlight,
-                        weight: FontWeight.bold)),
+                child: Column(
+                  children: [
+                    Text(resultText,
+                        style: layout.textStyle('bodyText', theme.highlight,
+                            weight: FontWeight.bold)),
+                    Text(
+                        Strings.income([
+                          for (final p in r.order)
+                            (state.players[p].name, r.income[p]),
+                        ]),
+                        style: layout.textStyle('smallText', theme.textMuted)),
+                  ],
+                ),
               ),
               gap,
               Row(

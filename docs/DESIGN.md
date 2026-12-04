@@ -37,7 +37,7 @@ A tile is always exactly one letter. Starters and shop tiles of the same letter 
 | Rare | F W Y V K | 4 | 5 | 9 |
 | Epic | J X Q Z | 5 | 8 | 9 |
 
-Stars (display names Lead / Silver / Gold): value ×1 / ×3 / ×9, slots 1 / 2 / 3. Three identical tiles of the same star fuse into one of the next star.
+Stars (display names Lead / Silver / Gold): value ×1 / ×3 / ×9, slots 1 / 2 / 3. Three identical Leads fuse into a Silver; **two identical Silvers fuse into a Gold** (Robert, M2: Gold is not an insane spike, so 6 copies is fine). Tuning: `copiesToFuse: [3, 2]`. On screen, higher stars get a thicker coloured border and one ★ per star above Lead.
 
 ### 3.2 Zones (per player)
 `bag` (ordered draw pile, top is next) · `discard` · `hand` · `bench` (5 slots) · `itemTray`. Shared: `pool` (finite tile supply), each player's own `shop` (5 slots).
@@ -57,14 +57,15 @@ After spelling, every hand tile (used or not) goes to the discard. Game ends whe
 Word rules: 3+ letters, in the dictionary, not already played by that player this game. Validity is shown live; no penalty for trying.
 
 ### 3.4 Shop
-- At the start of each shop phase the shop refills free, unless the player locked it last turn.
+- At the start of each shop phase the shop refills free, unless the player locked it last turn. A lock lasts one turn: the kept offers come back unlocked.
 - Each slot: roll a rarity from the odds-by-round table, then draw a random remaining copy of that rarity from the pool (weighted by remaining copies). If that rarity is empty, fall back to the next lower.
+- **Owned letters are favoured** (Robert, M2): within the rolled rarity, a letter the player already owns as a shop tile (any zone, any star) weighs `ownedLetterWeight` (2.0) times as much. Rarity odds are unchanged. Starters do not count.
 - Tiles shown in a shop are held out of the pool; unbought tiles return on reroll or refill.
 - **Reroll: 2 coins.** A reroll never shows the same five tiles it just replaced (unless the pool is too small).
 - **Buy:** pay cost; tile goes to the bench (needs a free slot, unless the purchase immediately completes a fuse).
 - **Put into play:** bench → top of bag. One-way. So it is in the hand drawn this turn.
-- **Fuse:** checked after every buy, across bench + bag + discard. If any copy was in the bag or discard, the fused tile goes on top of the bag; if all three were on the bench it stays on the bench. Items on the copies move to the fused tile in order; extras return to the item tray. Fuses can chain (three Silvers → Gold).
-- **Sell:** from bench, refund the full price paid for the copies it represents (cost × 1 / 3 / 9). From bag or discard, half, rounded down. Its copies return to the pool; its items return to the tray.
+- **Fuse:** checked after every buy, across bench + bag + discard. If any copy was in the bag or discard, the fused tile goes on top of the bag; if all of them were on the bench it stays on the bench. Items on the copies move to the fused tile in order; extras return to the item tray. Fuses can chain (the Silver that completes a pair of Silvers becomes a Gold at once).
+- **Sell:** from bench, refund the full price paid for the copies it represents (cost × 1 / 3 / 6). From bag or discard, half, rounded down. Its copies return to the pool; its items return to the tray. Put into play and Sell both ask for confirmation.
 - The shop highlights an offer that would complete the player's own fuse.
 
 Starting odds by round (Common / Uncommon / Rare / Epic, percent):
@@ -105,10 +106,28 @@ From drafts only. Attach during your own turn to any of your shop tiles with a f
 | magnet | Magnet | When played: next turn draw 1 extra (max +1 total) | next turn |
 
 ### 3.9 Tuning targets
-- 3–5 Silvers per player per game; about one Gold per game across both players.
+- About 5–6 Silvers per player per game (Robert raised this from 3–5 in M2); about one Gold per game across both players.
 - Median game length 12–14 rounds between even players.
 - No letter or item with a win-rate lift far above the rest.
 - Watch item: the starters are the eight easiest letters, so 7-letter words may come too readily early. Hand size is tunable.
+
+### 3.10 Shop-odds results (M2, `dart run tool/shop_odds.dart`)
+Bots shop only (they pass every word), 13 rounds, 1000 games per matchup. Policies: **saver** keeps max interest; **balanced** keeps one interest step and rerolls up to twice a turn; **roller** spends everything; **opportunist** is balanced until it owns a Silver + 1 more of a letter, then goes all in on it; **chaser** picks one letter from the start. "Silvers" counts every Silver made, including ones later fused into a Gold.
+
+Current tuning (2 Silvers → Gold, `ownedLetterWeight` 2.0):
+
+| Matchup | Silvers / player | Golds / game | Games with a Gold | First Silver |
+|---|---|---|---|---|
+| saver | 6.1 | 1.22 | 77% | round 5 |
+| balanced | 5.2 | 0.74 | 57% | round 4 |
+| roller | 4.3 | 0.40 | 34% | round 3 |
+| opportunist | 4.5 | 1.85 | 94% | round 4 |
+| chaser | 3.1 | 2.41 | 100% | round 3 |
+| mixed (random pairs) | 4.7 | 1.36 | 81% | round 4 |
+
+Owned-letter weight sweep (2 Silvers → Gold throughout; Golds per game for balanced / mixed): 1.0 → 0.27 / 0.63; 1.5 → 0.54 / 1.01; **2.0 → 0.74 / 1.36**; 3.0 → 1.08 / 1.81; 4.0 → 1.49 / 2.22. Silvers rise about 0.4 per player per step.
+
+History: with the original rules (3 Silvers → Gold, no favour) Silvers were 3.5–4.3 per player but Golds only about 2% of games (a Gold needed 9 copies; one look at a given letter costs about 10 coins of rerolls). Cheaper rerolls, a 6-letter shop, more pool copies and more concentrated rarity odds were all tried and moved Golds far less.
 
 ## 4. Parameterization
 
@@ -117,7 +136,7 @@ From drafts only. Attach during your own turn to any of your shop tiles with a f
 ### 4.1 Gameplay: `assets/config/tuning.json` → `Tuning`
 - `Tuning.fromJson` with a default for every key; the engine takes a `Tuning` object and does no file IO.
 - App loads it with `rootBundle`; tools load it with `dart:io` and accept `--tuning <path>` and `--set key=value` overrides.
-- Contains: hand size, bench size, shop size, min word length, no-repeat flag, starters, starting coins, reroll cost, stipend schedule, interest step and cap, loser bonus, starting HP, damage schedule, margin thresholds, length multipliers, max extra draw, sell refund rates, draft rounds and size, star table (value multiplier, slots, copies to fuse), rarity table (cost, base value, pool copies, letters), odds-by-round table.
+- Contains: hand size, bench size, shop size, min word length, no-repeat flag, starters, starting coins, reroll cost, stipend schedule, interest step and cap, loser bonus, starting HP, damage schedule, margin thresholds, length multipliers, max extra draw, sell refund rates, draft rounds and size, star table (value multiplier, slots), copies to fuse per star, rarity table (cost, base value, pool copies, letters), odds-by-round table, owned-letter weight.
 
 ### 4.2 Content: `assets/config/items.json`
 Each item: `id`, `effect` (one of a fixed set of effect kinds implemented in code), `params` (its numbers), `enabled`. New items of an existing kind need only JSON; a new kind needs code plus one registry entry.
@@ -143,5 +162,7 @@ Game title, star names, item names and text, button labels, the How to play text
 - **Resume safety:** a game resumed in the middle of a turn shows the "Pass to …" curtain first, so the other player never sees a hand.
 - **Tiles respond on touch-down** (`Listener.onPointerDown`), not on tap: instant, and fast tapping never drops a tile.
 - **Saves** live in `shared_preferences` (browser storage on the web). The save includes the tuning the game started with; `GameState.saveVersion` drops incompatible saves.
-- **Shop phase** exists in the engine but the controller skips straight to drawing until milestone 2.
+- **Shop screen:** tap a shop letter to buy it (price sticker on its corner; dimmed if unaffordable; highlighted if it completes a match 3). Tap one of your own tiles (bench or the In play row) to select it, then Put into play or Sell (the button shows the refund); both ask Cancel / confirm first (`widgets/confirm_dialog.dart`, also used by Pass). One message line at the top explains the last action or gives a hint. Draw tiles ends the shop.
+- **Showdown** shows each player's income under the result.
+- **Simulator:** `dart run tool/shop_odds.dart [--games N] [--rounds R] [--seed S] [--tuning path] [--set key=value]`. `--set` takes a dotted path into tuning.json and a JSON value (e.g. `--set rarities.0.poolCopies=10`). In PowerShell, pass list or object values through a `--tuning` file instead: PowerShell 5.1 strips the inner quotes.
 

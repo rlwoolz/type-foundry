@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../engine/tile.dart';
 import '../../engine/tuning.dart';
+import '../strings.dart';
 import '../theme/game_layout.dart';
 import '../theme/game_theme.dart';
 
@@ -73,7 +74,7 @@ class TileView extends StatelessWidget {
     final borderColor = highlighted
         ? theme.highlight
         : (isStarter ? theme.tileFill(null) : theme.starBorder(star));
-    final border = theme.size('tileBorder') * s;
+    final border = theme.starBorderWidth(isStarter ? 0 : star) * s;
 
     Widget tile = Container(
       width: s,
@@ -99,6 +100,20 @@ class TileView extends StatelessWidget {
               ),
             ),
           ),
+          // One pip per star above the first: Silver ★, Gold ★★.
+          if (!isStarter && star > 0)
+            Positioned(
+              left: border,
+              top: 0,
+              child: Text(
+                Strings.starPip * star,
+                style: TextStyle(
+                  fontFamily: theme.fontFamily,
+                  fontSize: theme.size('tilePip') * s,
+                  color: theme.starBorder(star),
+                ),
+              ),
+            ),
           if (showValue)
             Positioned(
               right: border * 2,

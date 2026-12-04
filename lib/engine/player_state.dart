@@ -32,17 +32,30 @@ class PlayerState {
     List<Tile>? bench,
     List<String>? itemTray,
     List<String>? wordsPlayed,
+    List<Tile?>? shop,
+    this.shopLocked = false,
+    this.freeRerolls = 0,
     this.submission,
   })  : bag = bag ?? [],
         discard = discard ?? [],
         hand = hand ?? [],
         bench = bench ?? [],
         itemTray = itemTray ?? [],
-        wordsPlayed = wordsPlayed ?? [];
+        wordsPlayed = wordsPlayed ?? [],
+        shop = shop ?? [];
 
   String name;
   int hp;
   int coins;
+
+  /// This player's shop offers; null marks a slot already bought.
+  final List<Tile?> shop;
+
+  /// A locked shop is not refilled at the start of the next shop phase.
+  bool shopLocked;
+
+  /// Rerolls that cost nothing (from items).
+  int freeRerolls;
 
   /// Draw pile; index 0 is the top (drawn next).
   final List<Tile> bag;
@@ -67,8 +80,14 @@ class PlayerState {
         'bench': tilesToJson(bench),
         'itemTray': itemTray,
         'wordsPlayed': wordsPlayed,
+        'shop': [for (final t in shop) t?.toJson()],
+        'shopLocked': shopLocked,
+        'freeRerolls': freeRerolls,
         'submission': submission?.toJson(),
       };
+
+  /// Every shop tile and starter this player owns (not the shop offers).
+  Iterable<Tile> get ownedTiles => [...hand, ...bag, ...discard, ...bench];
 
   factory PlayerState.fromJson(Map<String, dynamic> j) => PlayerState(
         name: j['name'] as String,
@@ -80,6 +99,12 @@ class PlayerState {
         bench: tilesFromJson(j['bench']),
         itemTray: List<String>.from(j['itemTray'] as List),
         wordsPlayed: List<String>.from(j['wordsPlayed'] as List),
+        shop: [
+          for (final e in j['shop'] as List)
+            e == null ? null : Tile.fromJson(Map<String, dynamic>.from(e as Map)),
+        ],
+        shopLocked: j['shopLocked'] as bool,
+        freeRerolls: j['freeRerolls'] as int,
         submission: j['submission'] == null
             ? null
             : Submission.fromJson(
