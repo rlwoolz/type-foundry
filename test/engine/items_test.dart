@@ -188,6 +188,8 @@ void main() {
       expect(r.winner, a);
       expect(r.income[a],
           base + book['gilded']!.number('coins') + book['full_stop']!.number('coins'));
+      expect(r.incomeParts![a].fromItems,
+          book['gilded']!.number('coins') + book['full_stop']!.number('coins'));
     });
 
     test('Full Stop pays nothing when not last', () {

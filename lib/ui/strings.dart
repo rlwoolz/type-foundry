@@ -105,6 +105,14 @@ abstract final class Strings {
   static const sell = 'Sell';
   static String sellFor(int coins) => 'Sell: +$coins';
   static const drawTiles = 'Draw tiles';
+
+  /// Under the coins in the shop: what the last showdown paid, part by part.
+  static String incomeLine(Income i) => 'Last round +${i.total}: ${[
+        '${i.perRound} per round',
+        if (i.interest > 0) '${i.interest} interest',
+        if (i.forLosing > 0) '${i.forLosing} for losing',
+        if (i.fromItems > 0) '${i.fromItems} from items',
+      ].join(', ')}';
   static String tapToBuy(String name) => '$name, tap a letter to buy it';
   static const matchHint = 'A highlighted letter completes a match 3!';
   static const lockedHint = 'Locked: these letters stay for your next turn';
@@ -125,9 +133,12 @@ abstract final class Strings {
   static const sellBenchBody =
       'From the bench you get back everything you paid for it.';
   static const sellInPlayBody = 'Tiles in play sell for half price.';
-  static String fused(String letter, int star, {required bool onBench}) =>
+  static String fused(String letter, int star,
+          {required bool onBench, int returnedItems = 0}) =>
       'Match 3! $letter is now ${starName(star)}. '
-      '${onBench ? 'It is on your bench.' : 'You will draw it this turn.'}';
+      '${onBench ? 'It is on your bench.' : 'You will draw it this turn.'}'
+      '${returnedItems > 0 ? ' No room for ${returnedItems == 1 ? 'one item' : '$returnedItems items'}: '
+          '${returnedItems == 1 ? 'it is' : 'they are'} back in your tray.' : ''}';
 
   // ------------------------------------------------------------------ turn
   static const yourTurn = 'Spell a word';
@@ -158,6 +169,23 @@ abstract final class Strings {
   static const nextRound = 'Next round';
   static const seeResult = 'See result';
   static const tapToSkip = 'Tap to skip';
+
+  // How one showdown tile scored (tap a tile after the reveal).
+  static const tapTileHint = 'Tap a tile to see how it scored';
+  static String tileScored(String tile, num value) =>
+      '$tile scored ${number(value)}';
+  static String starterWorth(num value) => 'starting tile: ${number(value)}';
+  static String letterWorth(num value) => 'letter: ${number(value)}';
+  static String starWorth(num base, num times, int star) =>
+      'letter ${number(base)} × ${number(times)} for ${starName(star)} '
+      '= ${number(base * times)}';
+  static String byItem(String change, String itemId) =>
+      '${itemName(itemId)} $change';
+  static String missed(String itemId) => '${itemName(itemId)} missed';
+  static String equals(num value) => '= ${number(value)}';
+  static String wordBy(String change, String itemId) =>
+      '${itemName(itemId)}: word $change';
+  static const detailSeparator = ',  ';
 
   // ------------------------------------------------------------- game over
   static String winsGame(String name) => '$name wins!';

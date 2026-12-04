@@ -59,12 +59,14 @@ Word rules: 3+ letters, in the dictionary, not already played by that player thi
 ### 3.4 Shop
 - At the start of each shop phase the shop refills free, unless the player locked it last turn. A lock lasts one turn: the kept offers come back unlocked.
 - Each slot: roll a rarity from the odds-by-round table, then draw a random remaining copy of that rarity from the pool (weighted by remaining copies). If that rarity is empty, fall back to the next lower.
-- **Owned letters are favoured** (Robert, M2): within the rolled rarity, a letter the player already owns as a shop tile (any zone, any star) weighs `ownedLetterWeight` (2.0) times as much. Rarity odds are unchanged. Starters do not count.
+- **Owned letters are favoured** (Robert, M2): within the rolled rarity, a letter the player owns as a shop tile weighs `ownedLetterWeight` (2.0) times as much. Rarity odds are unchanged. Starters do not count.
+- **The favour starts next turn** (Robert, December 2026; `favourFromNextTurn`): only letters the player had **in play** (bag, hand or discard) when their turn began count. A tile bought, or put into play, this turn counts from their next turn, so buying and then rerolling gains nothing; tiles left on the bench never count. The letters are fixed at the start of the turn and saved with the game.
+- **A Gold letter leaves your shop** (Robert, December 2026; `topStarLeavesShop`): once a player owns a tile of a letter at the top star, their own shop no longer offers that letter (new offers only: a locked offer stays). The other player's shop still can. Selling the Gold brings it back.
 - Tiles shown in a shop are held out of the pool; unbought tiles return on reroll or refill.
 - **Reroll: 2 coins.** A reroll never shows the same five tiles it just replaced (unless the pool is too small).
 - **Buy:** pay cost; tile goes to the bench (needs a free slot, unless the purchase immediately completes a fuse).
 - **Put into play:** bench → top of bag. One-way. So it is in the hand drawn this turn.
-- **Fuse:** checked after every buy, across bench + bag + discard. If any copy was in the bag or discard, the fused tile goes on top of the bag; if all of them were on the bench it stays on the bench. Items on the copies move to the fused tile in order; extras return to the item tray. Fuses can chain (the Silver that completes a pair of Silvers becomes a Gold at once).
+- **Fuse:** checked after every buy, across bench + bag + discard. If any copy was in the bag or discard, the fused tile goes on top of the bag; if all of them were on the bench it stays on the bench. Items on the copies move to the fused tile in order (copies in hand, then bag, discard, bench); any beyond its slots (Silver 2, Gold 3) go back to the item tray, to attach elsewhere, and the match message says so. Fuses can chain (the Silver that completes a pair of Silvers becomes a Gold at once). Example: a Silver with 2 items, plus three Leads of which 2 have items: the Leads make a Silver with their 2 items, the two Silvers make a Gold with 3 of the 4 items, and the 4th goes back to the tray.
 - **Sell:** from bench, refund the full price paid for the copies it represents (cost × 1 / 3 / 6). From bag or discard, half, rounded down. Its copies return to the pool; its items return to the tray. Put into play and Sell both ask for confirmation.
 - The shop highlights an offer that would complete the player's own fuse.
 
@@ -74,6 +76,7 @@ rounds 1–2: 75/25/0/0 · 3–4: 60/30/10/0 · 5–6: 45/35/17/3 · 7–8: 35/3
 ### 3.5 Economy
 - Start with 6 coins. Round 1 has a normal shop, so first hands differ.
 - Income at each showdown: stipend by round (4,4,4,5,5,5,6,6,6,7 then 7) + interest (1 per 5 coins held, max 3) + 1 for the round's loser. No income for word length.
+- The next shop shows where it came from (Robert, December 2026), under the message line: "Last round +12: 6 per round, 3 interest, 1 for losing, 2 from items" (`RoundResult.incomeParts`).
 
 ### 3.6 Scoring — adds first, multiplies after, at both levels
 1. Each tile: (value + flat bonuses on it) × its own multipliers.
@@ -123,18 +126,18 @@ How each kind resolves (M3):
 ### 3.10 Shop-odds results (M2, `dart run tool/shop_odds.dart`)
 Bots shop only (they pass every word), 13 rounds, 1000 games per matchup. Policies: **saver** keeps max interest; **balanced** keeps one interest step and rerolls up to twice a turn; **roller** spends everything; **opportunist** is balanced until it owns a Silver + 1 more of a letter, then goes all in on it; **chaser** picks one letter from the start. "Silvers" counts every Silver made, including ones later fused into a Gold.
 
-Current tuning (2 Silvers → Gold, `ownedLetterWeight` 2.0):
+Current tuning (2 Silvers → Gold, `ownedLetterWeight` 2.0, favour from next turn, Gold leaves the shop; 2000 games per matchup, December 2026; the two new rules moved every line by 0.1 or less):
 
 | Matchup | Silvers / player | Golds / game | Games with a Gold | First Silver |
 |---|---|---|---|---|
-| saver | 6.1 | 1.22 | 77% | round 5 |
-| balanced | 5.2 | 0.74 | 57% | round 4 |
-| roller | 4.3 | 0.40 | 34% | round 3 |
-| opportunist | 4.5 | 1.85 | 94% | round 4 |
-| chaser | 3.1 | 2.41 | 100% | round 3 |
-| mixed (random pairs) | 4.7 | 1.36 | 81% | round 4 |
+| saver | 6.1 | 1.23 | 78% | round 5 |
+| balanced | 5.1 | 0.69 | 53% | round 4 |
+| roller | 4.2 | 0.39 | 34% | round 4 |
+| opportunist | 4.6 | 1.78 | 92% | round 4 |
+| chaser | 3.1 | 2.43 | 100% | round 3 |
+| mixed (random pairs) | 4.6 | 1.28 | 78% | round 4 |
 
-Owned-letter weight sweep (2 Silvers → Gold throughout; Golds per game for balanced / mixed): 1.0 → 0.27 / 0.63; 1.5 → 0.54 / 1.01; **2.0 → 0.74 / 1.36**; 3.0 → 1.08 / 1.81; 4.0 → 1.49 / 2.22. Silvers rise about 0.4 per player per step.
+Owned-letter weight sweep (M2 rules, 2 Silvers → Gold throughout; Golds per game for balanced / mixed): 1.0 → 0.27 / 0.63; 1.5 → 0.54 / 1.01; **2.0 → 0.74 / 1.36**; 3.0 → 1.08 / 1.81; 4.0 → 1.49 / 2.22. Silvers rise about 0.4 per player per step.
 
 History: with the original rules (3 Silvers → Gold, no favour) Silvers were 3.5–4.3 per player but Golds only about 2% of games (a Gold needed 9 copies; one look at a given letter costs about 10 coins of rerolls). Cheaper rerolls, a 6-letter shop, more pool copies and more concentrated rarity odds were all tried and moved Golds far less.
 
@@ -144,7 +147,7 @@ Bots shop (a random one of the five policies above each), attach every item to t
 - **Length:** HP 26 gave a median of 11 rounds (middle half 10–12). Median 12–14 needs HP 30–42. **HP 34 (chosen) → 13 (middle half 12–14), 7% of games over by round 10, 1% past round 15, none past 16.** Perfect spellers give the same curve.
 - **Margins:** 6% of rounds tie; of the rest, 25% give +1 and 36% give +2 margin damage. The alternative Robert passed over: only "+1 at 2×" (no 1.5× tier) with HP 28 → median 13.
 - **Skill gaps:** strong beats casual 65%, casual beats weak 68%, perfect beats casual 78% (at HP 26: 67%, 70%, 81%).
-- **Shop:** 4.7 Silvers per player and 1.4 Golds per game (3.7 and 1.0 at HP 26). Win rate by policy in a mixed field: chaser 77%, opportunist 59%, saver 45%, balanced 41%, roller 28%. Concentrating on one letter wins: the Gold scores ×9 and every bought tile goes into the draw pile, so spreading out dilutes the hand.
+- **Shop:** 4.7 Silvers per player and 1.4 Golds per game (3.7 and 1.0 at HP 26). Win rate by policy in a mixed field: chaser 77%, opportunist 59%, saver 45%, balanced 41%, roller 28%. With the December 2026 shop rules (3.4): 4.6 Silvers, 1.35 Golds; chaser 74%, opportunist 56%, saver 46%, balanced 38%, roller 35%; skill gaps 65%, 69%, 77% (1000 games; 3.13 has larger runs). Concentrating on one letter wins: the Gold scores ×9 and every bought tile goes into the draw pile, so spreading out dilutes the hand.
 - **Letters:** every letter within ±4 points of its buyer's policy win rate (best S +4, E +3; worst Q −4, B −3). No outlier.
 - **Items** (random drafts, so no pick bias; n ≈ 600 each, ±2 points): Double Strike 59%, Chameleon 56%, Capital 51%, Blotter 51%, Magnet 50%, Serif 50%, Gilded 49%, Lucky 49%, Long Tail 47%, Spinner 47%, Full Stop 47%, Anchor 45%. Bots use items simply (everything on the best tile, Anchor never planned for), so treat the bottom of the list as a hint.
 - **Words:** casual spellers average 5.7 letters in rounds 1–3 and 13% of those words have 7+ letters; perfect spellers 6.4 letters and 50% (the eight starters anagram easily). Later rounds average about 5 letters as bought consonants join the hand.
@@ -164,13 +167,40 @@ Win rate of each level against reference bots with a random shop style (`dart ru
 
 | Level | v weak | v casual | v strong | v perfect speller | v next level |
 |---|---|---|---|---|---|
-| 1 | 30% | 14% | 4% | 1% | 25% |
-| 2 | 54% | 30% | 16% | 7% | 28% |
-| 3 | 72% | 55% | 29% | 19% | 22% |
-| 4 | 87% | 76% | 60% | 50% | 18% |
-| 5 | 98% | 92% | 85% | 82% | – |
+| 1 | 30% | 12% | 4% | 1% | 22% |
+| 2 | 52% | 29% | 16% | 10% | 31% |
+| 3 | 74% | 57% | 30% | 21% | 22% |
+| 4 | 89% | 74% | 61% | 50% | 17% |
+| 5 | 98% | 94% | 86% | 79% | – |
 
-A casual player should beat 1 and 2 most of the time and find 3 an even match; 5 wins most games even against a perfect speller, because it also shops the strongest way and drafts the best items. To make a level easier or harder, edit its numbers in bots.json and rerun `--levels`.
+(Rerun with the December 2026 shop rules (3.4); no cell moved more than 3 points.) A casual player should beat 1 and 2 most of the time and find 3 an even match; 5 wins most games even against a perfect speller, because it also shops the strongest way and drafts the best items. To make a level easier or harder, edit its numbers in bots.json and rerun `--levels`.
+
+### 3.13 Softening the one-letter chaser (December 2026)
+Robert asked how to soften the chaser (3.10: it picks one letter and spends everything on it) and whether saving can pay. Win rate of each shop style in a field of all five (3.11), casual spellers, 4000 games per line, HP 34; a different seed moves a line by 2–3 points. Every line is the current rules plus the change named. Median length stayed 13 rounds throughout.
+
+| Change | Chaser | Golds / game | Silvers / player | Notes |
+|---|---|---|---|---|
+| Rules before December 2026 | 77% | 1.35 | 4.7 | opportunist 60%, saver 43% |
+| **Current rules** (Gold leaves shop, favour next turn) | 75–78% | 1.32 | 4.7 | the Gold rule alone changes nothing for bots (they never chase a second Gold of a letter) |
+| `ownedLetterWeight` 1.5 | 71% | 1.04 | 4.4 | |
+| `ownedLetterWeight` 1.0 (no favour) | 64% | 0.68 | 3.9 | |
+| Gold ×6 / ×7 (instead of ×9) | 71% / 73% | 1.35 | 4.7 | |
+| **Weight 1.5 + Gold ×7** (proposed) | 70% | 1.05 | 4.4 | 72% with perfect spellers (77% now) |
+| Reroll 3 coins | 73% | 1.08 | 4.4 | with weight 1.5: 65%, Golds 0.79 |
+| Reroll price +1 per reroll in a turn | 75% | 1.29 | 4.7 | no effect |
+| Gold item slots 2 | 76% | 1.32 | 4.7 | no effect |
+| Smaller pool (9 / 8 / 7 / 7 copies) | 71% | 1.12 | 4.6 | |
+| 9 copies for a Gold (3 Silvers) | 58% | 0.20 | 4.5 | opportunist 56%; a Gold in about 1 game in 5 |
+| 9 copies + weight 3.0 / 4.0 | 65% / 68% | 0.38 / 0.51 | 4.9 / 5.2 | |
+| Drafts every 2 rounds | 79% | 1.34 | 4.7 | more items all go on the chaser's Gold |
+| An item for a letter's first Silver | 73–75% | 1.39 | 4.7 | with the proposed tuning: 64–67% |
+| Interest cap 4 / 5 | 75% / 76% | | | the plain saver drops to 41% / 36% (it holds more coins idle) |
+
+Saving: a test style that keeps full interest until round 6, then goes all in on one letter ("banker"), wins 69% in a field of seven (chaser 71%); with interest cap 4, 73% (chaser 71%); with 1 per 4 coins and cap 5, 74% (chaser 67%). So saving already pays when the savings are spent at the right moment; the plain saver loses because it never spends them.
+
+Why chasing wins: a Gold is one tile worth 9 Leads, and the chaser's bag stays small (8 starters and one or two big tiles), so the Gold is in hand nearly every turn and carries every item. The bots already put every bought tile into play at once, so forcing the bench into the bag at the end of the shop would change nothing for them.
+
+Not applied: the proposed tuning, 9 copies, the first-Silver item (a new mechanic) and the interest changes wait for Robert. The test styles and the rising reroll price were simulator experiments only.
 
 ## 4. Parameterization
 
@@ -179,7 +209,7 @@ A casual player should beat 1 and 2 most of the time and find 3 an even match; 5
 ### 4.1 Gameplay: `assets/config/tuning.json` → `Tuning`
 - `Tuning.fromJson` with a default for every key; the engine takes a `Tuning` object and does no file IO.
 - App loads it with `rootBundle`; tools load it with `dart:io` and accept `--tuning <path>` and `--set key=value` overrides.
-- Contains: hand size, bench size, shop size, min word length, no-repeat flag, starters, starting coins, reroll cost, stipend schedule, interest step and cap, loser bonus, starting HP, damage schedule, margin thresholds, length multipliers, max extra draw, sell refund rates, draft rounds and size, star table (value multiplier, slots), copies to fuse per star, rarity table (cost, base value, pool copies, letters), odds-by-round table, owned-letter weight.
+- Contains: hand size, bench size, shop size, min word length, no-repeat flag, starters, starting coins, reroll cost, stipend schedule, interest step and cap, loser bonus, starting HP, damage schedule, margin thresholds, length multipliers, max extra draw, sell refund rates, draft rounds and size, star table (value multiplier, slots), copies to fuse per star, rarity table (cost, base value, pool copies, letters), odds-by-round table, owned-letter weight, and two shop switches: `favourFromNextTurn` and `topStarLeavesShop` (3.4).
 
 ### 4.2 Content: `assets/config/items.json`
 Each item: `id`, `effect` (one of a fixed set of effect kinds implemented in code), `params` (its numbers), `enabled`. New items of an existing kind need only JSON; a new kind needs code plus one registry entry.
@@ -218,13 +248,13 @@ Game title, star names, item names and text, button labels, the How to play text
 - **My Tiles panel** (plan, M3): covered by the shop's Bench and In play rows plus the Items row, which together show every owned tile and item; no separate panel.
 - **Shop screen:** tap a shop letter to buy it (price sticker on its top-left corner; a green ✓ inside the bottom-left corner if you already own a shop tile of that letter; dimmed if unaffordable; highlighted if it completes a match 3). The In play row shows your whole deck (hand + bag + discard, starters included, A–Z) with a tile count; starters there don't respond to taps. Tap one of your own tiles (bench or the In play row) to select it, then Put into play or Sell (the button shows the refund); both ask Cancel / confirm first (`widgets/confirm_dialog.dart`, also used by Pass). One message line at the top explains the last action or gives a hint. Draw tiles (under the right-hand buttons since M3, to save height) ends the shop.
 - **Spelling screen:** a Swap a tile button appears when Blotter gave swaps; tap it, then a hand tile.
-- **Showdown** shows each player's income under the result. Tiles show the letter played and, once lit, the value they scored with items; the column after the word shows word bonuses and multipliers ("+2 ×1.5"); a line under the word says what the items did (Lucky hits, coins, next-turn effects). Tile-level item steps are in the breakdown but are not revealed one by one: the tile lights with its final value.
+- **Showdown** shows each player's income under the result. Tiles show the letter played and, once lit, the value they scored with items; the column after the word shows word bonuses and multipliers ("+2 ×1.5"); a line under the word says what the items did (Lucky hits, coins, next-turn effects). Tile-level item steps are in the breakdown but are not revealed one by one: the tile lights with its final value. It waits for Next round. **After the reveal, tapping a tile explains it** (Robert, December 2026), under the result: "Silver E scored 12" / "letter 2 × 3 for Silver = 6, Double Strike ×2, = 12", plus what its items did to the word ("Capital: word ×1.5") and a Lucky that missed. Only the tapped tile stays highlighted; hover or hold still shows the item card.
 - **Animations** (M5, `lib/ui/widgets/motion.dart`): `Appear` (flip, pop or fade in once, optionally staggered), `Bump` (swell or shake when a value changes), `Burst` (match-3 flare), `FloatUp` (rising "+points"), `AfterFirstFrame` (skip entrances for what is already there when a screen opens). Where they are used:
   - Title: the title tiles are dealt in one by one.
   - Every screen change in a game fades in from the table. Only the new screen is drawn, so the next player never glimpses the last one's tiles.
   - Shop: offers turn over left to right on every refill and reroll. A bought or newly in-play tile pops in, a match-3 tile flares (gold glow and swell), and the coin count bumps.
   - Spelling: the hand is dealt in one by one; Shuffle deals it again; a tile placed in the word or returned pops.
-  - Showdown cascade: each tile swells as it lights and its points float up off it; bonuses and multipliers bump in; the running total bumps; a pause separates the two words and the result; the loser's HP bar shakes while "−damage" floats up and the bar drains. Tap still skips to the end.
+  - Showdown cascade: each tile swells as it lights and its points float up off it; bonuses and multipliers bump in; the running total bumps; a pause separates the two words and the result; the loser's HP bar shakes while "−damage" floats up and the bar drains. Tap still skips to the end. A tile tapped afterwards bumps.
   - Draft: the chosen item bumps. Game over: the winner's line pops in.
   - The wrappers keep one widget structure for their whole life, so the animated widget is never rebuilt from scratch (that once restarted the showdown).
 - **Sound** (M5, `lib/ui/sound/`): the `audioplayers` package (Robert, M5), one player per effect, loaded at start and kept after playing. Browsers allow sound only after a tap, so every tap primes any effect not yet played (silently), which lets the showdown's timed sounds play on iPad Safari. Effects: tile pick and drop, shuffle and draw, turn start, buy, sell, reroll, lock, match 3, attach, refusal, lock in, pass, tile score tick, word bonus chime, damage, draft pick, game over. All but the showdown's are played by `GameController` with the action. Files: Kenney's CC0 packs "Casino Audio" and "Interface Sounds" (Robert approved the download, M5), converted to 16-bit mono WAV (OGG does not play in older iPad Safari). Credits in `assets/sounds/CREDITS.txt`. Not yet heard on the real iPad.

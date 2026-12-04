@@ -42,5 +42,6 @@ Flutter web draws to a canvas: drive it with screenshots and coordinates. The de
 - M4: bots and `tool/simulate.dart` done; findings in DESIGN.md 3.11. Robert chose starting HP 34 (median 13 rounds). Open watch items: one-letter "chaser" shopping wins most, Double Strike and Chameleon lead the items, strong spellers find 7-letter words early. Ask Robert before changing tuning for these.
 - M5 feel: done (animations in `widgets/motion.dart`, showdown cascade, sound via `audioplayers` with Kenney CC0 sounds as WAV, Night theme, Settings screen for look and sound). Details in DESIGN.md 4.3 and 5. Sound and the Night theme still need a check on the real iPad.
 - After M5: single player against the computer, levels 1–5 (DESIGN.md 3.12 and 5).
+- December 2026: a Gold letter leaves its owner's shop; the owned-letter favour starts next turn (DESIGN.md 3.4); the shop shows last round's income by part; tapping a showdown tile explains its score; the match message says when items went back to the tray. Chaser study with proposals waiting for Robert: DESIGN.md 3.13 (simulator experiments are not in the code).
 - Next: M6 Android (optional).
 - Git identity is repo-local: name `rlwoolz`, email = Robert's GitHub noreply address. Robert does not want his Gmail public: never commit with it.

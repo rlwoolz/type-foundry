@@ -170,6 +170,12 @@ class ShopScreen extends StatelessWidget {
 
     // ---------------------------------------------------------- buttons
     final buttonWidth = layout.px('shopButtonWidth');
+    // What the last showdown paid this player, part by part.
+    final last = c.state.lastResult;
+    final parts = last != null && last.round == c.state.round - 1
+        ? last.incomeParts
+        : null;
+    final income = parts == null ? null : parts[c.state.active];
     final buttons = Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -249,7 +255,8 @@ class ShopScreen extends StatelessWidget {
       Failure() => (Strings.cannotDoThat, theme.danger),
       null when fusedTile != null => (
           Strings.fused(fusedTile.letter, fusedTile.star,
-              onBench: p.bench.contains(fusedTile)),
+              onBench: p.bench.contains(fusedTile),
+              returnedItems: c.justReturnedItems),
           theme.highlight
         ),
       null when pickedItem != null => (
@@ -286,6 +293,12 @@ class ShopScreen extends StatelessWidget {
                       textAlign: TextAlign.center,
                       style: layout.textStyle('bodyText', color,
                           weight: FontWeight.bold)),
+                  // What the last showdown paid, part by part.
+                  if (income != null)
+                    Text(Strings.incomeLine(income),
+                        key: const ValueKey('income'),
+                        textAlign: TextAlign.center,
+                        style: layout.textStyle('smallText', theme.textMuted)),
                   SizedBox(height: pad),
                   Row(
                     mainAxisSize: MainAxisSize.min,

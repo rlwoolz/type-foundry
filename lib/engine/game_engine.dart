@@ -66,6 +66,10 @@ class GameEngine {
   /// Tiles created by fuses during the last successful [buy] (for the UI).
   List<Tile> lastFused = const [];
 
+  /// Items those fuses sent back to the tray (more than the new tile's
+  /// slots), for the UI.
+  int lastReturnedItems = 0;
+
   Tuning get t => state.tuning;
   Rng get rng => state.rng;
   Pool get pool => state.pool;
@@ -233,7 +237,9 @@ class GameEngine {
     p.coins -= costOf(tile);
     p.shop[slot] = null;
     p.bench.add(tile);
+    final trayBefore = p.itemTray.length;
     lastFused = fuseAll(p, t, tile.letter, () => state.nextTileId++);
+    lastReturnedItems = p.itemTray.length - trayBefore;
     return null;
   }
 
@@ -522,10 +528,12 @@ class GameEngine {
       state.players[loser].hp -= damage;
     }
 
-    final income = [
+    final parts = [
       for (var i = 0; i < state.players.length; i++)
-        incomeFor(state.players[i], isLoser: loser == i) + effects[i].coins,
+        incomeParts(state.players[i],
+            isLoser: loser == i, fromItems: effects[i].coins),
     ];
+    final income = [for (final x in parts) x.total];
     for (var i = 0; i < state.players.length; i++) {
       state.players[i].coins += income[i];
     }
@@ -539,6 +547,7 @@ class GameEngine {
       hpBefore: hpBefore,
       hpAfter: [for (final p in state.players) p.hp],
       income: income,
+      incomeParts: parts,
     ));
 
     for (final p in state.players) {
@@ -550,16 +559,23 @@ class GameEngine {
     state.phase = Phase.showdown;
   }
 
-  /// Coins paid at the showdown: the round's stipend, plus interest on coins
-  /// held (1 per interestStep, capped), plus a bonus for the round's loser.
-  int incomeFor(PlayerState p, {required bool isLoser}) {
-    final interest = t.interestStep <= 0
-        ? 0
-        : (p.coins ~/ t.interestStep).clamp(0, t.interestCap);
-    return t.stipendForRound(state.round) +
-        interest +
-        (isLoser ? t.loserBonus : 0);
-  }
+  /// Coins paid at the showdown, part by part: the round's stipend, interest
+  /// on coins held (1 per interestStep, capped), a bonus for the round's
+  /// loser and [fromItems] (coins from items played).
+  Income incomeParts(PlayerState p,
+          {required bool isLoser, int fromItems = 0}) =>
+      Income(
+        perRound: t.stipendForRound(state.round),
+        interest: t.interestStep <= 0
+            ? 0
+            : (p.coins ~/ t.interestStep).clamp(0, t.interestCap),
+        forLosing: isLoser ? t.loserBonus : 0,
+        fromItems: fromItems,
+      );
+
+  /// Coins paid at the showdown, not counting items (see [incomeParts]).
+  int incomeFor(PlayerState p, {required bool isLoser}) =>
+      incomeParts(p, isLoser: isLoser).total;
 
   /// Damage dealt this round to a loser who scored [loserScore] against
   /// [winnerScore] (see [Tuning.damage]).

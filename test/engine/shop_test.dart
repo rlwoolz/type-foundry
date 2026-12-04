@@ -353,6 +353,29 @@ void main() {
       // Items keep their order; the Silver has 2 slots, so the third goes back.
       expect(silver.items, ['serif', 'gilded']);
       expect(p.itemTray, ['lucky']);
+      expect(e.lastReturnedItems, 1);
+    });
+
+    test('a Silver with 2 items + 3 Leads (2 with items) make a Gold with 3',
+        () {
+      final e = inShop();
+      final p = e.state.activePlayer;
+      p.bag.add(lead(e, 'S', star: 1)..items.addAll(['serif', 'gilded']));
+      p.bench.addAll([
+        lead(e, 'S')..items.add('lucky'),
+        lead(e, 'S')..items.add('magnet'),
+      ]);
+      offer(e, 'S'); // the third Lead, no item
+      e.buy(0);
+      expect(e.lastFused.map((x) => x.star), [1, 2]);
+      final gold = p.bag.first;
+      expect(gold.star, 2);
+      // Four items, three slots: the first three stay, the last goes back.
+      expect(gold.items.length, e.t.stars[2].itemSlots);
+      expect([...gold.items, ...p.itemTray]..sort(),
+          ['gilded', 'lucky', 'magnet', 'serif']);
+      expect(p.itemTray.length, 1);
+      expect(e.lastReturnedItems, 1);
     });
 
     test('starters never fuse with shop tiles', () {
@@ -438,6 +461,17 @@ void main() {
       expect(r.income[first], stipend + 2);
       expect(r.income[second], stipend + e.t.interestCap + e.t.loserBonus);
       expect(e.state.players[first].coins, 12 + r.income[first]);
+
+      // The parts, for the next shop to show.
+      final a = r.incomeParts![first], b = r.incomeParts![second];
+      expect([a.perRound, a.interest, a.forLosing, a.fromItems],
+          [stipend, 2, 0, 0]);
+      expect([b.perRound, b.interest, b.forLosing, b.fromItems],
+          [stipend, e.t.interestCap, e.t.loserBonus, 0]);
+      expect([a.total, b.total], r.income);
+      final again = RoundResult.fromJson(
+          jsonDecode(jsonEncode(r.toJson())) as Map<String, dynamic>);
+      expect(again.incomeParts![second].toJson(), b.toJson());
     });
 
     test('a whole game of shopping keeps every copy accounted for', () {

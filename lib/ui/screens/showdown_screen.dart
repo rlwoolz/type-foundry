@@ -52,6 +52,10 @@ class _ShowdownScreenState extends State<ShowdownScreen> {
   /// How many beats are shown, across both words then the result.
   int _revealed = 0;
 
+  /// After the reveal: the tile tapped to see how it scored, as (player
+  /// index, position in the word).
+  (int, int)? _picked;
+
   RoundResult get _result => widget.controller.state.lastResult!;
 
   /// Steps shown for one word (a pass is one step). Tile-level item steps
@@ -150,9 +154,16 @@ class _ShowdownScreenState extends State<ShowdownScreen> {
           breakdown: b,
           shownSteps: shown,
           isWinner: _done && r.winner == p,
+          picked: _picked == null ? null : (_picked!.$1 == p ? _picked!.$2 : -1),
+          onPick: _done ? (i) => setState(() => _picked = (p, i)) : null,
         ))
         ..add(gap);
     }
+    final picked = _picked;
+    final detail = picked == null
+        ? [Strings.tapTileHint]
+        : _tileDetail(r.scores[picked.$1], picked.$2, state.tuning,
+            ItemBook.of(context));
 
     final String resultText;
     if (r.isTie) {
@@ -215,6 +226,26 @@ class _ShowdownScreenState extends State<ShowdownScreen> {
                             (state.players[p].name, r.income[p]),
                         ]),
                         style: layout.textStyle('smallText', theme.textMuted)),
+                    // How the tapped tile scored (or how to see it).
+                    Padding(
+                      key: const ValueKey('tile-detail'),
+                      padding: EdgeInsets.only(top: layout.px('tileGap')),
+                      child: Column(
+                        children: [
+                          for (final (i, line) in detail.indexed)
+                            Text(line,
+                                textAlign: TextAlign.center,
+                                style: layout.textStyle(
+                                    'smallText',
+                                    picked == null
+                                        ? theme.textMuted
+                                        : (i == 0 ? theme.highlight : theme.text),
+                                    weight: i == 0 && picked != null
+                                        ? FontWeight.bold
+                                        : null)),
+                        ],
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -252,6 +283,63 @@ class _ShowdownScreenState extends State<ShowdownScreen> {
   }
 }
 
+/// How tile [i] of word [b] scored, as lines: a heading ("Gold E scored
+/// 40"), the sum ("letter 2 × 9 for Gold = 18, Serif +2, Double Strike ×2,
+/// = 40") and what its items did to the whole word, if anything.
+List<String> _tileDetail(
+    ScoreBreakdown b, int i, Tuning t, Map<String, ItemDef> book) {
+  final tile = b.tiles[i];
+  final base = tile.baseValue(t);
+  final sum = <String>[
+    if (tile.isStarter)
+      Strings.starterWorth(base)
+    else if (tile.star == 0)
+      Strings.letterWorth(base)
+    else
+      Strings.starWorth(t.rarities[tile.rarity].baseValue,
+          t.stars[tile.star].valueMultiplier, tile.star),
+  ];
+  final word = <String>[];
+  var changed = false;
+  for (final s in b.steps) {
+    final id = s.itemId;
+    if (id == null) continue;
+    switch (s.kind) {
+      case ScoreStepKind.tileFlat when s.tileIndex == i:
+        sum.add(Strings.byItem(Strings.plus(s.amount), id));
+        changed = true;
+      case ScoreStepKind.tileMultiplier when s.tileIndex == i:
+        sum.add(Strings.byItem(Strings.multiplier(s.amount), id));
+        changed = true;
+      case ScoreStepKind.wordMultiplier when s.tileIndex == i:
+        word.add(Strings.wordBy(Strings.multiplier(s.amount), id));
+      case ScoreStepKind.wordFlat when tile.items.contains(id):
+        word.add(Strings.wordBy(Strings.plus(s.amount), id));
+      default:
+        break;
+    }
+  }
+  // Chance items on this tile that did not fire.
+  for (final id in tile.items.toSet()) {
+    if (book[id]?.effect != EffectKind.chanceTileMultiplier) continue;
+    final fired = b.steps
+        .where((s) =>
+            s.kind == ScoreStepKind.tileMultiplier &&
+            s.tileIndex == i &&
+            s.itemId == id)
+        .length;
+    if (fired < tile.items.where((x) => x == id).length) {
+      sum.add(Strings.missed(id));
+    }
+  }
+  if (changed) sum.add(Strings.equals(b.tileValues[i]));
+  return [
+    Strings.tileScored(Strings.tileName(tile.letter, tile.star), b.tileValues[i]),
+    sum.join(Strings.detailSeparator),
+    if (word.isNotEmpty) word.join(Strings.detailSeparator),
+  ];
+}
+
 /// One player's word in the showdown: name, tiles lighting up as they
 /// score, multiplier, running total.
 class _WordRow extends StatelessWidget {
@@ -261,6 +349,8 @@ class _WordRow extends StatelessWidget {
     required this.breakdown,
     required this.shownSteps,
     required this.isWinner,
+    this.picked,
+    this.onPick,
   });
 
   final String name;
@@ -268,6 +358,13 @@ class _WordRow extends StatelessWidget {
   final ScoreBreakdown breakdown;
   final int shownSteps;
   final bool isWinner;
+
+  /// Null: no tile is picked. Else the picked tile's position in this word,
+  /// or -1 if the picked tile is in the other word.
+  final int? picked;
+
+  /// Tapping a tile picks it (after the reveal), else null.
+  final void Function(int index)? onPick;
 
   @override
   Widget build(BuildContext context) {
@@ -320,20 +417,24 @@ class _WordRow extends StatelessWidget {
     // A tile swells as it lights, and its points rise off it.
     Widget tile(int i) {
       final lit = litTiles.contains(i);
+      final pick = onPick;
       return Stack(
         clipBehavior: Clip.none,
         children: [
           Bump(
-            trigger: lit,
+            trigger: (lit, picked == i),
             child: TileView.forTile(b.tiles[i], tuning,
+                key: ValueKey('showdown-tile-${b.tiles[i].id}'),
                 size: tileSize,
                 // The letter as played (Chameleon) and, once lit, the
                 // value it scored with its items.
                 letter: b.word.length == b.tiles.length ? b.word[i] : null,
                 value: lit ? b.tileValues[i] : null,
-                highlighted: lit,
+                // Once a tile is picked, only it stays highlighted.
+                highlighted: lit && (picked == null || picked == i),
                 dimmed: !lit,
-                showSlots: false),
+                showSlots: false,
+                onTap: pick == null ? null : () => pick(i)),
           ),
           if (lit)
             Positioned(

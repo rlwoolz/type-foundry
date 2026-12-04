@@ -11,6 +11,44 @@ import 'tuning.dart';
 /// round's handoff. `active` says whose handoff/shop/spell it is.
 enum Phase { handoff, shop, spell, showdown, draft, gameOver }
 
+/// Where a player's coins from one showdown came from.
+class Income {
+  const Income({
+    required this.perRound,
+    this.interest = 0,
+    this.forLosing = 0,
+    this.fromItems = 0,
+  });
+
+  /// The round's stipend.
+  final int perRound;
+
+  /// For the coins kept (1 per interest step, capped).
+  final int interest;
+
+  /// The round's loser bonus.
+  final int forLosing;
+
+  /// From items played (Gilded, Full Stop, ...).
+  final int fromItems;
+
+  int get total => perRound + interest + forLosing + fromItems;
+
+  Map<String, dynamic> toJson() => {
+        'perRound': perRound,
+        'interest': interest,
+        'forLosing': forLosing,
+        'fromItems': fromItems,
+      };
+
+  factory Income.fromJson(Map<String, dynamic> j) => Income(
+        perRound: j['perRound'] as int,
+        interest: (j['interest'] ?? 0) as int,
+        forLosing: (j['forLosing'] ?? 0) as int,
+        fromItems: (j['fromItems'] ?? 0) as int,
+      );
+}
+
 /// The outcome of one round's showdown.
 class RoundResult {
   RoundResult({
@@ -22,6 +60,7 @@ class RoundResult {
     required this.hpBefore,
     required this.hpAfter,
     required this.income,
+    this.incomeParts,
   });
 
   final int round;
@@ -41,6 +80,9 @@ class RoundResult {
   /// Coins each player received at this showdown.
   final List<int> income;
 
+  /// Where each player's [income] came from (null in older saves).
+  final List<Income>? incomeParts;
+
   bool get isTie => loser == null;
   int? get winner => loser == null ? null : 1 - loser!;
 
@@ -53,6 +95,8 @@ class RoundResult {
         'hpBefore': hpBefore,
         'hpAfter': hpAfter,
         'income': income,
+        if (incomeParts != null)
+          'incomeParts': [for (final i in incomeParts!) i.toJson()],
       };
 
   factory RoundResult.fromJson(Map<String, dynamic> j) => RoundResult(
@@ -67,6 +111,12 @@ class RoundResult {
         hpBefore: List<int>.from(j['hpBefore'] as List),
         hpAfter: List<int>.from(j['hpAfter'] as List),
         income: List<int>.from(j['income'] as List),
+        incomeParts: j['incomeParts'] == null
+            ? null
+            : [
+                for (final e in j['incomeParts'] as List)
+                  Income.fromJson(Map<String, dynamic>.from(e as Map)),
+              ],
       );
 }
 

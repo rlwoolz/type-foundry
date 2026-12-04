@@ -389,7 +389,15 @@ void main() {
         letter: letter,
         kind: TileKind.shop,
         rarity: t.rarityIndexOf(letter));
-    final word = [tile('T'), tile('E'), tile('A')];
+    // A Silver E with Double Strike, to look at after the reveal.
+    final silverE = Tile(
+        id: e.state.nextTileId++,
+        letter: 'E',
+        kind: TileKind.shop,
+        rarity: t.rarityIndexOf('E'),
+        star: 1,
+        items: ['double_strike']);
+    final word = [tile('T'), silverE, tile('A')];
     p.discard.addAll(p.hand);
     p.hand
       ..clear()
@@ -431,6 +439,37 @@ void main() {
     expect(find.text(Strings.nextRound), findsOneWidget);
     expect(find.text(Strings.minus(result.damage)), findsOneWidget);
     expect(log.played.last, Sfx.damage);
+
+    // Then a tap on a tile shows how it scored.
+    expect(find.text(Strings.tapTileHint), findsOneWidget);
+    final scored = result.scores[speller];
+    final i = scored.tiles.indexWhere((x) => x.id == silverE.id);
+    await tester.tap(find.byKey(ValueKey('showdown-tile-${silverE.id}')));
+    await tester.pumpAndSettle();
+    expect(find.text(Strings.tapTileHint), findsNothing);
+    expect(
+        find.text(Strings.tileScored(
+            Strings.tileName('E', 1), scored.tileValues[i])),
+        findsOneWidget);
+    final base = t.rarities[t.rarityIndexOf('E')].baseValue;
+    expect(
+        find.text([
+          Strings.starWorth(base, t.stars[1].valueMultiplier, 1),
+          Strings.byItem(Strings.multiplier(2), 'double_strike'),
+          Strings.equals(scored.tileValues[i]),
+        ].join(Strings.detailSeparator)),
+        findsOneWidget);
+
+    // The next shop shows what the showdown paid, part by part.
+    // (Who played second in round 1 plays first in round 2.)
+    final next = result.order[1];
+    await tester.tap(find.text(Strings.nextRound));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(Strings.readyButton(e.state.players[next].name)));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('income')), findsOneWidget);
+    expect(find.text(Strings.incomeLine(result.incomeParts![next])),
+        findsOneWidget);
   });
 
   testWidgets('a match 3 in the shop flares the new tile, with its sound',

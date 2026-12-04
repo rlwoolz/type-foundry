@@ -99,6 +99,10 @@ class GameController extends ChangeNotifier {
   /// Shop: tiles made by match 3 on the last purchase (empty if none).
   List<Tile> justFused = const [];
 
+  /// Shop: items that match 3 sent back to the tray (no room on the new
+  /// tile).
+  int justReturnedItems = 0;
+
   /// Draft: the offer the picking player has tapped.
   String? draftChoice;
 
@@ -454,6 +458,7 @@ class GameController extends ChangeNotifier {
     final failed = action();
     failure = failed;
     justFused = failed == null && isBuy ? List.of(_engine.lastFused) : const [];
+    justReturnedItems = justFused.isEmpty ? 0 : _engine.lastReturnedItems;
     if (failed == null) {
       if (selectedTile == null) _selectedId = null;
       sounds.play(justFused.isEmpty ? sound : Sfx.fuse);
