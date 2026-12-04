@@ -1,0 +1,140 @@
+import 'package:material_ui/material_ui.dart';
+
+/// Everything about how the game looks, loaded from
+/// `assets/themes/<name>/theme.json`. Widgets read colours, sizes and
+/// durations from here; they never hard-code them.
+///
+/// Sizes are multiples of the layout unit (one tile width), see GameLayout.
+@immutable
+class GameTheme extends ThemeExtension<GameTheme> {
+  const GameTheme({
+    required this.name,
+    required this.basePath,
+    required this.colors,
+    required this.rarityColors,
+    required this.starBorders,
+    required this.fontFamily,
+    required this.tilesAcross,
+    required this.rowsDown,
+    required this.sizes,
+    required this.durationsMs,
+    required this.images,
+    required this.sounds,
+  });
+
+  final String name;
+
+  /// Asset folder of this theme, e.g. `assets/themes/plain/`.
+  final String basePath;
+
+  final Map<String, Color> colors;
+  final Map<String, Color> rarityColors;
+  final List<Color> starBorders;
+  final String? fontFamily;
+  final double tilesAcross;
+  final double rowsDown;
+  final Map<String, double> sizes;
+  final Map<String, int> durationsMs;
+  final Map<String, dynamic> images;
+  final Map<String, dynamic> sounds;
+
+  // ------------------------------------------------------------- accessors
+
+  Color color(String key) {
+    final c = colors[key];
+    if (c == null) throw ArgumentError('theme.json: missing colour "$key"');
+    return c;
+  }
+
+  Color get table => color('table');
+  Color get panel => color('panel');
+  Color get text => color('text');
+  Color get textMuted => color('textMuted');
+  Color get highlight => color('highlight');
+  Color get danger => color('danger');
+  Color get hp => color('hp');
+  Color get button => color('button');
+  Color get buttonText => color('buttonText');
+  Color get tileText => color('tileText');
+  Color get starterTile => color('starterTile');
+
+  /// Fill colour for a shop tile of [rarityId], or the starter colour if null.
+  Color tileFill(String? rarityId) =>
+      rarityId == null ? starterTile : (rarityColors[rarityId] ?? starterTile);
+
+  /// Border colour for a star index (0 = first star).
+  Color starBorder(int star) =>
+      starBorders[star.clamp(0, starBorders.length - 1)];
+
+  /// A size in layout units (multiply by GameLayout.unit for pixels).
+  double size(String key) {
+    final s = sizes[key];
+    if (s == null) throw ArgumentError('theme.json: missing size "$key"');
+    return s;
+  }
+
+  Duration duration(String key) =>
+      Duration(milliseconds: durationsMs[key] ?? 0);
+
+  /// Full asset path for an optional image, or null if the theme has none.
+  String? imagePath(String key, {int? index}) {
+    dynamic v = images[key];
+    if (index != null && v is List) {
+      v = index < v.length ? v[index] : null;
+    }
+    return v is String ? '$basePath$v' : null;
+  }
+
+  // ---------------------------------------------------------------- loading
+
+  factory GameTheme.fromJson(Map<String, dynamic> j, {required String basePath}) {
+    Map<String, dynamic> m(dynamic v) =>
+        v == null ? <String, dynamic>{} : Map<String, dynamic>.from(v as Map);
+
+    final rawColors = m(j['colors']);
+    final colors = <String, Color>{};
+    rawColors.forEach((k, v) {
+      if (v is String) colors[k] = parseHexColor(v);
+    });
+    final layout = m(j['layout']);
+
+    return GameTheme(
+      name: (j['name'] ?? 'Unnamed') as String,
+      basePath: basePath,
+      colors: colors,
+      rarityColors: m(rawColors['rarity'])
+          .map((k, v) => MapEntry(k, parseHexColor(v as String))),
+      starBorders: ((rawColors['starBorder'] ?? const []) as List)
+          .map((e) => parseHexColor(e as String))
+          .toList(),
+      fontFamily: j['fontFamily'] as String?,
+      tilesAcross: (layout['tilesAcross'] as num).toDouble(),
+      rowsDown: (layout['rowsDown'] as num).toDouble(),
+      sizes: m(j['sizes']).map((k, v) => MapEntry(k, (v as num).toDouble())),
+      durationsMs: m(j['durationsMs']).map((k, v) => MapEntry(k, (v as num).toInt())),
+      images: m(j['images']),
+      sounds: m(j['sounds']),
+    );
+  }
+
+  /// Accepts "#RRGGBB" or "#AARRGGBB".
+  static Color parseHexColor(String hex) {
+    var h = hex.replaceFirst('#', '');
+    if (h.length == 6) h = 'FF$h';
+    if (h.length != 8) throw FormatException('Bad colour "$hex"');
+    return Color(int.parse(h, radix: 16));
+  }
+
+  // ------------------------------------------------------- ThemeExtension
+
+  @override
+  GameTheme copyWith() => this;
+
+  @override
+  GameTheme lerp(GameTheme? other, double t) =>
+      (other == null || t < 0.5) ? this : other;
+}
+
+extension GameThemeContext on BuildContext {
+  GameTheme get gameTheme => Theme.of(this).extension<GameTheme>()!;
+}

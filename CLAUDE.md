@@ -1,0 +1,35 @@
+# Type Foundry
+
+A two-player pass-and-play word autobattler in Flutter, for an iPad (web app on the Home Screen) and later Android.
+
+## Read first
+- `docs/DESIGN.md` — current rules, Robert's preferences, rejected ideas, parameterization rule. Wins over the plan.
+- `docs/PLAN.md` — original approved plan: architecture (section 5), environment notes (6), milestones (8), verification (9).
+
+## The one rule
+No gameplay number, content list, colour, size, duration or user-facing string as a literal in logic or widget code.
+- Numbers → `assets/config/tuning.json` (`lib/engine/tuning.dart`)
+- Items → `assets/config/items.json` (`lib/engine/item.dart`)
+- Look → `assets/themes/<name>/theme.json` (`lib/ui/theme/`), sizes in tile units via `GameLayout`
+- Text → `lib/ui/strings.dart`
+
+`lib/engine/` is pure Dart: no Flutter, Material, or IO imports (enforced by `test/engine/engine_purity_test.dart`).
+
+## Commands (PowerShell 5.1; no `&&`)
+Refresh PATH first in a fresh tool shell:
+`$env:Path = [Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [Environment]::GetEnvironmentVariable('Path','User')`
+- `flutter analyze` and `flutter test` — both must be clean after every change.
+- Dev server: browser-pane preview `flutter-web` from `.claude/launch.json` (port 8080).
+- Flutter 3.50: Material is `package:material_ui/material_ui.dart`, not `package:flutter/material.dart`.
+
+## Confirmations
+Never push or publish without Robert's go-ahead at that moment. No global git config. Ask before adding mechanics or packages.
+
+## Testing in the browser pane
+Flutter web draws to a canvas: drive it with screenshots and coordinates. The dev server does not hot-reload from here; restart the `flutter-web` preview after code changes. Saved games are in localStorage under `flutter.type_foundry.savedGame` (a JSON string inside a JSON string), handy for jumping to a late-game state.
+
+## Status
+- M0 pipeline: done. GitHub repo `rlwoolz/type-foundry` exists but is empty; Robert publishes once there's something worth playing.
+- M1 core duel + title menu: done (starters only, no shop).
+- Next: M2 shop, starting with `tool/shop_odds.dart`.
+- No commits yet: ask Robert for the name/email to use (repo-local) first.

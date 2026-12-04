@@ -1,0 +1,63 @@
+{
+  "handSize": 7,
+  "benchSize": 5,
+  "shopSize": 5,
+  "minWordLength": 3,
+  "noRepeatWords": true,
+
+  "starters": ["A", "E", "I", "O", "R", "S", "T", "N"],
+  "starterValue": 1,
+
+  "startingCoins": 6,
+  "rerollCost": 2,
+  "stipendByRound": [4, 4, 4, 5, 5, 5, 6, 6, 6, 7],
+  "interestStep": 5,
+  "interestCap": 3,
+  "loserBonus": 1,
+
+  "startingHp": 26,
+  "damageByRound": [2, 2, 2, 3, 3, 3, 4, 4, 4, 5, 5, 5],
+  "damageGrowthAfterSchedule": 1,
+  "marginBonuses": [
+    { "ratio": 1.5, "bonus": 1 },
+    { "ratio": 2.0, "bonus": 2 }
+  ],
+
+  "lengthMultipliers": [
+    { "minLength": 3, "multiplier": 1.0 },
+    { "minLength": 5, "multiplier": 1.25 },
+    { "minLength": 6, "multiplier": 1.5 },
+    { "minLength": 7, "multiplier": 2.0 },
+    { "minLength": 8, "multiplier": 3.0 }
+  ],
+  "maxExtraDraw": 1,
+
+  "sellRefundFromBench": 1.0,
+  "sellRefundInPlay": 0.5,
+
+  "draftRounds": [3, 6, 9, 12],
+  "draftSize": 4,
+
+  "copiesToFuse": 3,
+  "stars": [
+    { "valueMultiplier": 1, "itemSlots": 1 },
+    { "valueMultiplier": 3, "itemSlots": 2 },
+    { "valueMultiplier": 9, "itemSlots": 3 }
+  ],
+
+  "rarities": [
+    { "id": "common",   "cost": 2, "baseValue": 2, "poolCopies": 12, "letters": "EAIOUNRTLS" },
+    { "id": "uncommon", "cost": 3, "baseValue": 3, "poolCopies": 10, "letters": "DGBCMPH" },
+    { "id": "rare",     "cost": 4, "baseValue": 5, "poolCopies": 9,  "letters": "FWYVK" },
+    { "id": "epic",     "cost": 5, "baseValue": 8, "poolCopies": 9,  "letters": "JXQZ" }
+  ],
+
+  "shopOdds": [
+    { "fromRound": 1,  "weights": [75, 25, 0, 0] },
+    { "fromRound": 3,  "weights": [60, 30, 10, 0] },
+    { "fromRound": 5,  "weights": [45, 35, 17, 3] },
+    { "fromRound": 7,  "weights": [35, 35, 22, 8] },
+    { "fromRound": 9,  "weights": [25, 35, 28, 12] },
+    { "fromRound": 11, "weights": [20, 30, 32, 18] }
+  ]
+}

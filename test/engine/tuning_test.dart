@@ -1,0 +1,70 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:type_foundry/engine/item.dart';
+import 'package:type_foundry/engine/tuning.dart';
+
+void main() {
+  late Tuning t;
+
+  setUp(() {
+    t = Tuning.fromJson(
+        jsonDecode(File('assets/config/tuning.json').readAsStringSync()));
+  });
+
+  test('tuning.json parses and matches the plan', () {
+    expect(t.handSize, 7);
+    expect(t.startingHp, 26);
+    expect(t.rarities.map((r) => r.id), ['common', 'uncommon', 'rare', 'epic']);
+    expect(t.rarities.expand((r) => r.letters.split('')).toSet().length, 26);
+  });
+
+  test('empty JSON falls back to defaults that equal tuning.json', () {
+    final fromDefaults = Tuning.defaultTuning();
+    expect(fromDefaults.toJson(), t.toJson());
+  });
+
+  test('a single key can be overridden', () {
+    final custom = Tuning.fromJson({'handSize': 6});
+    expect(custom.handSize, 6);
+    expect(custom.startingHp, Tuning.defaultTuning().startingHp);
+  });
+
+  test('round lookups', () {
+    expect(t.stipendForRound(1), 4);
+    expect(t.stipendForRound(10), 7);
+    expect(t.stipendForRound(15), 7);
+    expect(t.damageForRound(1), 2);
+    expect(t.damageForRound(12), 5);
+    expect(t.damageForRound(13), 6);
+    expect(t.damageForRound(15), 8);
+    expect(t.lengthMultiplierFor(3), 1.0);
+    expect(t.lengthMultiplierFor(5), 1.25);
+    expect(t.lengthMultiplierFor(7), 2.0);
+    expect(t.lengthMultiplierFor(9), 3.0);
+    expect(t.shopWeightsForRound(1), [75, 25, 0, 0]);
+    expect(t.shopWeightsForRound(4), [60, 30, 10, 0]);
+    expect(t.shopWeightsForRound(20), [20, 30, 32, 18]);
+    expect(t.rarityIndexOf('z'), 3);
+    expect(t.rarityIndexOf('E'), 0);
+  });
+
+  test('bad tuning is rejected', () {
+    expect(
+      () => Tuning.fromJson({
+        'shopOdds': [
+          {'fromRound': 1, 'weights': [100]},
+        ],
+      }),
+      throwsFormatException,
+    );
+  });
+
+  test('items.json parses with known effects', () {
+    final items = parseItems(
+        jsonDecode(File('assets/config/items.json').readAsStringSync()) as List);
+    expect(items.length, 12);
+    expect(items.map((i) => i.id).toSet().length, 12);
+  });
+}

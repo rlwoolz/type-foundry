@@ -1,0 +1,14 @@
+[
+  { "id": "double_strike", "effect": "tileMultiplier",         "params": { "factor": 2 },                          "enabled": true },
+  { "id": "lucky",         "effect": "chanceTileMultiplier",   "params": { "oneIn": 3, "factor": 3 },              "enabled": true },
+  { "id": "serif",         "effect": "neighbourFlat",          "params": { "amount": 2 },                          "enabled": true },
+  { "id": "long_tail",     "effect": "perLetterBeyond",        "params": { "beyond": 4, "amount": 1 },             "enabled": true },
+  { "id": "capital",       "effect": "positionWordMultiplier", "params": { "position": "first", "factor": 1.5 },   "enabled": true },
+  { "id": "full_stop",     "effect": "positionCoins",          "params": { "position": "last", "coins": 3 },       "enabled": true },
+  { "id": "gilded",        "effect": "coinsWhenPlayed",        "params": { "coins": 1 },                           "enabled": true },
+  { "id": "spinner",       "effect": "freeRerollsNextShop",    "params": { "count": 1 },                           "enabled": true },
+  { "id": "chameleon",     "effect": "wildLetter",             "params": { "letters": "AEIOU" },                   "enabled": true },
+  { "id": "anchor",        "effect": "keepIfUnused",           "params": {},                                       "enabled": true },
+  { "id": "blotter",       "effect": "cycleNextTurn",          "params": { "count": 1 },                           "enabled": true },
+  { "id": "magnet",        "effect": "extraDrawNextTurn",      "params": { "count": 1 },                           "enabled": true }
+]

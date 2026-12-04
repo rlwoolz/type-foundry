@@ -1,0 +1,301 @@
+import 'dart:convert';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:type_foundry/engine/game_engine.dart';
+import 'package:type_foundry/engine/game_state.dart';
+import 'package:type_foundry/engine/rng.dart';
+import 'package:type_foundry/engine/scoring.dart';
+import 'package:type_foundry/engine/tile.dart';
+
+import 'test_helpers.dart';
+
+const _words = [
+  'senator', 'treason', 'atones', 'stoner', 'tenors', 'orates', 'notes',
+  'stone', 'tones', 'snore', 'roast', 'rates', 'tears', 'rain', 'note',
+  'tone', 'rose', 'sore', 'rat', 'tar', 'art', 'ore', 'roe', 'toe', 'tea',
+  'eat', 'sea', 'son', 'ten', 'net', 'tin', 'sin', 'ion', 'one',
+];
+
+void main() {
+  group('Rng', () {
+    test('same seed gives same sequence; state round-trips', () {
+      final a = Rng(7), b = Rng(7);
+      final seqA = [for (var i = 0; i < 20; i++) a.nextUint32()];
+      final seqB = [for (var i = 0; i < 20; i++) b.nextUint32()];
+      expect(seqA, seqB);
+      final c = Rng(a.state);
+      expect(c.nextUint32(), a.nextUint32());
+    });
+
+    test('nextInt stays in range and covers it', () {
+      final r = Rng(1);
+      final seen = <int>{};
+      for (var i = 0; i < 1000; i++) {
+        final v = r.nextInt(6);
+        expect(v, inInclusiveRange(0, 5));
+        seen.add(v);
+      }
+      expect(seen.length, 6);
+    });
+  });
+
+  group('new game', () {
+    test('each player has the starters in their bag and full HP', () {
+      final e = newEngine();
+      final t = e.t;
+      for (final p in e.state.players) {
+        expect(p.bag.map((x) => x.letter).toList()..sort(),
+            List.of(t.starters)..sort());
+        expect(p.hp, t.startingHp);
+        expect(p.hand, isEmpty);
+      }
+      expect(e.state.phase, Phase.handoff);
+      expect(e.state.active, e.state.startingPlayer);
+    });
+
+    test('tile ids are unique', () {
+      final e = newEngine();
+      final ids = [
+        for (final p in e.state.players) ...p.bag.map((x) => x.id),
+      ];
+      expect(ids.toSet().length, ids.length);
+    });
+  });
+
+  group('drawing', () {
+    test('draws hand size, then reshuffles the discard when the bag runs out',
+        () {
+      final e = newEngine();
+      toSpell(e);
+      final p = e.state.activePlayer;
+      expect(p.hand.length, e.t.handSize);
+      expect(p.bag.length, e.t.starters.length - e.t.handSize);
+
+      e.pass();
+      // All 7 hand tiles went to the discard.
+      expect(p.discard.length, e.t.handSize);
+
+      // Next round this player draws 1 from the bag, then the reshuffled rest.
+      playAny(e, _words); // other player
+      e.continueFromShowdown();
+      while (e.state.active != e.state.players.indexOf(p)) {
+        playAny(e, _words);
+      }
+      toSpell(e);
+      expect(p.hand.length, e.t.handSize);
+      expect(p.hand.length + p.bag.length + p.discard.length,
+          e.t.starters.length);
+    });
+  });
+
+  group('spelling', () {
+    test('live check reports each status', () {
+      final e = newEngine();
+      toSpell(e);
+      final hand = e.state.activePlayer.hand;
+      expect(e.checkWord([]).status, WordStatus.empty);
+      expect(e.checkWord([hand[0].id, hand[1].id]).status, WordStatus.tooShort);
+
+      final word = _words.firstWhere((w) => idsFor(e, w) != null);
+      final check = e.checkWord(idsFor(e, word)!);
+      expect(check.status, WordStatus.ok);
+      expect(check.word, word.toUpperCase());
+      expect(check.preview!.total, greaterThan(0));
+    });
+
+    test('nonsense is refused without changing state', () {
+      final e = newEngine();
+      toSpell(e);
+      final hand = e.state.activePlayer.hand;
+      // Three vowels-or-whatever in hand order is almost never a word; find
+      // a 3-tile combination that is not in the dictionary.
+      List<int>? bad;
+      for (var i = 0; i < hand.length && bad == null; i++) {
+        for (var j = 0; j < hand.length && bad == null; j++) {
+          for (var k = 0; k < hand.length && bad == null; k++) {
+            if (i == j || j == k || i == k) continue;
+            final w = hand[i].letter + hand[j].letter + hand[k].letter;
+            if (!e.dictionary.contains(w)) bad = [hand[i].id, hand[j].id, hand[k].id];
+          }
+        }
+      }
+      final before = jsonEncode(e.state.toJson());
+      expect(e.submitWord(bad!), Failure.notAWord);
+      expect(jsonEncode(e.state.toJson()), before);
+    });
+
+    test('tiles not in hand and duplicates are refused', () {
+      final e = newEngine();
+      toSpell(e);
+      final hand = e.state.activePlayer.hand;
+      expect(e.submitWord([hand[0].id, hand[0].id, hand[1].id]),
+          Failure.duplicateTile);
+      expect(e.submitWord([hand[0].id, hand[1].id, 9999]), Failure.tileNotInHand);
+    });
+
+    test('a word cannot be repeated by the same player', () {
+      final e = newEngine();
+      final me = e.state.active;
+      final first = playAny(e, _words);
+      expect(first, isNotEmpty);
+      playAny(e, _words);
+      e.continueFromShowdown();
+
+      // Find my next turn and try the same word if I hold the letters.
+      while (e.state.active != me) {
+        playAny(e, _words);
+      }
+      toSpell(e);
+      final ids = idsFor(e, first);
+      if (ids != null) {
+        expect(e.checkWord(ids).status, WordStatus.alreadyPlayed);
+        expect(e.submitWord(ids), Failure.alreadyPlayed);
+      }
+      expect(e.state.players[me].wordsPlayed, contains(first));
+    });
+
+    test('actions in the wrong phase are refused', () {
+      final e = newEngine();
+      expect(e.endShop(), Failure.wrongPhase);
+      expect(e.pass(), Failure.wrongPhase);
+      expect(e.continueFromShowdown(), Failure.wrongPhase);
+    });
+  });
+
+  group('scoring', () {
+    test('tiles add, then the length multiplier, then rounding', () {
+      final t = loadTuning();
+      final starters = [
+        for (var i = 0; i < 5; i++)
+          Tile(id: i, letter: 'STONE'[i], kind: TileKind.starter),
+      ];
+      final b = scoreWord(starters, 'STONE', t);
+      final expected = (5 * t.starterValue * t.lengthMultiplierFor(5)).round();
+      expect(b.total, expected);
+      expect(b.steps.where((s) => s.kind == ScoreStepKind.tile).length, 5);
+      expect(b.steps.last.kind, ScoreStepKind.total);
+    });
+
+    test('shop tiles use rarity value × star multiplier', () {
+      final t = loadTuning();
+      final z = shopTile(1, 'Z', t, star: 1);
+      expect(z.baseValue(t),
+          t.rarities[t.rarityIndexOf('Z')].baseValue * t.stars[1].valueMultiplier);
+      final b = scoreWord([
+        shopTile(1, 'C', t),
+        Tile(id: 2, letter: 'A', kind: TileKind.starter),
+        Tile(id: 3, letter: 'T', kind: TileKind.starter),
+      ], 'CAT', t);
+      expect(b.total,
+          t.rarities[t.rarityIndexOf('C')].baseValue + 2 * t.starterValue);
+    });
+
+    test('a pass scores zero', () {
+      expect(scoreWord([], '', loadTuning()).total, 0);
+    });
+  });
+
+  group('showdown and damage', () {
+    test('round flow: both play, lower score takes damage', () {
+      final e = newEngine();
+      final first = e.state.firstPlayerThisRound;
+      playAny(e, _words);
+      expect(e.state.phase, Phase.handoff);
+      expect(e.state.active, 1 - first);
+      toSpell(e);
+      e.pass();
+      expect(e.state.phase, Phase.showdown);
+
+      final r = e.state.lastResult!;
+      expect(r.order, [first, 1 - first]);
+      expect(r.loser, 1 - first);
+      // A pass against a real word gets the biggest margin bonus.
+      final maxBonus = e.t.marginBonuses.last.bonus;
+      expect(r.damage, e.t.damageForRound(1) + maxBonus);
+      expect(e.state.players[1 - first].hp, e.t.startingHp - r.damage);
+      expect(e.state.players.every((p) => p.submission == null), isTrue);
+    });
+
+    test('tie deals no damage', () {
+      final e = newEngine();
+      toSpell(e);
+      e.pass();
+      toSpell(e);
+      e.pass();
+      final r = e.state.lastResult!;
+      expect(r.isTie, isTrue);
+      expect(r.damage, 0);
+      expect(e.state.players.map((p) => p.hp), everyElement(e.t.startingHp));
+    });
+
+    test('margin bonus thresholds', () {
+      final e = newEngine();
+      final base = e.t.damageForRound(1);
+      expect(e.damageFor(10, 9), base);
+      expect(e.damageFor(15, 10), base + 1);
+      expect(e.damageFor(20, 10), base + 2);
+      expect(e.damageFor(5, 0), base + 2);
+    });
+
+    test('first player alternates each round', () {
+      final e = newEngine();
+      final r1 = e.state.firstPlayerThisRound;
+      playAny(e, _words);
+      playAny(e, _words);
+      e.continueFromShowdown();
+      expect(e.state.round, 2);
+      expect(e.state.firstPlayerThisRound, 1 - r1);
+      expect(e.state.active, 1 - r1);
+      expect(e.state.phase, Phase.handoff);
+    });
+
+    test('a full game ends with a winner at 0 HP or less', () {
+      final e = newEngine(seed: 3);
+      var guard = 0;
+      while (e.state.phase != Phase.gameOver && guard++ < 200) {
+        if (e.state.phase == Phase.showdown) {
+          e.continueFromShowdown();
+        } else if (e.state.active == 0) {
+          playAny(e, _words);
+        } else {
+          toSpell(e);
+          e.pass();
+        }
+      }
+      expect(e.state.phase, Phase.gameOver);
+      expect(e.state.winner, 0);
+      expect(e.state.players[1].hp, lessThanOrEqualTo(0));
+      expect(e.continueFromShowdown(), Failure.wrongPhase);
+    });
+  });
+
+  group('save and determinism', () {
+    test('save/load round trip mid-game', () {
+      final e = newEngine();
+      playAny(e, _words);
+      toSpell(e);
+      final json = jsonEncode(e.state.toJson());
+      final loaded = GameState.fromJson(jsonDecode(json));
+      expect(jsonEncode(loaded.toJson()), json);
+    });
+
+    test('old save versions are rejected', () {
+      final e = newEngine();
+      final j = e.state.toJson()..['saveVersion'] = -1;
+      expect(() => GameState.fromJson(j), throwsFormatException);
+    });
+
+    test('same seed and same moves give the same game', () {
+      String run() {
+        final e = newEngine(seed: 99);
+        for (var i = 0; i < 6; i++) {
+          if (e.state.phase == Phase.showdown) e.continueFromShowdown();
+          playAny(e, _words);
+        }
+        return jsonEncode(e.state.toJson());
+      }
+
+      expect(run(), run());
+    });
+  });
+}

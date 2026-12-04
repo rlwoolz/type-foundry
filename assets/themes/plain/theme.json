@@ -1,0 +1,94 @@
+{
+  "name": "Plain",
+
+  "colors": {
+    "table": "#1F3B2D",
+    "panel": "#2A4A3C",
+    "text": "#F4EFE3",
+    "textMuted": "#B9B3A3",
+    "highlight": "#F2C14E",
+    "danger": "#D9534F",
+    "ok": "#8FD694",
+    "hp": "#5CB85C",
+    "hpBack": "#14261D",
+    "button": "#F2C14E",
+    "buttonText": "#2B2620",
+    "buttonSecondary": "#3C5E4E",
+    "buttonSecondaryText": "#F4EFE3",
+    "buttonDisabled": "#34483F",
+    "buttonDisabledText": "#7D8A83",
+    "slot": "#3E6150",
+    "tileText": "#2B2620",
+    "starterTile": "#EDE6D6",
+    "rarity": {
+      "common": "#E8E1CF",
+      "uncommon": "#CFE3C8",
+      "rare": "#C8D7EE",
+      "epic": "#E3CBE8"
+    },
+    "starBorder": ["#6E6A60", "#C0C6CC", "#E0B83C"]
+  },
+
+  "fontFamily": null,
+
+  "layout": {
+    "tilesAcross": 12,
+    "rowsDown": 6.5
+  },
+
+  "sizes": {
+    "tileGap": 0.12,
+    "tileRadius": 0.14,
+    "tileBorder": 0.05,
+    "tileLetter": 0.55,
+    "tileValue": 0.2,
+    "titleTile": 0.85,
+    "showdownTile": 0.75,
+    "slotBorder": 0.03,
+
+    "smallText": 0.22,
+    "bodyText": 0.28,
+    "headingText": 0.45,
+    "titleText": 0.8,
+    "bigNumber": 0.6,
+
+    "padding": 0.25,
+    "sectionGap": 0.3,
+    "panelRadius": 0.2,
+
+    "buttonHeight": 0.7,
+    "buttonPadding": 0.35,
+    "buttonText": 0.28,
+    "buttonRadius": 0.16,
+    "menuButtonWidth": 3.6,
+
+    "topBarHeight": 0.8,
+    "hpBarWidth": 2.2,
+    "hpBarHeight": 0.16,
+
+    "nameColumn": 1.8,
+    "multiplierColumn": 1.2,
+    "scoreColumn": 1.2,
+    "textFieldWidth": 4.0,
+    "contentWidth": 9.0,
+    "dimmedOpacity": 0.35
+  },
+
+  "durationsMs": {
+    "tileMove": 150,
+    "scoreStep": 300,
+    "showdownPause": 600,
+    "hpBar": 700,
+    "fuse": 600,
+    "curtain": 250
+  },
+
+  "images": {
+    "tableBackground": null,
+    "starterFace": null,
+    "tileFaces": [null, null, null],
+    "items": {}
+  },
+
+  "sounds": {}
+}

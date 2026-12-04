@@ -1,0 +1,44 @@
+import 'dart:convert';
+
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../engine/game_state.dart';
+
+/// Saves the game in progress and the last player names on the device.
+class SaveStore {
+  static const _gameKey = 'type_foundry.savedGame';
+  static const _namesKey = 'type_foundry.playerNames';
+
+  Future<SharedPreferences> get _prefs => SharedPreferences.getInstance();
+
+  /// The saved game, or null if none or unreadable (an unreadable save,
+  /// e.g. from an older version, is deleted).
+  Future<GameState?> loadGame() async {
+    final prefs = await _prefs;
+    final raw = prefs.getString(_gameKey);
+    if (raw == null) return null;
+    try {
+      final state = GameState.fromJson(
+          Map<String, dynamic>.from(jsonDecode(raw) as Map));
+      if (state.phase == Phase.gameOver) {
+        await prefs.remove(_gameKey);
+        return null;
+      }
+      return state;
+    } catch (_) {
+      await prefs.remove(_gameKey);
+      return null;
+    }
+  }
+
+  Future<void> saveGame(GameState state) async =>
+      (await _prefs).setString(_gameKey, jsonEncode(state.toJson()));
+
+  Future<void> clearGame() async => (await _prefs).remove(_gameKey);
+
+  Future<List<String>?> loadNames() async =>
+      (await _prefs).getStringList(_namesKey);
+
+  Future<void> saveNames(List<String> names) async =>
+      (await _prefs).setStringList(_namesKey, names);
+}
