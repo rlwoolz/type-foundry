@@ -17,7 +17,7 @@ flutter test
 flutter run -d web-server --web-port=8080
 ```
 
-Publish to GitHub Pages: `powershell -File tool/deploy.ps1` (builds the web app and pushes it to the `gh-pages` branch).
+Publish to GitHub Pages: `powershell -NoProfile -ExecutionPolicy Bypass -File tool\deploy.ps1` (builds the web app and pushes it to the `gh-pages` branch).
 
 ## Credits
 

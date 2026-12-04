@@ -2,7 +2,8 @@
 # sub-path and force-pushes the build as the only commit on the gh-pages
 # branch (the site's source). Run only with Robert's go-ahead.
 #
-#   powershell -File tool/deploy.ps1 [-Repo type-foundry] [-AllowDirty]
+#   powershell -NoProfile -ExecutionPolicy Bypass -File tool\deploy.ps1
+#       [-Repo type-foundry] [-AllowDirty]
 #
 # Needs the `origin` remote. The first push asks GitHub to sign in (Git
 # Credential Manager opens a browser window); Robert signs in himself.

@@ -24,7 +24,7 @@ Refresh PATH first in a fresh tool shell:
 - Dev server: browser-pane preview `flutter-web` from `.claude/launch.json` (port 8080).
 - Shop simulator: `dart run tool/shop_odds.dart` (options in its header and DESIGN.md 5).
 - Whole-game simulator: `dart run tool/simulate.dart` (bots in `lib/engine/bot.dart`; options in its header; results in DESIGN.md 3.11). `--levels` rates the computer-opponent levels (DESIGN.md 3.12).
-- Publish: `powershell -File tool/deploy.ps1` builds and pushes to the `gh-pages` branch (only with Robert's go-ahead; push `main` too).
+- Publish: `powershell -NoProfile -ExecutionPolicy Bypass -File tool\deploy.ps1` builds and pushes to the `gh-pages` branch (only with Robert's go-ahead; push `main` too). The tool shell cannot sign in to GitHub (prompts are off there): run pushes in Robert's Terminal panel, where Git Credential Manager can ask him to sign in.
 - Flutter 3.50: Material is `package:material_ui/material_ui.dart`, not `package:flutter/material.dart`.
 
 ## Confirmations
