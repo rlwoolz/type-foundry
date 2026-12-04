@@ -1,3 +1,5 @@
+import '../engine/game_state.dart';
+import '../engine/item.dart';
 import '../engine/tuning.dart';
 
 /// Every user-facing word in one place. Rename anything here.
@@ -102,6 +104,7 @@ abstract final class Strings {
   static String showdownHeading(int round) => 'Round $round showdown';
   static const passed = 'passed';
   static String multiplier(num m) => '×${_trim(m)}';
+  static String plus(num n) => '+${_trim(n)}';
   static String roundWinner(String winner, String loser, int damage) =>
       '$winner wins the round. $loser takes $damage damage.';
   static const tie = 'Tie. No damage.';
@@ -160,8 +163,23 @@ abstract final class Strings {
           'first, rising to ${t.stipendByRound.last}. You also get 1 for every '
           '${t.interestStep} coins you kept (up to ${t.interestCap}), and the '
           "round's loser gets ${t.loserBonus} more.",
+      'Items: after rounds ${listAnd(t.draftRounds)} there is an item draft. '
+          '${t.draftSize} items are put face up. The player with less HP '
+          'takes one first, then the other player takes one of the rest.',
+      'To use an item, attach it to one of your bought tiles: in your shop or '
+          'while spelling, tap the item, then the tile. '
+          '${listAnd([
+            for (var i = 0; i < t.stars.length; i++)
+              i == 0
+                  ? 'A bought tile holds ${t.stars[i].itemSlots} '
+                      '${plural(t.stars[i].itemSlots, 'item', 'items')}'
+                  : 'a ${starName(i)} ${t.stars[i].itemSlots}',
+          ])} (the dots in its corner). Starting tiles cannot hold items.',
+      'An item stays on its tile for good. It moves along when tiles match, '
+          'and comes back to you if you sell the tile.',
+      'To see what the items on a tile do, point at the tile with a mouse, '
+          'or press and hold it.',
       'Pass the device when the screen tells you to. ${Strings.noPeeking}',
-      'Coming soon: items.',
     ];
   }
 
@@ -182,20 +200,112 @@ abstract final class Strings {
     'magnet': 'Magnet',
   };
 
-  static const itemTexts = <String, String>{
-    'double_strike': 'This tile ×2',
-    'lucky': '1-in-3 chance this tile ×3',
-    'serif': 'Tiles on either side +2',
-    'long_tail': '+1 per letter beyond the 4th',
-    'capital': 'If first letter: word ×1.5',
-    'full_stop': 'If last letter: +3 coins',
-    'gilded': '+1 coin when played',
-    'spinner': '1 free reroll next shop',
-    'chameleon': 'Can be played as any vowel',
-    'anchor': 'Stays in hand if unused',
-    'blotter': 'Next turn: swap 1 tile',
-    'magnet': 'Next turn: draw 1 extra',
-  };
+  static String itemName(String id) => itemNames[id] ?? id;
+
+  static const vowels = 'AEIOU';
+
+  /// An item's one-line effect, built from its numbers in items.json.
+  static String itemText(ItemDef d) {
+    String n(String key) => number(d.number(key));
+    int count(String key) => d.number(key).toInt();
+    final where = d.params['position'] == 'first' ? 'first' : 'last';
+    return switch (d.effect) {
+      EffectKind.tileMultiplier => 'This tile ×${n('factor')}',
+      EffectKind.chanceTileMultiplier =>
+        '1-in-${n('oneIn')} chance: this tile ×${n('factor')}',
+      EffectKind.neighbourFlat => 'Tiles on either side +${n('amount')}',
+      EffectKind.perLetterBeyond => '+${n('amount')} per letter after the '
+          '${ordinal(count('beyond'))}',
+      EffectKind.positionWordMultiplier =>
+        'If $where letter: word ×${n('factor')}',
+      EffectKind.positionCoins =>
+        'If $where letter: +${coinCount(count('coins'))}',
+      EffectKind.coinsWhenPlayed => '+${coinCount(count('coins'))} when played',
+      EffectKind.freeRerollsNextShop =>
+        'If played: ${count('count')} free '
+            '${plural(count('count'), 'reroll', 'rerolls')} next shop',
+      EffectKind.wildLetter => d.text('letters').toUpperCase() == vowels
+          ? 'Can be played as any vowel'
+          : 'Can be played as ${d.text('letters').toUpperCase().split('').join(', ')}',
+      EffectKind.keepIfUnused => 'Stays in your hand if not played',
+      EffectKind.cycleNextTurn => 'If played: next turn, swap '
+          '${count('count')} ${plural(count('count'), 'tile', 'tiles')} '
+          'from your hand',
+      EffectKind.extraDrawNextTurn => 'If played: draw ${count('count')} extra '
+          '${plural(count('count'), 'tile', 'tiles')} next turn',
+    };
+  }
+
+  // ------------------------------------------------------- items on tiles
+  static String freeSlots(int n) =>
+      '$n free item ${plural(n, 'slot', 'slots')}';
+  static const itemsRow = 'Items';
+  static String noItemsYet(List<int> draftRounds) =>
+      'None yet. You pick one after rounds ${listAnd(draftRounds)}.';
+  static String attachHint(String item) =>
+      'Tap a tile with a free slot to attach $item';
+  static String attachTitle(String item, String tile) =>
+      'Attach $item to $tile?';
+  static const attachBody = 'Items cannot be moved once attached. If you sell '
+      'the tile, the item comes back to you.';
+  static const attach = 'Attach';
+  static const noFreeSlot = 'That tile has no free item slot';
+  static const startersNoItems = 'Starting tiles cannot hold items';
+  static const itemTrayHint = 'Tap an item, then a tile, to attach it';
+
+  // --------------------------------------------------- items while spelling
+  static String swapTile(int n) => n == 1 ? 'Swap a tile' : 'Swap a tile ($n)';
+  static const swapHint = 'Tap a tile in your hand to swap it for a new one';
+  static String playAsTitle(String letter) => 'Play $letter as…';
+  static String wordScoreLucky(String w, int score) =>
+      '$w scores $score, maybe more if Lucky';
+
+  // ----------------------------------------------------------------- draft
+  static const draftHeading = 'Item draft';
+  static String draftFirst(String name, DraftReason reason) =>
+      switch (reason) {
+        DraftReason.lowerHp => '$name picks first (lower HP)',
+        DraftReason.lostLastRound => '$name picks first (lost the last round)',
+        DraftReason.coinToss => '$name picks first (coin toss)',
+      };
+  static String draftTook(String name, String item) => '$name took $item.';
+  static String draftNow(String name) => '$name, pick one';
+  static const draftChoose = 'Tap an item to choose it';
+  static String takeItem(String item) => 'Take $item';
+  static const draftNote =
+      'Items go to your item tray. Attach them in your shop.';
+
+  // ------------------------------------------------------ showdown, items
+  static String luckyHit(String letter, num factor) =>
+      'Lucky! $letter ×${number(factor)}';
+  static String coinsFromItems(int n) => '+${coinCount(n)} from items';
+  static String freeRerollsNext(int n) =>
+      '$n free ${plural(n, 'reroll', 'rerolls')} next shop';
+  static String extraDrawNext(int n) =>
+      '$n extra ${plural(n, 'tile', 'tiles')} next turn';
+  static String swapsNext(int n) => '$n ${plural(n, 'swap', 'swaps')} next turn';
+  static const noteSeparator = ' · ';
+
+  // --------------------------------------------------------------- helpers
+  static String plural(int n, String one, String many) => n == 1 ? one : many;
+  static String coinCount(int n) => '$n ${plural(n, 'coin', 'coins')}';
+
+  /// "1st", "2nd", "3rd", "4th", … "11th", "21st".
+  static String ordinal(int n) {
+    final teen = n % 100 >= 11 && n % 100 <= 13;
+    final suffix = teen
+        ? 'th'
+        : switch (n % 10) { 1 => 'st', 2 => 'nd', 3 => 'rd', _ => 'th' };
+    return '$n$suffix';
+  }
+
+  /// "3", "3 and 6", "3, 6, 9 and 12".
+  static String listAnd(List<Object> xs) => xs.length < 2
+      ? xs.join()
+      : '${xs.sublist(0, xs.length - 1).join(', ')} and ${xs.last}';
+
+  /// A number without a trailing ".0".
+  static String number(num m) => _trim(m);
 
   static String _trim(num m) {
     final s = m.toString();

@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:type_foundry/engine/dictionary.dart';
 import 'package:type_foundry/engine/game_engine.dart';
 import 'package:type_foundry/engine/game_state.dart';
+import 'package:type_foundry/engine/item.dart';
 import 'package:type_foundry/engine/tile.dart';
 import 'package:type_foundry/engine/tuning.dart';
 
@@ -16,13 +17,19 @@ Dictionary? _dictionary;
 Dictionary loadDictionary() => _dictionary ??=
     Dictionary(File('assets/words/enable.txt').readAsLinesSync());
 
-GameEngine newEngine({int seed = 42, Tuning? tuning}) {
+/// The enabled items from items.json.
+List<ItemDef> loadItems() => parseItems(
+    jsonDecode(File('assets/config/items.json').readAsStringSync()) as List);
+
+/// A new game. Without [items] there are no drafts.
+GameEngine newEngine({int seed = 42, Tuning? tuning, List<ItemDef>? items}) {
   final state = GameEngine.newGame(
     tuning: tuning ?? loadTuning(),
     seed: seed,
     names: const ['Ann', 'Bob'],
   );
-  return GameEngine(state, dictionary: loadDictionary());
+  return GameEngine(state,
+      dictionary: loadDictionary(), items: items ?? const []);
 }
 
 /// Moves the game to the active player's spell phase.

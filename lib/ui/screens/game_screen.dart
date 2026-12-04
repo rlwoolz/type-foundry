@@ -4,6 +4,7 @@ import '../../engine/game_state.dart';
 import '../game_controller.dart';
 import '../theme/game_theme.dart';
 import 'curtain_screen.dart';
+import 'draft_screen.dart';
 import 'game_over_screen.dart';
 import 'shop_screen.dart';
 import 'showdown_screen.dart';
@@ -52,8 +53,8 @@ class _GameScreenState extends State<GameScreen> {
                   key: ValueKey(c.state.round), controller: c);
             case Phase.gameOver:
               return GameOverScreen(controller: c, onMenu: toMenu);
-            // The engine does not enter the draft yet (milestone 3).
             case Phase.draft:
+              return DraftScreen(controller: c, onMenu: toMenu);
             case Phase.handoff:
               return CurtainScreen(controller: c, onMenu: toMenu);
           }

@@ -5,6 +5,8 @@
 /// kind needs a new enum value here and its handling in the engine.
 library;
 
+import 'tile.dart';
+
 enum EffectKind {
   /// Tile × params.factor.
   tileMultiplier,
@@ -59,6 +61,14 @@ class ItemDef {
   num number(String key) => params[key] as num;
   String text(String key) => params[key] as String;
 
+  /// For position effects: true if position [i] of a word of [length]
+  /// letters is this item's `position` ("first" or "last").
+  bool atPosition(int i, int length) => switch (params['position']) {
+        'first' => i == 0,
+        'last' => i == length - 1,
+        _ => false,
+      };
+
   factory ItemDef.fromJson(Map<String, dynamic> j) {
     final effectName = j['effect'] as String;
     final effect = EffectKind.values.firstWhere(
@@ -83,3 +93,47 @@ List<ItemDef> parseItems(List<dynamic> json) => json
     .map((e) => ItemDef.fromJson(Map<String, dynamic>.from(e as Map)))
     .where((i) => i.enabled)
     .toList();
+
+/// Item definitions by id.
+Map<String, ItemDef> itemsById(List<ItemDef> items) =>
+    {for (final i in items) i.id: i};
+
+/// The definitions of the items attached to a tile, in order. Unknown ids
+/// (an item removed from items.json since the game was saved) are skipped.
+Iterable<ItemDef> defsOf(List<String> ids, Map<String, ItemDef> book) =>
+    ids.map((id) => book[id]).whereType<ItemDef>();
+
+/// What a played word's items do after the showdown (not its score).
+class PlayedEffects {
+  int coins = 0;
+  int freeRerolls = 0;
+  int extraDraw = 0;
+  int swaps = 0;
+
+  bool get isEmpty =>
+      coins == 0 && freeRerolls == 0 && extraDraw == 0 && swaps == 0;
+}
+
+/// Coins and next-turn effects from the items on a played word's [tiles].
+PlayedEffects playedEffects(List<Tile> tiles, Map<String, ItemDef> book) {
+  final e = PlayedEffects();
+  for (var i = 0; i < tiles.length; i++) {
+    for (final d in defsOf(tiles[i].items, book)) {
+      switch (d.effect) {
+        case EffectKind.positionCoins:
+          if (d.atPosition(i, tiles.length)) e.coins += d.number('coins').toInt();
+        case EffectKind.coinsWhenPlayed:
+          e.coins += d.number('coins').toInt();
+        case EffectKind.freeRerollsNextShop:
+          e.freeRerolls += d.number('count').toInt();
+        case EffectKind.extraDrawNextTurn:
+          e.extraDraw += d.number('count').toInt();
+        case EffectKind.cycleNextTurn:
+          e.swaps += d.number('count').toInt();
+        default:
+          break;
+      }
+    }
+  }
+  return e;
+}

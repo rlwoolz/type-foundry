@@ -70,6 +70,55 @@ class RoundResult {
       );
 }
 
+/// Why a player picks first in a draft.
+enum DraftReason { lowerHp, lostLastRound, coinToss }
+
+/// An item draft between rounds: items face up, players pick one each in
+/// [order].
+class Draft {
+  Draft({
+    required this.offers,
+    required this.order,
+    required this.reason,
+    List<String>? taken,
+  }) : taken = taken ?? [];
+
+  /// Item ids put face up, all different.
+  final List<String> offers;
+
+  /// Player indexes in pick order.
+  final List<int> order;
+  final DraftReason reason;
+
+  /// Item ids taken so far, in pick order.
+  final List<String> taken;
+
+  /// Offers nobody has taken yet.
+  List<String> get remaining => [
+        for (final id in offers)
+          if (!taken.contains(id)) id,
+      ];
+
+  bool get isDone => taken.length >= order.length || remaining.isEmpty;
+
+  /// Player index picking now.
+  int get picker => order[taken.length];
+
+  Map<String, dynamic> toJson() => {
+        'offers': offers,
+        'order': order,
+        'reason': reason.name,
+        'taken': taken,
+      };
+
+  factory Draft.fromJson(Map<String, dynamic> j) => Draft(
+        offers: List<String>.from(j['offers'] as List),
+        order: List<int>.from(j['order'] as List),
+        reason: DraftReason.values.byName(j['reason'] as String),
+        taken: List<String>.from(j['taken'] as List),
+      );
+}
+
 /// The complete, saveable state of one game.
 class GameState {
   GameState({
@@ -84,6 +133,7 @@ class GameState {
     required this.pool,
     List<RoundResult>? history,
     this.winner,
+    this.draft,
   }) : history = history ?? [];
 
   /// Bump when the save format changes incompatibly; old saves are dropped.
@@ -111,6 +161,9 @@ class GameState {
   /// Set when the game ends.
   int? winner;
 
+  /// The draft in progress (phase draft), else null.
+  Draft? draft;
+
   int get firstPlayerThisRound => (startingPlayer + round - 1) % 2;
   int get secondPlayerThisRound => 1 - firstPlayerThisRound;
   PlayerState get activePlayer => players[active];
@@ -129,6 +182,7 @@ class GameState {
         'pool': pool.toJson(),
         'history': history.map((r) => r.toJson()).toList(),
         'winner': winner,
+        'draft': draft?.toJson(),
       };
 
   /// Throws [FormatException] for a save from an incompatible version.
@@ -152,6 +206,9 @@ class GameState {
           .map((e) => RoundResult.fromJson(Map<String, dynamic>.from(e as Map)))
           .toList(),
       winner: j['winner'] as int?,
+      draft: j['draft'] == null
+          ? null
+          : Draft.fromJson(Map<String, dynamic>.from(j['draft'] as Map)),
     );
   }
 }

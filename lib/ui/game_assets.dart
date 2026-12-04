@@ -15,7 +15,7 @@ class GameAssets {
     required this.items,
     required this.theme,
     required this.dictionary,
-  });
+  }) : itemBook = itemsById(items);
 
   static const configDir = 'assets/config/';
   static const themesDir = 'assets/themes/';
@@ -23,6 +23,9 @@ class GameAssets {
 
   final Tuning tuning;
   final List<ItemDef> items;
+
+  /// [items] by id.
+  final Map<String, ItemDef> itemBook;
   final GameTheme theme;
   final Dictionary dictionary;
 

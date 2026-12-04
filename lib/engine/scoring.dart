@@ -1,15 +1,28 @@
+import 'item.dart';
+import 'rng.dart';
 import 'tile.dart';
 import 'tuning.dart';
 
 /// Kinds of step in a score breakdown, in the order they are applied:
 /// adds first, multiplies after, first per tile, then for the whole word.
-/// Item steps (flat bonuses, multipliers) will be added with items.
 enum ScoreStepKind {
+  /// A flat bonus on one tile from an item (on it or a neighbour).
+  tileFlat,
+
+  /// One tile is multiplied by an item.
+  tileMultiplier,
+
   /// A tile's final value is added to the running total.
   tile,
 
+  /// A flat bonus on the whole word from an item.
+  wordFlat,
+
   /// The word-length multiplier is applied.
   lengthMultiplier,
+
+  /// The whole word is multiplied by an item.
+  wordMultiplier,
 
   /// The running total is rounded to the final score.
   total,
@@ -21,25 +34,36 @@ class ScoreStep {
     required this.amount,
     required this.running,
     this.tileIndex,
+    this.itemId,
   });
 
   final ScoreStepKind kind;
 
-  /// Points added (tile) or the multiplier (lengthMultiplier) or the final
-  /// score (total).
+  /// Points added (tile, tileFlat, wordFlat), the factor (multipliers) or
+  /// the final score (total).
   final num amount;
 
-  /// Running total after this step.
+  /// Running word total after this step (tile-level item steps leave it
+  /// unchanged; the tile step that follows adds the tile's final value).
   final double running;
 
-  /// Position in the word, for tile steps.
+  /// Position in the word, for tile-level steps.
   final int? tileIndex;
+
+  /// The item that caused this step, if any.
+  final String? itemId;
+
+  /// Steps that change the word total; tile-level item steps only explain
+  /// how a tile got its value.
+  bool get changesTotal =>
+      kind != ScoreStepKind.tileFlat && kind != ScoreStepKind.tileMultiplier;
 
   Map<String, dynamic> toJson() => {
         'kind': kind.name,
         'amount': amount,
         'running': running,
         'tileIndex': tileIndex,
+        'itemId': itemId,
       };
 
   factory ScoreStep.fromJson(Map<String, dynamic> j) => ScoreStep(
@@ -47,6 +71,7 @@ class ScoreStep {
         amount: j['amount'] as num,
         running: (j['running'] as num).toDouble(),
         tileIndex: j['tileIndex'] as int?,
+        itemId: j['itemId'] as String?,
       );
 }
 
@@ -64,6 +89,7 @@ class ScoreBreakdown {
   static const ScoreBreakdown passed = ScoreBreakdown(
       word: '', tiles: [], tileValues: [], steps: [], total: 0);
 
+  /// The word as played (a Chameleon tile shows the letter it was played as).
   final String word;
 
   /// Snapshot of the tiles played, in word order.
@@ -95,33 +121,106 @@ class ScoreBreakdown {
       );
 }
 
-/// Scores [tiles] spelling [word].
+/// Scores [tiles] spelling [word], with the effects of their [items].
 ///
 /// 1. Each tile: (value + flat bonuses on it) × its own multipliers.
 /// 2. Word: (sum of tiles + flat word bonuses) × word multipliers.
 /// 3. Round to the nearest integer.
-ScoreBreakdown scoreWord(List<Tile> tiles, String word, Tuning t) {
+///
+/// Chance effects (Lucky) are rolled with [rng]; without one (a preview
+/// while spelling) they never fire.
+ScoreBreakdown scoreWord(
+  List<Tile> tiles,
+  String word,
+  Tuning t, {
+  Map<String, ItemDef> items = const {},
+  Rng? rng,
+}) {
   if (tiles.isEmpty) return ScoreBreakdown.passed;
 
+  final n = tiles.length;
+  final defs = [for (final x in tiles) defsOf(x.items, items).toList()];
   final steps = <ScoreStep>[];
   final tileValues = <num>[];
   var running = 0.0;
 
-  for (var i = 0; i < tiles.length; i++) {
-    final value = tiles[i].baseValue(t);
+  // 1. Tiles.
+  for (var i = 0; i < n; i++) {
+    num value = tiles[i].baseValue(t);
+    // Flat bonuses from the neighbours' items.
+    for (final j in [i - 1, i + 1]) {
+      if (j < 0 || j >= n) continue;
+      for (final d in defs[j]) {
+        if (d.effect != EffectKind.neighbourFlat) continue;
+        final amount = d.number('amount');
+        value += amount;
+        steps.add(ScoreStep(
+            kind: ScoreStepKind.tileFlat,
+            amount: amount,
+            running: running,
+            tileIndex: i,
+            itemId: d.id));
+      }
+    }
+    // Then the tile's own multipliers.
+    for (final d in defs[i]) {
+      final hit = switch (d.effect) {
+        EffectKind.tileMultiplier => true,
+        EffectKind.chanceTileMultiplier =>
+          rng != null && rng.oneIn(d.number('oneIn').toInt()),
+        _ => false,
+      };
+      if (!hit) continue;
+      final factor = d.number('factor');
+      value *= factor;
+      steps.add(ScoreStep(
+          kind: ScoreStepKind.tileMultiplier,
+          amount: factor,
+          running: running,
+          tileIndex: i,
+          itemId: d.id));
+    }
     tileValues.add(value);
     running += value;
     steps.add(ScoreStep(
         kind: ScoreStepKind.tile, amount: value, running: running, tileIndex: i));
   }
 
-  final lengthMult = t.lengthMultiplierFor(tiles.length);
+  // 2. Word: flat bonuses, then multipliers.
+  for (final d in defs.expand((x) => x)) {
+    if (d.effect != EffectKind.perLetterBeyond) continue;
+    final extra = n - d.number('beyond');
+    if (extra <= 0) continue;
+    final bonus = extra * d.number('amount');
+    running += bonus;
+    steps.add(ScoreStep(
+        kind: ScoreStepKind.wordFlat, amount: bonus, running: running, itemId: d.id));
+  }
+
+  final lengthMult = t.lengthMultiplierFor(n);
   if (lengthMult != 1.0) {
     running *= lengthMult;
     steps.add(ScoreStep(
         kind: ScoreStepKind.lengthMultiplier, amount: lengthMult, running: running));
   }
 
+  for (var i = 0; i < n; i++) {
+    for (final d in defs[i]) {
+      if (d.effect != EffectKind.positionWordMultiplier || !d.atPosition(i, n)) {
+        continue;
+      }
+      final factor = d.number('factor');
+      running *= factor;
+      steps.add(ScoreStep(
+          kind: ScoreStepKind.wordMultiplier,
+          amount: factor,
+          running: running,
+          tileIndex: i,
+          itemId: d.id));
+    }
+  }
+
+  // 3. Round.
   final total = running.round();
   steps.add(ScoreStep(
       kind: ScoreStepKind.total, amount: total, running: total.toDouble()));
@@ -134,3 +233,9 @@ ScoreBreakdown scoreWord(List<Tile> tiles, String word, Tuning t) {
     total: total,
   );
 }
+
+/// True if any of [tiles] has an item that is rolled at the showdown, so a
+/// preview score may turn out higher.
+bool hasChanceItems(List<Tile> tiles, Map<String, ItemDef> items) => tiles.any(
+    (x) => defsOf(x.items, items)
+        .any((d) => d.effect == EffectKind.chanceTileMultiplier));

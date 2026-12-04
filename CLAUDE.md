@@ -33,5 +33,6 @@ Flutter web draws to a canvas: drive it with screenshots and coordinates. The de
 - M0 pipeline: done. GitHub repo `rlwoolz/type-foundry` exists but is empty; Robert publishes once there's something worth playing.
 - M1 core duel + title menu: done, committed (`83d8fe9`, local only).
 - M2 shop: done (engine, simulator, shop screen, showdown income, 2 Silvers → Gold, owned letters favoured, confirm dialogs). Results in DESIGN.md 3.10.
-- Next: M3 items, drafts, My Tiles panel.
+- M3 items: done (all 12 items, attach, drafts, item tray, slot dots, item card on hover / press-and-hold, grey starters). Details in DESIGN.md 3.8 and 5.
+- Next: M4 bots, `tool/simulate.dart`, balance (report to Robert before applying tuning changes).
 - Git identity is repo-local: name `rlwoolz`, email = Robert's GitHub noreply address. Robert does not want his Gmail public: never commit with it.

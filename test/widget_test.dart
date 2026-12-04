@@ -1,12 +1,15 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:type_foundry/engine/dictionary.dart';
+import 'package:type_foundry/engine/game_engine.dart';
 import 'package:type_foundry/engine/item.dart';
+import 'package:type_foundry/engine/tile.dart';
 import 'package:type_foundry/engine/tuning.dart';
 import 'package:type_foundry/main.dart';
 import 'package:type_foundry/ui/game_assets.dart';
@@ -31,6 +34,16 @@ GameAssets _testAssets() {
     dictionary: Dictionary(File('assets/words/enable.txt').readAsLinesSync()),
   );
 }
+
+/// An engine for a new game with the shipped items (so drafts happen).
+GameEngine _engine(GameAssets assets) => GameEngine(
+    GameEngine.newGame(tuning: assets.tuning, seed: 3, names: ['Ann', 'Bob']),
+    dictionary: assets.dictionary,
+    items: assets.items);
+
+Finder _keyed(String prefix) => find.byWidgetPredicate((w) =>
+    w.key is ValueKey<String> &&
+    (w.key! as ValueKey<String>).value.startsWith(prefix));
 
 void _landscape(WidgetTester tester) {
   tester.view.physicalSize = const Size(1180, 820);
@@ -132,6 +145,148 @@ void main() {
     await tester.tap(find.text(Strings.menu));
     await tester.pumpAndSettle();
     expect(find.text(Strings.continueGame), findsOneWidget);
+  });
+
+  testWidgets('draft: choose, take, one each; then the next round',
+      (tester) async {
+    _landscape(tester);
+    final assets = _testAssets();
+    final e = _engine(assets);
+    for (var round = 1; round <= assets.tuning.draftRounds.first; round++) {
+      for (var turn = 0; turn < 2; turn++) {
+        e.beginTurn();
+        e.endShop();
+        e.pass();
+      }
+      e.continueFromShowdown();
+    }
+    final offers = List.of(e.state.draft!.offers);
+    await SaveStore().saveGame(e.state);
+
+    await tester.pumpWidget(TypeFoundryApp(assets: assets, store: SaveStore()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(Strings.continueGame));
+    await tester.pumpAndSettle();
+
+    expect(find.text(Strings.draftHeading), findsOneWidget);
+    expect(_keyed('draft-'), findsNWidgets(assets.tuning.draftSize));
+    for (final id in offers.take(2)) {
+      await tester.tap(find.byKey(ValueKey('draft-$id')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(Strings.takeItem(Strings.itemName(id))));
+      await tester.pumpAndSettle();
+    }
+    expect(find.text(Strings.draftHeading), findsNothing);
+    expect(find.textContaining('Pass to'), findsOneWidget);
+  });
+
+  testWidgets('attach an item in the shop; hover or hold shows what it does',
+      (tester) async {
+    _landscape(tester);
+    final assets = _testAssets();
+    final e = _engine(assets);
+    e.beginTurn();
+    final p = e.state.activePlayer;
+    final k = Tile(
+        id: e.state.nextTileId++,
+        letter: 'K',
+        kind: TileKind.shop,
+        rarity: assets.tuning.rarityIndexOf('K'));
+    p.bench.add(k);
+    p.itemTray.add('double_strike');
+    await SaveStore().saveGame(e.state);
+
+    await tester.pumpWidget(TypeFoundryApp(assets: assets, store: SaveStore()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(Strings.continueGame));
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining("I'm "));
+    await tester.pumpAndSettle();
+
+    // Pick the item, tap the tile, confirm.
+    await tester.tap(_keyed('tray-'));
+    await tester.pumpAndSettle();
+    final name = Strings.itemName('double_strike');
+    expect(find.text(Strings.attachHint(name)), findsOneWidget);
+    await tester.tap(find.byKey(ValueKey('bench-${k.id}')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(Strings.attach));
+    await tester.pumpAndSettle();
+    expect(_keyed('tray-'), findsNothing);
+    final bench = find.byKey(ValueKey('bench-${k.id}'));
+    expect(tester.widget<TileView>(bench).items, ['double_strike']);
+
+    // Hovering with a mouse shows the item card; leaving hides it.
+    expect(find.byType(ItemPeekCard), findsNothing);
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer(location: Offset.zero);
+    addTearDown(mouse.removePointer);
+    await mouse.moveTo(tester.getCenter(bench));
+    await tester.pump();
+    expect(find.byType(ItemPeekCard), findsOneWidget);
+    expect(find.text(name), findsOneWidget);
+    await mouse.moveTo(Offset.zero);
+    await tester.pump();
+    expect(find.byType(ItemPeekCard), findsNothing);
+
+    // Pressing and holding shows it too, without picking the tile.
+    final hold = assets.theme.duration('peekHold');
+    final finger = await tester.startGesture(tester.getCenter(bench));
+    await tester.pump(hold * 2);
+    expect(find.byType(ItemPeekCard), findsOneWidget);
+    await finger.up();
+    await tester.pump();
+    expect(find.byType(ItemPeekCard), findsNothing);
+    expect(find.text(Strings.benchTileHint), findsNothing);
+
+    // A short tap still picks it.
+    await tester.tap(bench);
+    await tester.pumpAndSettle();
+    expect(find.text(Strings.benchTileHint), findsOneWidget);
+  });
+
+  testWidgets('a Chameleon tile asks which letter to play it as',
+      (tester) async {
+    _landscape(tester);
+    final assets = _testAssets();
+    final t = assets.tuning;
+    final e = _engine(assets);
+    e.beginTurn();
+    e.endShop();
+    final p = e.state.activePlayer;
+    Tile tile(String letter, [List<String>? items]) => Tile(
+        id: e.state.nextTileId++,
+        letter: letter,
+        kind: TileKind.shop,
+        rarity: t.rarityIndexOf(letter),
+        items: items);
+    final k = tile('K', ['chameleon']);
+    p.discard.addAll(p.hand);
+    p.hand
+      ..clear()
+      ..addAll([tile('T'), tile('E'), k]);
+    await SaveStore().saveGame(e.state);
+
+    await tester.pumpWidget(TypeFoundryApp(assets: assets, store: SaveStore()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(Strings.continueGame));
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining("I'm "));
+    await tester.pumpAndSettle();
+
+    for (final x in p.hand.take(2)) {
+      await tester.tap(find.byKey(ValueKey('hand-${x.id}')));
+      await tester.pumpAndSettle();
+    }
+    await tester.tap(find.byKey(ValueKey('hand-${k.id}')));
+    await tester.pumpAndSettle();
+    expect(find.text(Strings.playAsTitle('K')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('as-A')));
+    await tester.pumpAndSettle();
+
+    expect(tester.widget<TileView>(find.byKey(ValueKey('word-${k.id}'))).letter,
+        'A');
+    expect(find.textContaining('TEA scores'), findsOneWidget);
   });
 
   testWidgets('how to play uses tuning numbers', (tester) async {

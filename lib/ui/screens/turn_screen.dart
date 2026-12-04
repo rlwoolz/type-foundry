@@ -1,17 +1,25 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../engine/game_engine.dart';
+import '../../engine/scoring.dart';
+import '../../engine/tile.dart';
 import '../game_controller.dart';
+import '../item_book.dart';
 import '../strings.dart';
 import '../theme/game_layout.dart';
 import '../theme/game_theme.dart';
+import '../widgets/attach_flow.dart';
 import '../widgets/confirm_dialog.dart';
 import '../widgets/game_button.dart';
+import '../widgets/item_chip.dart';
 import '../widgets/tile_view.dart';
 import '../widgets/top_bar.dart';
 
 /// A player's private turn: build a word from the hand and lock it in.
 /// Tap a hand tile to add it to the word; tap a word tile to take it back.
+///
+/// Items can be attached here too (tap an item, then a tile). A tile that
+/// may be played as another letter asks which letter when it is placed.
 class TurnScreen extends StatelessWidget {
   const TurnScreen({super.key, required this.controller, required this.onMenu});
 
@@ -24,17 +32,26 @@ class TurnScreen extends StatelessWidget {
     final theme = context.gameTheme;
     final c = controller;
     final state = c.state;
+    final p = state.activePlayer;
     final tuning = state.tuning;
     final check = c.check;
+    final pickedItem = c.selectedItemId;
     final gap = SizedBox(height: layout.px('padding'));
+
+    // With an item picked, tapping any of your tiles attaches it.
+    VoidCallback tapFor(Tile x, VoidCallback normal) =>
+        pickedItem != null ? () => attachPickedItemTo(context, c, x) : normal;
 
     final maxWord = tuning.handSize + tuning.maxExtraDraw;
     final wordRow = TileRow(children: [
       for (var i = 0; i < maxWord; i++)
-        if (i < c.word.length)
-          TileView.forTile(c.handTile(c.word[i])!, tuning,
-              key: ValueKey('word-${c.word[i]}'),
-              onTap: () => c.toggleTile(c.word[i]))
+        if ((i < c.word.length ? c.handTile(c.word[i]) : null)
+            case final Tile x)
+          TileView.forTile(x, tuning,
+              key: ValueKey('word-${x.id}'),
+              letter: c.playAs[x.id],
+              highlighted: pickedItem != null && c.canAttachTo(x),
+              onTap: tapFor(x, () => c.toggleTile(x.id)))
         else
           const TileSlot(),
     ]);
@@ -45,16 +62,40 @@ class TurnScreen extends StatelessWidget {
           const TileSlot()
         else
           TileView.forTile(c.handTile(id)!, tuning,
-              key: ValueKey('hand-$id'), onTap: () => c.toggleTile(id)),
+              key: ValueKey('hand-$id'),
+              highlighted: pickedItem != null && c.canAttachTo(c.handTile(id)!),
+              onTap: tapFor(c.handTile(id)!, () => _place(context, id))),
     ]);
 
-    final (String message, Color color) = switch (check.status) {
-      WordStatus.empty => (Strings.tapToSpell, theme.textMuted),
-      WordStatus.tooShort => (Strings.tooShort(tuning.minWordLength), theme.textMuted),
-      WordStatus.notAWord => (Strings.notAWord(check.word), theme.danger),
-      WordStatus.alreadyPlayed => (Strings.alreadyPlayed(check.word), theme.danger),
-      WordStatus.ok => (Strings.wordScore(check.word, check.preview!.total), theme.color('ok')),
+    final lucky = check.isOk &&
+        hasChanceItems(
+            [for (final id in c.word) c.handTile(id)!], ItemBook.of(context));
+    final (String message, Color color) = switch (c.failure) {
+      Failure.noFreeSlot => (Strings.noFreeSlot, theme.danger),
+      Failure.cannotHoldItems => (Strings.startersNoItems, theme.danger),
+      Failure() => (Strings.cannotDoThat, theme.danger),
+      null when pickedItem != null => (
+          Strings.attachHint(Strings.itemName(pickedItem)),
+          theme.highlight
+        ),
+      null when c.swapMode => (Strings.swapHint, theme.highlight),
+      null => switch (check.status) {
+          WordStatus.empty => (Strings.tapToSpell, theme.textMuted),
+          WordStatus.tooShort =>
+            (Strings.tooShort(tuning.minWordLength), theme.textMuted),
+          WordStatus.notAWord => (Strings.notAWord(check.word), theme.danger),
+          WordStatus.alreadyPlayed =>
+            (Strings.alreadyPlayed(check.word), theme.danger),
+          WordStatus.ok => (
+              lucky
+                  ? Strings.wordScoreLucky(check.word, check.preview!.total)
+                  : Strings.wordScore(check.word, check.preview!.total),
+              theme.color('ok')
+            ),
+        },
     };
+
+    final trayItems = [for (final id in p.itemTray) ?c.itemDef(id)];
 
     return Column(
       children: [
@@ -65,7 +106,7 @@ class TurnScreen extends StatelessWidget {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text('${state.activePlayer.name}: ${Strings.yourTurn}',
+                  Text('${p.name}: ${Strings.yourTurn}',
                       style: layout.textStyle('bodyText', theme.textMuted)),
                   gap,
                   wordRow,
@@ -75,6 +116,15 @@ class TurnScreen extends StatelessWidget {
                           weight: FontWeight.bold)),
                   gap,
                   handRow,
+                  if (trayItems.isNotEmpty) ...[
+                    gap,
+                    ItemTray(
+                      items: trayItems,
+                      width: maxWord * layout.unit,
+                      selected: c.selectedItemIndex,
+                      onTap: c.selectItem,
+                    ),
+                  ],
                   SizedBox(height: layout.px('sectionGap')),
                   ButtonRow(children: [
                     GameButton(
@@ -87,6 +137,14 @@ class TurnScreen extends StatelessWidget {
                       kind: GameButtonKind.secondary,
                       onPressed: c.shuffleHand,
                     ),
+                    if (p.swaps > 0)
+                      GameButton(
+                        label: Strings.swapTile(p.swaps),
+                        kind: c.swapMode
+                            ? GameButtonKind.primary
+                            : GameButtonKind.secondary,
+                        onPressed: c.toggleSwapMode,
+                      ),
                     GameButton(
                       label: Strings.pass,
                       kind: GameButtonKind.secondary,
@@ -103,6 +161,58 @@ class TurnScreen extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+
+  /// A hand tile was tapped: swap it, or move it into the word (asking
+  /// which letter if it may be played as another one).
+  Future<void> _place(BuildContext context, int id) async {
+    final c = controller;
+    if (c.swapMode) {
+      c.swap(id);
+      return;
+    }
+    final tile = c.handTile(id);
+    if (tile == null) return;
+    final wild = c.engine.wildLetters(tile);
+    if (wild.isEmpty) {
+      c.toggleTile(id);
+      return;
+    }
+    final letter = await _pickLetter(context, tile, wild);
+    if (letter != null) c.toggleTile(id, letter: letter);
+  }
+
+  /// Asks which letter [tile] is played as: its own or one of [wild].
+  Future<String?> _pickLetter(BuildContext context, Tile tile, String wild) {
+    final tuning = controller.state.tuning;
+    return showDialog<String>(
+      context: context,
+      builder: (context) {
+        final layout = GameLayout.of(context);
+        final theme = context.gameTheme;
+        final size = layout.px('pickerTile');
+        return AlertDialog(
+          backgroundColor: theme.panel,
+          title: Text(Strings.playAsTitle(tile.letter),
+              style: layout.textStyle('headingText', theme.text)),
+          content: TileRow(size: size, children: [
+            for (final letter in [tile.letter, ...wild.split('')])
+              TileView.forTile(tile, tuning,
+                  key: ValueKey('as-$letter'),
+                  letter: letter,
+                  size: size,
+                  onTap: () => Navigator.of(context).pop(letter)),
+          ]),
+          actions: [
+            GameButton(
+              label: Strings.cancel,
+              kind: GameButtonKind.secondary,
+              onPressed: () => Navigator.of(context).pop(),
+            ),
+          ],
+        );
+      },
     );
   }
 

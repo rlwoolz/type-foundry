@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'ui/game_assets.dart';
+import 'ui/item_book.dart';
 import 'ui/save_store.dart';
 import 'ui/screens/title_screen.dart';
 import 'ui/strings.dart';
@@ -39,7 +40,10 @@ class TypeFoundryApp extends StatelessWidget {
         ),
         extensions: [theme],
       ),
-      builder: (context, child) => OrientationGate(child: child!),
+      builder: (context, child) => ItemBook(
+        items: assets.itemBook,
+        child: OrientationGate(child: child!),
+      ),
       home: TitleScreen(assets: assets, store: store),
     );
   }

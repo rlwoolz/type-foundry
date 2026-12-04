@@ -35,6 +35,8 @@ class PlayerState {
     List<Tile?>? shop,
     this.shopLocked = false,
     this.freeRerolls = 0,
+    this.extraDraw = 0,
+    this.swaps = 0,
     this.submission,
   })  : bag = bag ?? [],
         discard = discard ?? [],
@@ -54,8 +56,16 @@ class PlayerState {
   /// A locked shop is not refilled at the start of the next shop phase.
   bool shopLocked;
 
-  /// Rerolls that cost nothing (from items).
+  /// Rerolls that cost nothing in this player's next shop (from items).
+  /// Unused ones expire when that shop ends.
   int freeRerolls;
+
+  /// Extra tiles drawn with the next hand (from items, capped by tuning).
+  int extraDraw;
+
+  /// Hand tiles this player may swap (discard 1, draw 1) in their next
+  /// spelling phase (from items). Unused ones expire when it ends.
+  int swaps;
 
   /// Draw pile; index 0 is the top (drawn next).
   final List<Tile> bag;
@@ -83,6 +93,8 @@ class PlayerState {
         'shop': [for (final t in shop) t?.toJson()],
         'shopLocked': shopLocked,
         'freeRerolls': freeRerolls,
+        'extraDraw': extraDraw,
+        'swaps': swaps,
         'submission': submission?.toJson(),
       };
 
@@ -115,6 +127,8 @@ class PlayerState {
         ],
         shopLocked: j['shopLocked'] as bool,
         freeRerolls: j['freeRerolls'] as int,
+        extraDraw: (j['extraDraw'] ?? 0) as int,
+        swaps: (j['swaps'] ?? 0) as int,
         submission: j['submission'] == null
             ? null
             : Submission.fromJson(

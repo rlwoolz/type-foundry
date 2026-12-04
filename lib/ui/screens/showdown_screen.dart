@@ -3,9 +3,11 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../../engine/game_state.dart';
+import '../../engine/item.dart';
 import '../../engine/scoring.dart';
 import '../../engine/tuning.dart';
 import '../game_controller.dart';
+import '../item_book.dart';
 import '../strings.dart';
 import '../theme/game_layout.dart';
 import '../theme/game_theme.dart';
@@ -32,8 +34,10 @@ class _ShowdownScreenState extends State<ShowdownScreen> {
 
   RoundResult get _result => widget.controller.state.lastResult!;
 
-  /// Steps shown for one word (a pass is one step).
-  int _stepsFor(ScoreBreakdown b) => b.isPass ? 1 : b.steps.length;
+  /// Steps shown for one word (a pass is one step). Tile-level item steps
+  /// are not shown one by one: the tile lights up with its final value.
+  int _stepsFor(ScoreBreakdown b) =>
+      b.isPass ? 1 : b.steps.where((s) => s.changesTotal).length;
 
   int get _totalSteps =>
       _result.order.fold(0, (sum, p) => sum + _stepsFor(_result.scores[p])) + 1;
@@ -187,20 +191,48 @@ class _WordRow extends StatelessWidget {
     final layout = GameLayout.of(context);
     final theme = context.gameTheme;
     final b = breakdown;
+    final book = ItemBook.of(context);
     final tileSize = layout.px('showdownTile');
     final maxTiles = tuning.handSize + tuning.maxExtraDraw;
-    final shown = b.steps.take(shownSteps).toList();
+    final shown =
+        b.steps.where((s) => s.changesTotal).take(shownSteps).toList();
 
     final litTiles = {
       for (final s in shown)
         if (s.kind == ScoreStepKind.tile) s.tileIndex!,
     };
-    final multipliers = [
+    // Word bonuses and multipliers, in order: "+2 ×1.5".
+    final wordSteps = [
       for (final s in shown)
-        if (s.kind == ScoreStepKind.lengthMultiplier) s.amount,
-    ];
+        switch (s.kind) {
+          ScoreStepKind.wordFlat => Strings.plus(s.amount),
+          ScoreStepKind.lengthMultiplier ||
+          ScoreStepKind.wordMultiplier =>
+            Strings.multiplier(s.amount),
+          _ => null,
+        },
+    ].whereType<String>();
     final running = shown.isEmpty ? null : shown.last.running;
     final finished = shown.isNotEmpty && shown.last.kind == ScoreStepKind.total;
+
+    // What the items did, once the word is fully scored.
+    final notes = <String>[];
+    if (finished && !b.isPass) {
+      for (final s in b.steps) {
+        if (s.kind == ScoreStepKind.tileMultiplier &&
+            book[s.itemId]?.effect == EffectKind.chanceTileMultiplier) {
+          notes.add(Strings.luckyHit(b.word[s.tileIndex!], s.amount));
+        }
+      }
+      final e = playedEffects(b.tiles, book);
+      if (e.coins > 0) notes.add(Strings.coinsFromItems(e.coins));
+      if (e.freeRerolls > 0) notes.add(Strings.freeRerollsNext(e.freeRerolls));
+      if (e.extraDraw > 0) {
+        notes.add(Strings.extraDrawNext(
+            e.extraDraw.clamp(0, tuning.maxExtraDraw)));
+      }
+      if (e.swaps > 0) notes.add(Strings.swapsNext(e.swaps));
+    }
 
     final Widget tiles = b.isPass
         ? Text(shownSteps > 0 ? Strings.passed : '',
@@ -209,6 +241,10 @@ class _WordRow extends StatelessWidget {
             for (var i = 0; i < b.tiles.length; i++)
               TileView.forTile(b.tiles[i], tuning,
                   size: tileSize,
+                  // The letter as played (Chameleon) and, once lit, the
+                  // value it scored with its items.
+                  letter: b.word.length == b.tiles.length ? b.word[i] : null,
+                  value: litTiles.contains(i) ? b.tileValues[i] : null,
                   highlighted: litTiles.contains(i),
                   dimmed: !litTiles.contains(i)),
           ]);
@@ -221,7 +257,7 @@ class _WordRow extends StatelessWidget {
                 ? '${b.total}'
                 : running.toStringAsFixed(running % 1 == 0 ? 0 : 1);
 
-    return Row(
+    final row = Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         SizedBox(
@@ -243,8 +279,7 @@ class _WordRow extends StatelessWidget {
         ),
         SizedBox(
           width: layout.px('multiplierColumn'),
-          child: Text(
-              [for (final m in multipliers) Strings.multiplier(m)].join(' '),
+          child: Text(wordSteps.join(' '),
               textAlign: TextAlign.center,
               style: layout.textStyle('bodyText', theme.highlight)),
         ),
@@ -256,6 +291,15 @@ class _WordRow extends StatelessWidget {
                   finished && isWinner ? theme.highlight : theme.text,
                   weight: finished ? FontWeight.bold : null)),
         ),
+      ],
+    );
+    if (notes.isEmpty) return row;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        row,
+        Text(notes.join(Strings.noteSeparator),
+            style: layout.textStyle('smallText', theme.color('itemTextMuted'))),
       ],
     );
   }

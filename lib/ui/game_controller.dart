@@ -4,13 +4,15 @@ import 'package:flutter/foundation.dart';
 
 import '../engine/game_engine.dart';
 import '../engine/game_state.dart';
+import '../engine/item.dart';
 import '../engine/tile.dart';
 import 'game_assets.dart';
 import 'save_store.dart';
 
 /// The one bridge between the screens and the engine. Holds the game state
 /// plus UI-only state for the current turn (tiles placed in the word row,
-/// hand display order), saves after every action and notifies listeners.
+/// hand display order, what is picked), saves after every action and
+/// notifies listeners.
 class GameController extends ChangeNotifier {
   GameController({
     required this.assets,
@@ -54,6 +56,10 @@ class GameController extends ChangeNotifier {
   /// Hand tile ids placed in the word row, in word order.
   final List<int> word = [];
 
+  /// Letters chosen for tiles that may be played as another letter
+  /// (Chameleon), by tile id.
+  final Map<int, String> playAs = {};
+
   /// Hand tile ids in display order (the player can shuffle them).
   final List<int> handOrder = [];
 
@@ -63,15 +69,26 @@ class GameController extends ChangeNotifier {
   /// Shop: the player's own tile picked for Put into play / Sell.
   int? _selectedId;
 
-  /// Shop: why the last shop action was refused, if it was.
-  Failure? shopFailure;
+  /// Index in the item tray of the item picked for attaching.
+  int? _selectedItem;
+
+  /// Spelling: the next tap on a hand tile swaps it (Blotter).
+  bool swapMode = false;
+
+  /// Why the last action was refused, if it was.
+  Failure? failure;
 
   /// Shop: tiles made by match 3 on the last purchase (empty if none).
   List<Tile> justFused = const [];
 
+  /// Draft: the offer the picking player has tapped.
+  String? draftChoice;
+
   final Random _cosmeticRandom = Random();
 
-  WordCheck get check => _engine.checkWord(word);
+  WordCheck get check => _engine.checkWord(word, playAs: playAs);
+
+  ItemDef? itemDef(String id) => _engine.itemDefs[id];
 
   Tile? handTile(int id) {
     for (final t in state.activePlayer.hand) {
@@ -94,6 +111,19 @@ class GameController extends ChangeNotifier {
     return s != null && state.activePlayer.bench.contains(s);
   }
 
+  int? get selectedItemIndex => _selectedItem;
+
+  /// The item picked for attaching, if any.
+  String? get selectedItemId {
+    final i = _selectedItem;
+    final tray = state.activePlayer.itemTray;
+    return i == null || i >= tray.length ? null : tray[i];
+  }
+
+  /// True if the picked item can go on [tile].
+  bool canAttachTo(Tile tile) =>
+      selectedItemId != null && _engine.hasFreeSlot(tile);
+
   // --------------------------------------------------------------- actions
 
   /// The player on the curtain screen tapped "ready".
@@ -106,30 +136,30 @@ class GameController extends ChangeNotifier {
 
   // ------------------------------------------------------------------ shop
 
-  void buy(int slot) => _shopAction(() => _engine.buy(slot), isBuy: true);
+  void buy(int slot) => _act(() => _engine.buy(slot), isBuy: true);
 
-  void reroll() => _shopAction(_engine.reroll);
+  void reroll() => _act(_engine.reroll);
 
-  void toggleLock() => _shopAction(_engine.toggleLock);
+  void toggleLock() => _act(_engine.toggleLock);
 
   /// Picks (or un-picks) one of the player's own shop tiles.
   void selectTile(int id) {
     _selectedId = _selectedId == id ? null : id;
-    shopFailure = null;
-    justFused = const [];
+    _selectedItem = null;
+    _clearMessages();
     notifyListeners();
   }
 
   void putSelectedIntoPlay() {
     final id = _selectedId;
     if (id == null) return;
-    _shopAction(() => _engine.putIntoPlay(id));
-    if (shopFailure == null) _selectedId = null;
+    _act(() => _engine.putIntoPlay(id));
+    if (failure == null) _selectedId = null;
   }
 
   void sellSelected() {
     final id = _selectedId;
-    if (id != null) _shopAction(() => _engine.sell(id));
+    if (id != null) _act(() => _engine.sell(id));
   }
 
   /// Done shopping: draw the hand and start spelling.
@@ -140,31 +170,51 @@ class GameController extends ChangeNotifier {
     }
   }
 
-  void _shopAction(Failure? Function() action, {bool isBuy = false}) {
-    final failure = action();
-    shopFailure = failure;
-    justFused = failure == null && isBuy ? List.of(_engine.lastFused) : const [];
-    if (failure == null) {
-      if (selectedTile == null) _selectedId = null;
-      _changed();
-    } else {
-      notifyListeners();
-    }
+  // ----------------------------------------------------------------- items
+
+  /// Picks (or un-picks) the item at [index] in the tray for attaching.
+  void selectItem(int index) {
+    _selectedItem = _selectedItem == index ? null : index;
+    _selectedId = null;
+    swapMode = false;
+    _clearMessages();
+    notifyListeners();
+  }
+
+  /// Explains why the picked item cannot go on [tile] (no free slot).
+  void refuseAttach(Tile tile) {
+    failure = tile.isStarter ? Failure.cannotHoldItems : Failure.noFreeSlot;
+    justFused = const [];
+    notifyListeners();
+  }
+
+  /// Attaches the picked item to the tile [tileId].
+  void attachSelectedTo(int tileId) {
+    final id = selectedItemId;
+    if (id == null) return;
+    _act(() => _engine.attachItem(id, tileId));
+    if (failure == null) _selectedItem = null;
   }
 
   // -------------------------------------------------------------- spelling
 
-  void toggleTile(int id) {
+  /// Moves a hand tile into the word (as [letter] if given, for a tile that
+  /// may be played as another letter), or a word tile back to the hand.
+  void toggleTile(int id, {String? letter}) {
+    _clearMessages();
     if (word.contains(id)) {
       word.remove(id);
+      playAs.remove(id);
     } else if (handTile(id) != null) {
       word.add(id);
+      if (letter != null) playAs[id] = letter;
     }
     notifyListeners();
   }
 
   void clearWord() {
     word.clear();
+    playAs.clear();
     notifyListeners();
   }
 
@@ -173,8 +223,37 @@ class GameController extends ChangeNotifier {
     notifyListeners();
   }
 
+  void toggleSwapMode() {
+    swapMode = !swapMode;
+    _selectedItem = null;
+    _clearMessages();
+    notifyListeners();
+  }
+
+  /// Swaps a hand tile for a new one (Blotter).
+  void swap(int id) {
+    final failed = _engine.swapTile(id);
+    failure = failed;
+    if (failed == null) {
+      word.remove(id);
+      playAs.remove(id);
+      swapMode = false;
+      // The new tile takes the old one's place in the hand.
+      final p = state.activePlayer;
+      final fresh = p.hand.where((x) => !handOrder.contains(x.id));
+      final i = handOrder.indexOf(id);
+      if (i >= 0 && fresh.isNotEmpty) {
+        handOrder[i] = fresh.first.id;
+      }
+      handOrder.removeWhere((x) => handTile(x) == null);
+      _changed();
+    } else {
+      notifyListeners();
+    }
+  }
+
   void submitWord() {
-    if (_engine.submitWord(List.of(word)) == null) {
+    if (_engine.submitWord(List.of(word), playAs: Map.of(playAs)) == null) {
       _resetTurnUi();
       _changed();
     }
@@ -188,7 +267,28 @@ class GameController extends ChangeNotifier {
   }
 
   void continueFromShowdown() {
-    if (_engine.continueFromShowdown() == null) _changed();
+    if (_engine.continueFromShowdown() == null) {
+      draftChoice = null;
+      _changed();
+    }
+  }
+
+  // ----------------------------------------------------------------- draft
+
+  void chooseDraftItem(String id) {
+    draftChoice = draftChoice == id ? null : id;
+    notifyListeners();
+  }
+
+  /// The picking player takes the chosen item.
+  void takeDraftItem() {
+    final id = draftChoice;
+    if (id == null) return;
+    if (_engine.draftPick(id) == null) {
+      draftChoice = null;
+      _resetTurnUi();
+      _changed();
+    }
   }
 
   /// Same players, new game.
@@ -209,11 +309,31 @@ class GameController extends ChangeNotifier {
 
   // --------------------------------------------------------------- helpers
 
+  void _act(Failure? Function() action, {bool isBuy = false}) {
+    final failed = action();
+    failure = failed;
+    justFused = failed == null && isBuy ? List.of(_engine.lastFused) : const [];
+    if (failed == null) {
+      if (selectedTile == null) _selectedId = null;
+      _changed();
+    } else {
+      notifyListeners();
+    }
+  }
+
+  void _clearMessages() {
+    failure = null;
+    justFused = const [];
+  }
+
   void _resetTurnUi() {
     _selectedId = null;
-    shopFailure = null;
-    justFused = const [];
+    _selectedItem = null;
+    swapMode = false;
+    draftChoice = null;
+    _clearMessages();
     word.clear();
+    playAs.clear();
     handOrder
       ..clear()
       ..addAll(state.activePlayer.hand.map((t) => t.id));

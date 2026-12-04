@@ -22,6 +22,12 @@ enum Failure {
   emptySlot,
   tileNotFound,
   cannotSellStarter,
+  itemNotInTray,
+  cannotHoldItems,
+  noFreeSlot,
+  noSwapsLeft,
+  cannotPlayAs,
+  notOffered,
 }
 
 /// Live status of a word being built.
@@ -45,11 +51,17 @@ class WordCheck {
 /// [Failure] without changing anything if refused, or null on success, in
 /// which case [state] has been updated in place.
 class GameEngine {
-  GameEngine(this.state, {required this.dictionary, this.items = const []});
+  GameEngine(this.state, {required this.dictionary, this.items = const []})
+      : itemDefs = itemsById(items);
 
   final GameState state;
   final Dictionary dictionary;
+
+  /// Enabled items: what drafts offer.
   final List<ItemDef> items;
+
+  /// [items] by id, for looking up what an attached item does.
+  final Map<String, ItemDef> itemDefs;
 
   /// Tiles created by fuses during the last successful [buy] (for the UI).
   List<Tile> lastFused = const [];
@@ -243,36 +255,133 @@ class GameEngine {
     return Failure.tileNotFound;
   }
 
-  /// Leave the shop: draw a hand and start spelling.
+  /// Leave the shop: draw a hand and start spelling. Unused free rerolls
+  /// expire.
   Failure? endShop() {
     if (state.phase != Phase.shop) return Failure.wrongPhase;
-    _drawHand(state.activePlayer);
+    final p = state.activePlayer;
+    _drawHand(p);
+    p.extraDraw = 0;
+    p.freeRerolls = 0;
     state.phase = Phase.spell;
     return null;
   }
 
+  /// Fills the hand to hand size (plus any extra draw). Tiles kept in hand
+  /// from last turn count.
   void _drawHand(PlayerState p) {
-    while (p.hand.length < t.handSize) {
-      if (p.bag.isEmpty) {
-        if (p.discard.isEmpty) break;
-        p.bag.addAll(p.discard);
-        p.discard.clear();
-        rng.shuffle(p.bag);
-      }
-      p.hand.add(p.bag.removeAt(0));
+    final size = t.handSize + p.extraDraw.clamp(0, t.maxExtraDraw);
+    while (p.hand.length < size) {
+      if (!_drawOne(p)) break;
     }
+  }
+
+  /// Draws the top tile of the bag into the hand, shuffling the discard in
+  /// first if the bag is empty. False if there is nothing left to draw.
+  bool _drawOne(PlayerState p) {
+    if (p.bag.isEmpty) {
+      if (p.discard.isEmpty) return false;
+      p.bag.addAll(p.discard);
+      p.discard.clear();
+      rng.shuffle(p.bag);
+    }
+    p.hand.add(p.bag.removeAt(0));
+    return true;
+  }
+
+  // ---------------------------------------------------------------- items
+
+  /// True if [tile] can take one more item (shop tile with a free slot).
+  bool hasFreeSlot(Tile tile) =>
+      !tile.isStarter && tile.items.length < tile.itemSlots(t);
+
+  /// Attaches an item from the active player's tray to one of their shop
+  /// tiles with a free slot, in any zone. Items cannot be moved afterwards.
+  Failure? attachItem(String itemId, int tileId) {
+    if (state.phase != Phase.shop && state.phase != Phase.spell) {
+      return Failure.wrongPhase;
+    }
+    final p = state.activePlayer;
+    if (!p.itemTray.contains(itemId)) return Failure.itemNotInTray;
+    final tile = _ownedTile(p, tileId);
+    if (tile == null) return Failure.tileNotFound;
+    if (tile.isStarter) return Failure.cannotHoldItems;
+    if (!hasFreeSlot(tile)) return Failure.noFreeSlot;
+    p.itemTray.remove(itemId);
+    tile.items.add(itemId);
+    return null;
+  }
+
+  Tile? _ownedTile(PlayerState p, int tileId) {
+    for (final x in p.ownedTiles) {
+      if (x.id == tileId) return x;
+    }
+    return null;
+  }
+
+  /// Letters [tile] may be played as besides its own (from Chameleon-type
+  /// items), without repeats. Empty for most tiles.
+  String wildLetters(Tile tile) {
+    final letters = <String>{};
+    for (final d in defsOf(tile.items, itemDefs)) {
+      if (d.effect == EffectKind.wildLetter) {
+        letters.addAll(d.text('letters').toUpperCase().split(''));
+      }
+    }
+    letters.remove(tile.letter);
+    return letters.join();
+  }
+
+  bool _hasEffect(Tile tile, EffectKind kind) =>
+      defsOf(tile.items, itemDefs).any((d) => d.effect == kind);
+
+  /// Uses one swap (from Blotter): the hand tile goes to the discard and
+  /// one new tile is drawn. The new tile is drawn first, so it is never the
+  /// same one.
+  Failure? swapTile(int tileId) {
+    if (state.phase != Phase.spell) return Failure.wrongPhase;
+    final p = state.activePlayer;
+    if (p.swaps <= 0) return Failure.noSwapsLeft;
+    final i = p.hand.indexWhere((x) => x.id == tileId);
+    if (i < 0) return Failure.tileNotInHand;
+    final tile = p.hand.removeAt(i);
+    _drawOne(p);
+    p.discard.add(tile);
+    p.swaps--;
+    return null;
   }
 
   // ------------------------------------------------------------- spelling
 
+  /// The word spelled by [tiles], each tile as the letter in [playAs] (by
+  /// tile id) if it may be played as that letter, else as itself. Null if
+  /// [playAs] asks for a letter a tile cannot be.
+  String? _spell(List<Tile> tiles, Map<int, String> playAs) {
+    final buf = StringBuffer();
+    for (final x in tiles) {
+      final chosen = playAs[x.id]?.toUpperCase();
+      if (chosen == null || chosen == x.letter) {
+        buf.write(x.letter);
+      } else if (chosen.length == 1 && wildLetters(x).contains(chosen)) {
+        buf.write(chosen);
+      } else {
+        return null;
+      }
+    }
+    return buf.toString();
+  }
+
   /// Checks the word made by [tileIds] (hand tiles, in order) without
-  /// changing anything. Used for live feedback while spelling.
-  WordCheck checkWord(List<int> tileIds) {
+  /// changing anything. Used for live feedback while spelling. [playAs]
+  /// gives the letter chosen for tiles that may be played as another
+  /// letter (Chameleon), by tile id.
+  WordCheck checkWord(List<int> tileIds,
+      {Map<int, String> playAs = const {}}) {
     final p = state.activePlayer;
     final tiles = _handTiles(p, tileIds);
-    final word = tiles == null ? '' : tiles.map((x) => x.letter).join();
-    if (tiles == null || tiles.isEmpty) {
-      return WordCheck(WordStatus.empty, word, null);
+    final word = tiles == null ? null : _spell(tiles, playAs);
+    if (tiles == null || word == null || tiles.isEmpty) {
+      return WordCheck(WordStatus.empty, word ?? '', null);
     }
     if (tiles.length < t.minWordLength) {
       return WordCheck(WordStatus.tooShort, word, null);
@@ -283,18 +392,21 @@ class GameEngine {
     if (t.noRepeatWords && p.wordsPlayed.contains(word.toLowerCase())) {
       return WordCheck(WordStatus.alreadyPlayed, word, null);
     }
-    return WordCheck(WordStatus.ok, word, scoreWord(tiles, word, t));
+    return WordCheck(
+        WordStatus.ok, word, scoreWord(tiles, word, t, items: itemDefs));
   }
 
-  /// Locks in a word made from hand tiles [tileIds], in order.
-  Failure? submitWord(List<int> tileIds) {
+  /// Locks in a word made from hand tiles [tileIds], in order (see
+  /// [checkWord] for [playAs]).
+  Failure? submitWord(List<int> tileIds, {Map<int, String> playAs = const {}}) {
     if (state.phase != Phase.spell) return Failure.wrongPhase;
     final p = state.activePlayer;
     if (tileIds.toSet().length != tileIds.length) return Failure.duplicateTile;
     final tiles = _handTiles(p, tileIds);
     if (tiles == null) return Failure.tileNotInHand;
+    if (_spell(tiles, playAs) == null) return Failure.cannotPlayAs;
 
-    final check = checkWord(tileIds);
+    final check = checkWord(tileIds, playAs: playAs);
     switch (check.status) {
       case WordStatus.empty:
       case WordStatus.tooShort:
@@ -310,7 +422,7 @@ class GameEngine {
     p.submission = Submission(
         tiles: [for (final x in tiles) x.copy()], word: check.word);
     p.wordsPlayed.add(check.word.toLowerCase());
-    _endSpell(p);
+    _endSpell(p, used: tileIds.toSet());
     return null;
   }
 
@@ -319,7 +431,7 @@ class GameEngine {
     if (state.phase != Phase.spell) return Failure.wrongPhase;
     final p = state.activePlayer;
     p.submission = Submission.pass();
-    _endSpell(p);
+    _endSpell(p, used: const {});
     return null;
   }
 
@@ -335,10 +447,17 @@ class GameEngine {
     return result;
   }
 
-  void _endSpell(PlayerState p) {
-    // Every hand tile, used or not, goes to the discard.
-    p.discard.addAll(p.hand);
-    p.hand.clear();
+  void _endSpell(PlayerState p, {required Set<int> used}) {
+    // Every hand tile goes to the discard, except unused ones with an item
+    // that keeps them in hand (Anchor). Unused swaps expire.
+    bool keep(Tile x) =>
+        !used.contains(x.id) && _hasEffect(x, EffectKind.keepIfUnused);
+    final kept = p.hand.where(keep).toList();
+    p.discard.addAll(p.hand.where((x) => !keep(x)));
+    p.hand
+      ..clear()
+      ..addAll(kept);
+    p.swaps = 0;
 
     final other = 1 - state.active;
     if (state.players[other].submission == null) {
@@ -356,8 +475,20 @@ class GameEngine {
       for (final p in state.players)
         p.submission!.isPass
             ? ScoreBreakdown.passed
-            : scoreWord(p.submission!.tiles, p.submission!.word, t),
+            : scoreWord(p.submission!.tiles, p.submission!.word, t,
+                items: itemDefs, rng: rng),
     ];
+    // What the played items do besides scoring: coins now, the rest next
+    // turn.
+    final effects = [
+      for (final p in state.players) playedEffects(p.submission!.tiles, itemDefs),
+    ];
+    for (var i = 0; i < state.players.length; i++) {
+      final p = state.players[i], e = effects[i];
+      p.freeRerolls += e.freeRerolls;
+      p.extraDraw = (p.extraDraw + e.extraDraw).clamp(0, t.maxExtraDraw);
+      p.swaps += e.swaps;
+    }
     final hpBefore = [for (final p in state.players) p.hp];
 
     int? loser;
@@ -370,7 +501,7 @@ class GameEngine {
 
     final income = [
       for (var i = 0; i < state.players.length; i++)
-        incomeFor(state.players[i], isLoser: loser == i),
+        incomeFor(state.players[i], isLoser: loser == i) + effects[i].coins,
     ];
     for (var i = 0; i < state.players.length; i++) {
       state.players[i].coins += income[i];
@@ -420,16 +551,66 @@ class GameEngine {
     return t.damageForRound(state.round) + bonus;
   }
 
-  /// Everyone has seen the showdown: end the game or start the next round.
+  /// Everyone has seen the showdown: end the game, hold a draft (after a
+  /// draft round) or start the next round.
   Failure? continueFromShowdown() {
     if (state.phase != Phase.showdown) return Failure.wrongPhase;
     if (state.winner != null) {
       state.phase = Phase.gameOver;
       return null;
     }
+    if (t.draftRounds.contains(state.round) && items.isNotEmpty) {
+      state.draft = _newDraft();
+      state.phase = Phase.draft;
+      return null;
+    }
+    _nextRound();
+    return null;
+  }
+
+  void _nextRound() {
     state.round++;
     state.active = state.firstPlayerThisRound;
     state.phase = Phase.handoff;
+  }
+
+  // ---------------------------------------------------------------- draft
+
+  /// Puts [Tuning.draftSize] different random items face up. Lower HP picks
+  /// first; on equal HP the loser of the last round; else a coin toss.
+  Draft _newDraft() {
+    final ids = [for (final i in items) i.id];
+    rng.shuffle(ids);
+    final offers = ids.take(t.draftSize).toList();
+
+    final hp = [for (final p in state.players) p.hp];
+    final int first;
+    final DraftReason reason;
+    if (hp[0] != hp[1]) {
+      first = hp[0] < hp[1] ? 0 : 1;
+      reason = DraftReason.lowerHp;
+    } else if (state.lastResult?.loser != null) {
+      first = state.lastResult!.loser!;
+      reason = DraftReason.lostLastRound;
+    } else {
+      first = rng.nextInt(state.players.length);
+      reason = DraftReason.coinToss;
+    }
+    return Draft(offers: offers, order: [first, 1 - first], reason: reason);
+  }
+
+  /// The player whose pick it is takes [itemId] into their item tray. After
+  /// the last pick the next round starts.
+  Failure? draftPick(String itemId) {
+    final d = state.draft;
+    if (state.phase != Phase.draft || d == null) return Failure.wrongPhase;
+    if (!d.remaining.contains(itemId)) return Failure.notOffered;
+    state.players[d.picker].itemTray.add(itemId);
+    d.taken.add(itemId);
+    if (d.isDone) {
+      state.draft = null;
+      _nextRound();
+    }
     return null;
   }
 }

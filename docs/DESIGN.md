@@ -90,6 +90,15 @@ Length multiplier: 3–4 letters ×1 · 5 ×1.25 · 6 ×1.5 · 7 ×2 · 8+ ×3 (
 ### 3.8 Items
 From drafts only. Attach during your own turn to any of your shop tiles with a free slot, in any zone. Locked once placed. No combining.
 
+How each kind resolves (M3):
+- Score items follow 3.6: Serif's bonus lands on each neighbour before that tile's own multipliers; Long Tail adds to the word before the length multiplier; Capital multiplies the word after it.
+- Lucky is rolled at the showdown with the game's RNG. The spelling preview ignores it and says "maybe more if Lucky".
+- "When played" items resolve at the showdown: coins (Full Stop, Gilded) are added to that showdown's income; Spinner's free rerolls are for the next shop only (unused ones expire when it ends); Magnet's extra tile is drawn with the next hand (total extra capped by `maxExtraDraw`); Blotter gives swaps for the next spelling phase (a swap draws the new tile first, then discards the old one, so it is never the same tile; unused swaps expire).
+- Chameleon: when the tile is placed in the word, a picker asks which letter (its own or a vowel). It scores its own value; the showdown shows the letter played.
+- Anchor: an unplayed Anchor tile stays in hand (also on a pass) and counts toward the next hand.
+- Where to attach: in the shop (bench or In play row, so any zone) and while spelling (hand and word tiles). Tap the item, then the tile; tiles that can take it light up; a Cancel / Attach dialog confirms. Selling returns items to the tray; match 3 carries them over.
+- Item texts are built from the numbers in items.json (`Strings.itemText`), so changing a number there updates the text.
+
 | Id | Name | Effect | Level |
 |---|---|---|---|
 | double_strike | Double Strike | This tile ×2 | tile multiplier |
@@ -162,7 +171,12 @@ Game title, star names, item names and text, button labels, the How to play text
 - **Resume safety:** a game resumed in the middle of a turn shows the "Pass to …" curtain first, so the other player never sees a hand.
 - **Tiles respond on touch-down** (`Listener.onPointerDown`), not on tap: instant, and fast tapping never drops a tile.
 - **Saves** live in `shared_preferences` (browser storage on the web). The save includes the tuning the game started with; `GameState.saveVersion` drops incompatible saves.
-- **Shop screen:** tap a shop letter to buy it (price sticker on its top-left corner; a green ✓ inside the bottom-left corner if you already own a shop tile of that letter; dimmed if unaffordable; highlighted if it completes a match 3). The In play row shows your whole deck (hand + bag + discard, starters included, A–Z) with a tile count; starters there don't respond to taps. Tap one of your own tiles (bench or the In play row) to select it, then Put into play or Sell (the button shows the refund); both ask Cancel / confirm first (`widgets/confirm_dialog.dart`, also used by Pass). One message line at the top explains the last action or gives a hint. Draw tiles ends the shop.
-- **Showdown** shows each player's income under the result.
+- **Tiles:** starters are light grey with a darker edge (Robert, M3: easy to tell from bought tiles). Item slots are dots in the top-right corner: purple = item, hollow = free slot; starters show none. A tile with items shows a card listing them (name + text) on mouse hover, or while pressed and held on a touch screen. On touch, a tile with items acts when the finger lifts (so a hold can peek without tapping); other tiles still act on touch-down. Hold time: theme `peekHold`. Item definitions reach widgets through `ItemBook` (an InheritedWidget set in `main.dart`).
+- **Item tray** (unattached items, as purple chips with their text): an Items row in the shop (with a "None yet" note before the first draft) and under the hand while spelling (only when not empty).
+- **Draft screen** (shared, after the showdown): items face up; the picker taps one, then Take. Says who picks first and why, then what the first player took.
+- **My Tiles panel** (plan, M3): covered by the shop's Bench and In play rows plus the Items row, which together show every owned tile and item; no separate panel.
+- **Shop screen:** tap a shop letter to buy it (price sticker on its top-left corner; a green ✓ inside the bottom-left corner if you already own a shop tile of that letter; dimmed if unaffordable; highlighted if it completes a match 3). The In play row shows your whole deck (hand + bag + discard, starters included, A–Z) with a tile count; starters there don't respond to taps. Tap one of your own tiles (bench or the In play row) to select it, then Put into play or Sell (the button shows the refund); both ask Cancel / confirm first (`widgets/confirm_dialog.dart`, also used by Pass). One message line at the top explains the last action or gives a hint. Draw tiles (under the right-hand buttons since M3, to save height) ends the shop.
+- **Spelling screen:** a Swap a tile button appears when Blotter gave swaps; tap it, then a hand tile.
+- **Showdown** shows each player's income under the result. Tiles show the letter played and, once lit, the value they scored with items; the column after the word shows word bonuses and multipliers ("+2 ×1.5"); a line under the word says what the items did (Lucky hits, coins, next-turn effects). Tile-level item steps are in the breakdown but are not revealed one by one (M5 can animate them).
 - **Simulator:** `dart run tool/shop_odds.dart [--games N] [--rounds R] [--seed S] [--tuning path] [--set key=value]`. `--set` takes a dotted path into tuning.json and a JSON value (e.g. `--set rarities.0.poolCopies=10`). In PowerShell, pass list or object values through a `--tuning` file instead: PowerShell 5.1 strips the inner quotes.
 

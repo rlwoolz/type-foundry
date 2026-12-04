@@ -6,9 +6,11 @@ import '../game_controller.dart';
 import '../strings.dart';
 import '../theme/game_layout.dart';
 import '../theme/game_theme.dart';
+import '../widgets/attach_flow.dart';
 import '../widgets/coin_badge.dart';
 import '../widgets/confirm_dialog.dart';
 import '../widgets/game_button.dart';
+import '../widgets/item_chip.dart';
 import '../widgets/tile_view.dart';
 import '../widgets/top_bar.dart';
 
@@ -70,12 +72,20 @@ class ShopScreen extends StatelessWidget {
       );
     }
 
-    // Your own tiles. Starters can't be sold or moved, so they don't respond.
+    // Your own tiles. With an item picked, tapping one attaches it (tiles
+    // that can take it are highlighted). Otherwise tapping picks a tile to
+    // put into play or sell; starters can't be either, so they don't respond.
+    final pickedItem = c.selectedItemId;
     Widget own(Tile x, String zone, {double? size}) => TileView.forTile(x, t,
         key: ValueKey('$zone-${x.id}'),
         size: size,
-        highlighted: x.id == selected?.id,
-        onTap: x.isStarter ? null : () => c.selectTile(x.id));
+        highlighted:
+            pickedItem == null ? x.id == selected?.id : c.canAttachTo(x),
+        onTap: pickedItem != null
+            ? () => attachPickedItemTo(context, c, x)
+            : x.isStarter
+                ? null
+                : () => c.selectTile(x.id));
 
     final shopRow = TileRow(children: [
       for (var i = 0; i < t.shopSize; i++)
@@ -108,9 +118,11 @@ class ShopScreen extends StatelessWidget {
             ),
     );
 
-    Widget labelled(String label, Widget row, {String? note}) => Row(
+    Widget labelled(String label, Widget row,
+            {String? note, bool top = false}) =>
+        Row(
           mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: note == null
+          crossAxisAlignment: note == null && !top
               ? CrossAxisAlignment.center
               : CrossAxisAlignment.start,
           children: [
@@ -186,19 +198,34 @@ class ShopScreen extends StatelessWidget {
       ],
     );
 
+    // ------------------------------------------------------------ items
+    final trayRow = ItemTray(
+      items: [for (final id in p.itemTray) ?c.itemDef(id)],
+      width: rowWidth,
+      selected: c.selectedItemIndex,
+      onTap: c.selectItem,
+      emptyText: Strings.noItemsYet(t.draftRounds),
+    );
+
     // ---------------------------------------------------------- message
     final anyMatch = [for (var i = 0; i < p.shop.length; i++) e.wouldFuse(i)]
         .any((x) => x);
     final anyOwned =
         p.shop.whereType<Tile>().any((x) => ownedLetters.contains(x.letter));
     final fusedTile = c.justFused.isEmpty ? null : c.justFused.last;
-    final (String message, Color color) = switch (c.shopFailure) {
+    final (String message, Color color) = switch (c.failure) {
       Failure.notEnoughCoins => (Strings.notEnoughCoins, theme.danger),
       Failure.benchFull => (Strings.benchFull, theme.danger),
+      Failure.noFreeSlot => (Strings.noFreeSlot, theme.danger),
+      Failure.cannotHoldItems => (Strings.startersNoItems, theme.danger),
       Failure() => (Strings.cannotDoThat, theme.danger),
       null when fusedTile != null => (
           Strings.fused(fusedTile.letter, fusedTile.star,
               onBench: p.bench.contains(fusedTile)),
+          theme.highlight
+        ),
+      null when pickedItem != null => (
+          Strings.attachHint(Strings.itemName(pickedItem)),
           theme.highlight
         ),
       null when selected != null => (
@@ -207,6 +234,7 @@ class ShopScreen extends StatelessWidget {
         ),
       null when p.shopLocked => (Strings.lockedHint, theme.textMuted),
       null when anyMatch => (Strings.matchHint, theme.highlight),
+      null when p.itemTray.isNotEmpty => (Strings.itemTrayHint, theme.textMuted),
       null when anyOwned => (Strings.ownedHint, theme.textMuted),
       null => (Strings.tapToBuy(p.name), theme.textMuted),
     };
@@ -239,14 +267,25 @@ class ShopScreen extends StatelessWidget {
                           SizedBox(height: pad),
                           labelled(Strings.inPlayRow, inPlayRow,
                               note: Strings.tileCount(inPlay.length)),
+                          SizedBox(height: pad),
+                          labelled(Strings.itemsRow, trayRow, top: true),
                         ],
                       ),
                       SizedBox(width: layout.px('shopColumnGap')),
-                      buttons,
+                      Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          buttons,
+                          SizedBox(height: layout.px('sectionGap')),
+                          GameButton(
+                            width: buttonWidth,
+                            label: Strings.drawTiles,
+                            onPressed: c.endShop,
+                          ),
+                        ],
+                      ),
                     ],
                   ),
-                  SizedBox(height: layout.px('sectionGap')),
-                  GameButton(label: Strings.drawTiles, onPressed: c.endShop),
                 ],
               ),
             ),
