@@ -1,10 +1,12 @@
-/// Computer players, for the balance simulator (`tool/simulate.dart`), the
-/// shop-odds tool and tests. Not used by the app.
+/// Computer players: the app's computer opponent (difficulty levels in
+/// `assets/config/bots.json`, see [BotConfig]), the balance simulator
+/// (`tool/simulate.dart`), the shop-odds tool and tests.
 ///
 /// A bot shops by a [ShopPolicy], attaches each item to its most valuable
 /// tile with a free slot, spells the best word it can find within its
 /// [SpellingSkill], uses swaps on tiles its best word leaves out, and drafts
-/// at random (so item win rates are not skewed by how bots pick).
+/// at random (so item win rates are not skewed by how bots pick) or, for
+/// the strongest levels, by a preference list.
 library;
 
 import 'game_engine.dart';
@@ -93,6 +95,77 @@ class SpellingSkill {
   String toString() => 'vocabulary $vocabulary, sight $sight';
 }
 
+/// One difficulty of computer opponent.
+class BotLevel {
+  const BotLevel({
+    required this.skill,
+    required this.policies,
+    this.draftsBest = false,
+  });
+
+  /// Reads one entry of bots.json `levels`. Defaults: a perfect speller
+  /// with the balanced shop policy, drafting at random.
+  factory BotLevel.fromJson(Map<String, dynamic> j) => BotLevel(
+        skill: SpellingSkill(
+          vocabulary: ((j['vocabulary'] ?? 1.0) as num).toDouble(),
+          sight: ((j['sight'] ?? 1.0) as num).toDouble(),
+        ),
+        policies: [
+          for (final name in (j['policies'] ?? const ['balanced']) as List)
+            shopPolicyNamed(name as String),
+        ],
+        draftsBest: j['draft'] == 'best',
+      );
+
+  final SpellingSkill skill;
+
+  /// Shop policies; each game the bot plays one of them.
+  final List<ShopPolicy> policies;
+
+  /// Drafts by [BotConfig.draftOrder] instead of at random.
+  final bool draftsBest;
+}
+
+/// The computer opponent's difficulty levels (`assets/config/bots.json`).
+class BotConfig {
+  const BotConfig({
+    required this.levels,
+    this.draftOrder = const [],
+    this.defaultLevel = 1,
+  });
+
+  factory BotConfig.fromJson(Map<String, dynamic> j) => BotConfig(
+        levels: [
+          for (final l in j['levels'] as List)
+            BotLevel.fromJson(Map<String, dynamic>.from(l as Map)),
+        ],
+        draftOrder: List<String>.from((j['draftOrder'] ?? const []) as List),
+        defaultLevel: (j['defaultLevel'] ?? 1) as int,
+      );
+
+  /// Easiest first: level 1 is `levels[0]`.
+  final List<BotLevel> levels;
+
+  /// Item ids, the one a [BotLevel.draftsBest] bot takes most gladly first.
+  final List<String> draftOrder;
+
+  /// The level offered first (1-based).
+  final int defaultLevel;
+
+  /// The bot for difficulty [level] (1-based). [seed] fixes its shop policy
+  /// and the words it knows.
+  Bot botFor(int level, {WordFinder? finder, int seed = 0}) {
+    final l = levels[(level - 1).clamp(0, levels.length - 1)];
+    return Bot(
+      policy: l.policies[Rng(seed).nextInt(l.policies.length)],
+      finder: finder,
+      skill: l.skill,
+      seed: seed,
+      draftOrder: l.draftsBest ? draftOrder : null,
+    );
+  }
+}
+
 /// What a bot did, for the simulator's statistics. Rounds are 1-based.
 class BotStats {
   /// Round of each Silver and each Gold made.
@@ -143,10 +216,15 @@ class Bot {
     int seed = 0,
     this.coinValue = 0.5,
     this.maxArrangements = 24,
+    this.draftOrder,
   })  : _rng = Rng(seed),
         _vocabularySeed = seed & 0x3FFFFFFF;
 
   final ShopPolicy policy;
+
+  /// Item ids in the order this bot prefers them in a draft; null drafts at
+  /// random.
+  final List<String>? draftOrder;
 
   /// Anagram index of the word list; without one the bot always passes.
   final WordFinder? finder;
@@ -253,8 +331,8 @@ class Bot {
   // --------------------------------------------------------------- spell
 
   /// The active player's spell phase: use swaps, then play the best word
-  /// found, or pass.
-  void spell(GameEngine e) {
+  /// found, or pass. Returns the word played, or null for a pass.
+  Play? spell(GameEngine e) {
     final p = e.state.activePlayer;
     while (p.swaps > 0) {
       final used = {for (final x in bestPlay(e)?.tiles ?? const <Tile>[]) x.id};
@@ -269,7 +347,9 @@ class Bot {
         e.submitWord([for (final x in play.tiles) x.id], playAs: play.playAs) !=
             null) {
       e.pass();
+      return null;
     }
+    return play;
   }
 
   /// The most valuable word this bot can see in the active player's hand
@@ -409,10 +489,13 @@ class Bot {
 
   // --------------------------------------------------------------- draft
 
-  /// The item this bot takes when it is its pick: a random one.
+  /// The item this bot takes when it is its pick: the first of
+  /// [draftOrder] on offer, else a random one.
   String pickDraft(GameEngine e) {
     final remaining = e.state.draft!.remaining;
-    final id = remaining[_rng.nextInt(remaining.length)];
+    final id = draftOrder?.firstWhere(remaining.contains,
+            orElse: () => remaining[_rng.nextInt(remaining.length)]) ??
+        remaining[_rng.nextInt(remaining.length)];
     stats.itemsDrafted.add((id, e.state.round));
     return id;
   }

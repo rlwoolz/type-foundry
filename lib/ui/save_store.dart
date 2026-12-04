@@ -11,6 +11,8 @@ class SaveStore {
   static const _namesKey = 'type_foundry.playerNames';
   static const _themeKey = 'type_foundry.theme';
   static const _soundKey = 'type_foundry.soundOn';
+  static const _vsComputerKey = 'type_foundry.vsComputer';
+  static const _botLevelKey = 'type_foundry.botLevel';
 
   Future<SharedPreferences> get _prefs => SharedPreferences.getInstance();
 
@@ -54,4 +56,16 @@ class SaveStore {
 
   Future<void> saveSoundOn(bool on) async =>
       (await _prefs).setBool(_soundKey, on);
+
+  /// The last new game's opponent: true for the computer, and its level.
+  Future<(bool?, int?)> loadOpponent() async {
+    final prefs = await _prefs;
+    return (prefs.getBool(_vsComputerKey), prefs.getInt(_botLevelKey));
+  }
+
+  Future<void> saveOpponent({required bool vsComputer, required int level}) async {
+    final prefs = await _prefs;
+    await prefs.setBool(_vsComputerKey, vsComputer);
+    await prefs.setInt(_botLevelKey, level);
+  }
 }

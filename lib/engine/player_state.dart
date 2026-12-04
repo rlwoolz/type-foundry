@@ -38,6 +38,8 @@ class PlayerState {
     this.extraDraw = 0,
     this.swaps = 0,
     this.submission,
+    this.botLevel,
+    this.botSeed = 0,
   })  : bag = bag ?? [],
         discard = discard ?? [],
         hand = hand ?? [],
@@ -49,6 +51,16 @@ class PlayerState {
   String name;
   int hp;
   int coins;
+
+  /// The difficulty (1 = easiest) if the computer plays this player, else
+  /// null.
+  final int? botLevel;
+
+  /// Fixes the computer player's style and the words it knows for the whole
+  /// game, also after a resume.
+  final int botSeed;
+
+  bool get isBot => botLevel != null;
 
   /// This player's shop offers; null marks a slot already bought.
   final List<Tile?> shop;
@@ -96,6 +108,8 @@ class PlayerState {
         'extraDraw': extraDraw,
         'swaps': swaps,
         'submission': submission?.toJson(),
+        if (botLevel != null) 'botLevel': botLevel,
+        if (botLevel != null) 'botSeed': botSeed,
       };
 
   /// Every shop tile and starter this player owns (not the shop offers).
@@ -133,5 +147,7 @@ class PlayerState {
             ? null
             : Submission.fromJson(
                 Map<String, dynamic>.from(j['submission'] as Map)),
+        botLevel: j['botLevel'] as int?,
+        botSeed: (j['botSeed'] ?? 0) as int,
       );
 }

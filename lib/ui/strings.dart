@@ -40,6 +40,41 @@ abstract final class Strings {
   static const back = 'Back';
   static const replaceSavedGame =
       'Starting a new game replaces the game in progress.';
+  static const twoPlayers = 'Two players';
+  static const vsComputer = 'Against the computer';
+  static const yourName = 'Your name';
+  static const difficulty = 'Difficulty';
+
+  /// One per level in bots.json, easiest first.
+  static const botLevelNames = [
+    'Very easy',
+    'Easy',
+    'Medium',
+    'Hard',
+    'Very hard',
+  ];
+  static const botLevelNotes = [
+    'Knows few words and spends carelessly.',
+    'Knows some words and shops sensibly.',
+    'A fair match for a casual speller.',
+    'Knows most words and chases matches.',
+    'Finds the best word every time and plays the shop hard.',
+  ];
+  static String botLevel(int level) =>
+      '${botLevelNames[level - 1]}: ${botLevelNotes[level - 1]}';
+
+  /// The computer opponent's name: "AI " and one of [aiNames], at random.
+  static String aiName(String name) => 'AI $name';
+  static const aiNames = [
+    'Ada', 'Bob', 'Cleo', 'Dev', 'Eve', 'Finn', 'Gus', 'Hana', 'Ivy',
+    'Jack', 'Kai', 'Lisa', 'Max', 'Nina', 'Otto', 'Pia', 'Ravi', 'Sam',
+    'Tess', 'Uma', 'Vic', 'Wren', 'Yuri', 'Zoe',
+  ];
+
+  // ------------------------------------------------------ computer's turn
+  static String botTurn(String name) => "$name's turn";
+  static const botThinking = 'Shopping and spelling…';
+  static String draftBotPicking(String name) => '$name is picking…';
 
   // -------------------------------------------------------------- game bar
   static const menu = 'Menu';
@@ -190,6 +225,10 @@ abstract final class Strings {
       'To see what the items on a tile do, point at the tile with a mouse, '
           'or press and hold it.',
       'Pass the device when the screen tells you to. ${Strings.noPeeking}',
+      'To play alone, choose $vsComputer on the $newGameHeading screen and '
+          'pick how strong it is, from 1 (${botLevelNames.first.toLowerCase()}) '
+          'to ${botLevelNames.length} (${botLevelNames.last.toLowerCase()}). '
+          'It plays by the same rules and sees only its own tiles.',
     ];
   }
 

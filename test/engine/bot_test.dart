@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:type_foundry/engine/bot.dart';
@@ -65,6 +67,68 @@ void main() {
     expect(WordFinder.keyOf('tea'), 'AET');
     expect(loadWordFinder().wordsFor('AET'), containsAll(['ATE', 'EAT', 'TEA']));
     expect(loadWordFinder().wordsFor('QQQ'), isEmpty);
+  });
+
+  test('the index built a slice at a time is the same', () async {
+    var pauses = 0;
+    final f = await WordFinder.build(['tea', 'eat', 'ate', 'tee'],
+        pause: () async => pauses++, slice: 2);
+    expect(pauses, 2);
+    expect(f.wordsFor('AET'), ['TEA', 'EAT', 'ATE']);
+    expect(f.wordsFor('EET'), ['TEE']);
+  });
+
+  test('a computer player is saved with its level; old saves are people', () {
+    final s = GameEngine.newGame(
+        tuning: loadTuning(), seed: 5, names: ['Ann', 'AI Bob'],
+        botLevels: [null, 4]);
+    expect(s.players[0].isBot, isFalse);
+    expect(s.players[1].botLevel, 4);
+    final back = GameState.fromJson(
+        jsonDecode(jsonEncode(s.toJson())) as Map<String, dynamic>);
+    expect(back.players[0].botLevel, isNull);
+    expect(back.players[1].botLevel, 4);
+    expect(back.players[1].botSeed, s.players[1].botSeed);
+    // A computer player does not change the deal.
+    final people = GameEngine.newGame(
+        tuning: loadTuning(), seed: 5, names: ['Ann', 'Bob']);
+    expect(people.startingPlayer, s.startingPlayer);
+    expect([for (final x in people.players[1].bag) x.letter],
+        [for (final x in s.players[1].bag) x.letter]);
+  });
+
+  test('levels: easiest first, the policy fixed by the seed, best drafting',
+      () {
+    final config = BotConfig.fromJson({
+      'draftOrder': ['capital', 'lucky'],
+      'levels': [
+        {'vocabulary': 0.2, 'sight': 0.5, 'policies': ['roller']},
+        {'policies': ['saver', 'chaser'], 'draft': 'best'},
+      ],
+    });
+    final easy = config.botFor(1);
+    expect(easy.policy.name, 'roller');
+    expect(easy.skill.vocabulary, 0.2);
+    expect(easy.draftOrder, isNull);
+    final hard = config.botFor(2, seed: 7);
+    expect(hard.skill.vocabulary, 1.0);
+    expect(hard.draftOrder, ['capital', 'lucky']);
+    expect(config.botFor(2, seed: 7).policy, hard.policy);
+    expect({for (var s = 0; s < 20; s++) config.botFor(2, seed: s).policy.name},
+        {'saver', 'chaser'});
+    // Out of range clamps.
+    expect(config.botFor(9).draftOrder, isNotNull);
+
+    // Best drafting: the first item of the order that is on offer.
+    final e = newEngine(items: loadItems());
+    e.state.draft = Draft(
+        offers: ['serif', 'lucky', 'anchor'],
+        order: [0, 1],
+        reason: DraftReason.coinToss);
+    expect(hard.pickDraft(e), 'lucky');
+    e.state.draft = Draft(
+        offers: ['serif', 'anchor'], order: [0, 1], reason: DraftReason.coinToss);
+    expect(['serif', 'anchor'], contains(hard.pickDraft(e)));
   });
 
   test('a bot picks the best word and puts a Capital tile first', () {

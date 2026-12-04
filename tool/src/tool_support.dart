@@ -2,12 +2,17 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:type_foundry/engine/bot.dart';
 import 'package:type_foundry/engine/item.dart';
 import 'package:type_foundry/engine/tuning.dart';
 
 const defaultTuningPath = 'assets/config/tuning.json';
 const itemsPath = 'assets/config/items.json';
+const botsPath = 'assets/config/bots.json';
 const wordListPath = 'assets/words/enable.txt';
+
+BotConfig loadBots([String path = botsPath]) => BotConfig.fromJson(
+    Map<String, dynamic>.from(jsonDecode(File(path).readAsStringSync()) as Map));
 
 /// Reads tuning.json at [path] and applies each `key=value` in [sets].
 Tuning loadTuning(String path, List<String> sets) {

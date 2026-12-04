@@ -240,6 +240,7 @@ class ShopScreen extends StatelessWidget {
     final anyOwned =
         p.shop.whereType<Tile>().any((x) => ownedLetters.contains(x.letter));
     final fusedTile = c.justFused.isEmpty ? null : c.justFused.last;
+    final botPick = c.unseenBotPick;
     final (String message, Color color) = switch (c.failure) {
       Failure.notEnoughCoins => (Strings.notEnoughCoins, theme.danger),
       Failure.benchFull => (Strings.benchFull, theme.danger),
@@ -261,6 +262,12 @@ class ShopScreen extends StatelessWidget {
         ),
       null when p.shopLocked => (Strings.lockedHint, theme.textMuted),
       null when anyMatch => (Strings.matchHint, theme.highlight),
+      // The computer picked last in the draft, after the draft screen.
+      null when botPick != null => (
+          Strings.draftTook(c.state.players[botPick.$1].name,
+              Strings.itemName(botPick.$2)),
+          theme.highlight
+        ),
       null when p.itemTray.isNotEmpty => (Strings.itemTrayHint, theme.textMuted),
       null when anyOwned => (Strings.ownedHint, theme.textMuted),
       null => (Strings.tapToBuy(p.name), theme.textMuted),

@@ -136,6 +136,9 @@
     "themeCardBorder": 0.03,
     "themeCardBorderSelected": 0.07,
 
+    "levelButton": 0.9,
+    "thinkingBar": 0.1,
+
     "appearScale": 0.6,
     "bumpScale": 0.18,
     "shakeAmount": 0.08,
@@ -156,7 +159,9 @@
     "hpBar": 700,
     "fuse": 650,
     "curtain": 220,
-    "peekHold": 350
+    "peekHold": 350,
+    "botThink": 1400,
+    "botPick": 1000
   },
 
   "images": {

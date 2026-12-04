@@ -6,7 +6,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:type_foundry/engine/bot.dart';
 import 'package:type_foundry/engine/dictionary.dart';
+import 'package:type_foundry/engine/word_finder.dart';
+import 'package:type_foundry/ui/screens/bot_turn_screen.dart';
+import 'package:type_foundry/ui/screens/game_screen.dart';
 import 'package:type_foundry/engine/game_engine.dart';
 import 'package:type_foundry/engine/item.dart';
 import 'package:type_foundry/engine/tile.dart';
@@ -25,6 +29,9 @@ import 'package:type_foundry/ui/theme/game_theme.dart';
 import 'package:type_foundry/ui/widgets/item_tile.dart';
 import 'package:type_foundry/ui/widgets/tile_view.dart';
 
+List<String>? _words;
+WordFinder? _finder;
+
 GameAssets _testAssets() {
   dynamic json(String path) => jsonDecode(File(path).readAsStringSync());
   final tuning = Tuning.fromJson(json('assets/config/tuning.json'));
@@ -35,12 +42,17 @@ GameAssets _testAssets() {
       id as String: GameTheme.fromJson(json('assets/themes/$id/theme.json'),
           basePath: 'assets/themes/$id/'),
   };
+  final words = _words ??= File('assets/words/enable.txt').readAsLinesSync();
   return GameAssets(
     tuning: tuning,
     items: items,
     theme: themes[app['theme']]!,
     themes: themes,
-    dictionary: Dictionary(File('assets/words/enable.txt').readAsLinesSync()),
+    dictionary: Dictionary(words),
+    bots: BotConfig.fromJson(
+        Map<String, dynamic>.from(json('assets/config/bots.json') as Map)),
+    // Built once for every test, ready at once.
+    wordFinder: _finder ??= WordFinder(words),
   );
 }
 
@@ -485,5 +497,136 @@ void main() {
       Sfx.tileDrop,
     ]);
     c.dispose();
+  });
+
+  testWidgets(
+      'against the computer: choose a level, no curtain, it takes its turn',
+      (tester) async {
+    _landscape(tester);
+    final assets = _testAssets();
+    final store = SaveStore();
+    await tester.pumpWidget(TypeFoundryApp(assets: assets, store: store));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(Strings.newGame));
+    await tester.pumpAndSettle();
+
+    // Two players by default: two name fields, no difficulty.
+    expect(find.text(Strings.difficulty), findsNothing);
+    expect(find.byKey(const ValueKey('name-1')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('opponent-computer')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('name-1')), findsNothing);
+    expect(find.text(Strings.yourName), findsOneWidget);
+    expect(find.text(Strings.botLevel(assets.bots.defaultLevel)), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('level-2')));
+    await tester.pumpAndSettle();
+    expect(find.text(Strings.botLevel(2)), findsOneWidget);
+    await tester.enterText(find.byKey(const ValueKey('name-0')), 'Ann');
+    await tester.tap(find.text(Strings.start));
+    await tester.pump();
+    await tester.pump();
+
+    final c = tester.widget<GameScreen>(find.byType(GameScreen)).controller;
+    final me = c.state.players[0], ai = c.state.players[1];
+    expect(me.name, 'Ann');
+    expect(me.isBot, isFalse);
+    expect(ai.botLevel, 2);
+    expect(ai.name, startsWith(Strings.aiName('')));
+    expect(await store.loadOpponent(), (true, 2));
+
+    // Whoever starts, there is no "Pass to" screen. If the computer starts,
+    // its turn plays out behind a short wait, then Ann's shop opens.
+    expect(find.text(Strings.readyButton('Ann')), findsNothing);
+    if (c.state.active == 1) {
+      expect(find.byType(BotTurnScreen), findsOneWidget);
+      expect(find.text(Strings.botTurn(ai.name)), findsOneWidget);
+    }
+    await tester.pumpAndSettle();
+    expect(c.state.active, 0);
+    expect(c.state.phase, Phase.shop);
+    expect(find.text(Strings.drawTiles), findsOneWidget);
+
+    // Ann passes; the computer plays (if it has not yet) and the showdown
+    // shows its word.
+    c.endShop();
+    c.pass();
+    await tester.pumpAndSettle();
+    expect(find.byType(ShowdownScreen), findsOneWidget);
+    final result = c.state.lastResult!;
+    expect(result.scores[1].isPass, isFalse,
+        reason: 'the computer finds a word in its starting letters');
+    await tester.tap(find.byType(ShowdownScreen));
+    await tester.pumpAndSettle();
+    expect(find.text(Strings.nextRound), findsOneWidget);
+  });
+
+  testWidgets('the computer drafts, resumes without a curtain and rematches',
+      (tester) async {
+    final assets = _testAssets();
+    final store = SaveStore();
+    final c = GameController.newGame(
+        assets: assets,
+        store: store,
+        names: ['Ann', 'AI Bob'],
+        botLevels: [null, 5]);
+    final draftRound = assets.tuning.draftRounds.first;
+
+    // Play (Ann passes every round) until the first draft is done.
+    var draftsSeen = 0;
+    List<String>? botOffers;
+    while (c.state.round <= draftRound) {
+      if (c.isBotTurn) {
+        await c.playBotTurn();
+        continue;
+      }
+      switch (c.state.phase) {
+        case Phase.shop:
+          c.endShop();
+        case Phase.spell:
+          c.pass();
+        case Phase.showdown:
+          c.continueFromShowdown();
+        case Phase.draft:
+          draftsSeen++;
+          if (c.isBotPicking) {
+            botOffers = c.state.draft!.remaining;
+            c.playBotDraft();
+          } else {
+            c.chooseDraftItem(c.state.draft!.remaining.last);
+            c.takeDraftItem();
+          }
+        case Phase.handoff:
+        case Phase.gameOver:
+          fail('no curtain and no game over expected, got ${c.state.phase}');
+      }
+    }
+    expect(draftsSeen, 2);
+    final aiItems = c.state.players[1].itemTray;
+    expect(aiItems, hasLength(1));
+    expect(c.state.players[0].itemTray, hasLength(1));
+    // Level 5 drafts by preference: the best item on offer when it picked.
+    expect(aiItems.single,
+        assets.bots.draftOrder.firstWhere(botOffers!.contains));
+    // If it picked last, the next screen tells Ann what it took.
+    final unseen = c.unseenBotPick;
+    if (unseen != null) expect(unseen, (1, aiItems.single));
+
+    // Saved and resumed: still against the computer, and Ann's turn (or
+    // the computer's) comes without a curtain.
+    final saved = GameState.fromJson(
+        jsonDecode(jsonEncode(c.state.toJson())) as Map<String, dynamic>);
+    expect(saved.players[1].botLevel, 5);
+    final resumed =
+        GameController(assets: assets, store: store, state: saved, resumed: true);
+    expect(resumed.resumeCurtain, isFalse);
+    expect(resumed.vsComputer, isTrue);
+    expect(resumed.isBotTurn || resumed.state.phase == Phase.shop, isTrue);
+
+    // A rematch keeps the computer and its level.
+    resumed.rematch();
+    expect(resumed.state.players[1].botLevel, 5);
+    expect(resumed.state.round, 1);
+    c.dispose();
+    resumed.dispose();
   });
 }

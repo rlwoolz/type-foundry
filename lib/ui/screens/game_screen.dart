@@ -4,6 +4,7 @@ import '../../engine/game_state.dart';
 import '../game_controller.dart';
 import '../theme/game_theme.dart';
 import '../widgets/motion.dart';
+import 'bot_turn_screen.dart';
 import 'curtain_screen.dart';
 import 'draft_screen.dart';
 import 'game_over_screen.dart';
@@ -56,6 +57,7 @@ class _GameScreenState extends State<GameScreen> {
   }
 
   Widget _screen(GameController c, bool curtain, VoidCallback toMenu) {
+    if (c.isBotTurn) return BotTurnScreen(controller: c, onMenu: toMenu);
     if (curtain) return CurtainScreen(controller: c, onMenu: toMenu);
     switch (c.state.phase) {
       case Phase.shop:

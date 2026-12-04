@@ -1,0 +1,24 @@
+{
+  "defaultLevel": 3,
+  "draftOrder": [
+    "double_strike",
+    "chameleon",
+    "capital",
+    "blotter",
+    "magnet",
+    "serif",
+    "gilded",
+    "lucky",
+    "long_tail",
+    "spinner",
+    "full_stop",
+    "anchor"
+  ],
+  "levels": [
+    {"vocabulary": 0.25, "sight": 0.55, "policies": ["roller", "balanced"], "draft": "random"},
+    {"vocabulary": 0.4, "sight": 0.65, "policies": ["balanced", "saver"], "draft": "random"},
+    {"vocabulary": 0.5, "sight": 0.75, "policies": ["saver", "opportunist"], "draft": "random"},
+    {"vocabulary": 0.65, "sight": 0.8, "policies": ["opportunist", "chaser"], "draft": "random"},
+    {"vocabulary": 1.0, "sight": 1.0, "policies": ["chaser", "opportunist"], "draft": "best"}
+  ]
+}

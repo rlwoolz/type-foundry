@@ -3,7 +3,7 @@
 // Run from the project folder:
 //
 //   dart run tool/simulate.dart [--games 1000] [--seed 1] [--rounds 30]
-//       [--skill casual] [--hp 16-44] [--quick]
+//       [--skill casual] [--hp 16-44] [--quick] [--levels [bots.json]]
 //       [--tuning assets/config/tuning.json] [--set key=value ...]
 //
 // --skill is the spelling skill of both bots in the even games: perfect,
@@ -11,6 +11,9 @@
 //   (see SpellingSkill in lib/engine/bot.dart).
 // --hp is the starting-HP range for the sweep (step 2).
 // --quick skips the second skill level and the skill-gap matchups.
+// --levels instead plays each computer-opponent level (bots.json, or the
+//   file given) against weak, casual and strong bots with random shop
+//   policies, and against the next level up. --games is per matchup.
 // --set works as in tool/shop_odds.dart.
 //
 // How HP is handled: every game is played with HP that never runs out,
@@ -54,12 +57,17 @@ void main(List<String> args) {
   var skillName = 'casual';
   var hpFrom = 16, hpTo = 44;
   var quick = false;
+  String? levelsPath;
   var tuningPath = defaultTuningPath;
   final sets = <String>[];
   for (var i = 0; i < args.length; i++) {
     final a = args[i];
     String next() => args[++i];
     switch (a) {
+      case '--levels':
+        levelsPath = i + 1 < args.length && !args[i + 1].startsWith('--')
+            ? next()
+            : botsPath;
       case '--games':
         games = int.parse(next());
       case '--seed':
@@ -91,6 +99,13 @@ void main(List<String> args) {
   items = loadItems();
   final skill = parseSkill(skillName);
   final watch = Stopwatch()..start();
+
+  if (levelsPath != null) {
+    levelTable(t, loadBots(levelsPath), games, seed, maxRounds);
+    print('');
+    print('(${(watch.elapsedMilliseconds / 1000).toStringAsFixed(0)} s)');
+    return;
+  }
 
   print('Type Foundry simulator: $games games per line, seed $seed'
       '${sets.isEmpty ? '' : '  (${sets.join('  ')})'}');
@@ -199,6 +214,71 @@ GameRecord playGame(Tuning t, int seed, int maxRounds, List<Bot> bots) {
   }
   return GameRecord(
       state.history, [for (final b in bots) b.stats], [for (final b in bots) b.policy]);
+}
+
+/// Win rates of each computer-opponent level against reference bots (random
+/// shop policy each game) and against the next level, at current HP.
+void levelTable(
+    Tuning t, BotConfig config, int games, int seed, int maxRounds) {
+  final endless = Tuning.fromJson(t.toJson()..['startingHp'] = 1 << 30);
+  final refs = ['weak', 'casual', 'strong', 'perfect'];
+  print('== Computer opponent levels: win rate, $games games per cell, '
+      'HP ${t.startingHp} ==');
+  print('  Reference bots spell at the named skill and pick a random shop '
+      'policy each game.');
+  print('  ${'level'.padRight(7)}'
+      '${[for (final r in refs) 'v $r'.padLeft(11)].join()}'
+      '${'v next'.padLeft(9)}${'median rounds'.padLeft(15)}');
+
+  // Share of games player 0 wins, and the median length.
+  (double, int) play(Bot Function(int g) a, Bot Function(int g) b, int salt) {
+    var wins = 0, done = 0;
+    final lengths = <int>[];
+    for (var g = 0; g < games; g++) {
+      final gameSeed = seed * 1000003 + salt * 7919 + g;
+      final rec = playGame(endless, gameSeed, maxRounds, [a(gameSeed), b(gameSeed)]);
+      final end = endOf(rec, t, t.startingHp);
+      if (end == null) continue;
+      done++;
+      lengths.add(end.$1);
+      if (end.$2 == 0) wins++;
+    }
+    lengths.sort();
+    return (done == 0 ? 0 : wins / done, median(lengths));
+  }
+
+  final pick = Rng(seed * 31 + 7);
+  for (var level = 1; level <= config.levels.length; level++) {
+    Bot me(int g) => config.botFor(level, finder: finder, seed: g * 2);
+    final row = StringBuffer('  ${'$level'.padRight(7)}');
+    final lengths = <int>[];
+    for (var r = 0; r < refs.length; r++) {
+      final (rate, length) = play(
+        me,
+        (g) => Bot(
+          policy: shopPolicies[pick.nextInt(shopPolicies.length)],
+          finder: finder,
+          skill: skills[refs[r]]!,
+          seed: g * 2 + 1,
+        ),
+        level * 10 + r,
+      );
+      lengths.add(length);
+      row.write('${(rate * 100).round()}%'.padLeft(11));
+    }
+    if (level < config.levels.length) {
+      final (rate, _) = play(
+          me,
+          (g) => config.botFor(level + 1, finder: finder, seed: g * 2 + 1),
+          level * 10 + 9);
+      row.write('${(rate * 100).round()}%'.padLeft(9));
+    } else {
+      row.write('-'.padLeft(9));
+    }
+    lengths.sort();
+    row.write('${median(lengths)}'.padLeft(15));
+    print(row);
+  }
 }
 
 /// The round the game ends with [hp] starting HP under [t]'s damage rules,

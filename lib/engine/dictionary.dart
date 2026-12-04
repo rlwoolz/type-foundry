@@ -10,4 +10,7 @@ class Dictionary {
   bool contains(String word) => _words.contains(word.toLowerCase());
 
   int get length => _words.length;
+
+  /// Every word, lower case (for building a [WordFinder]).
+  Iterable<String> get words => _words;
 }

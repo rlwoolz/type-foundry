@@ -5,6 +5,7 @@ import '../game_controller.dart';
 import '../strings.dart';
 import '../theme/game_layout.dart';
 import '../theme/game_theme.dart';
+import '../widgets/bot_thinking.dart';
 import '../widgets/game_button.dart';
 import '../widgets/item_tile.dart';
 import '../widgets/motion.dart';
@@ -27,7 +28,8 @@ class DraftScreen extends StatelessWidget {
     final d = state.draft!;
     final picker = state.players[d.picker].name;
     final gap = SizedBox(height: layout.px('padding'));
-    final choice = c.draftChoice;
+    final botPicking = c.isBotPicking;
+    final choice = botPicking ? null : c.draftChoice;
 
     final String who;
     if (d.taken.isEmpty) {
@@ -35,7 +37,7 @@ class DraftScreen extends StatelessWidget {
     } else {
       final first = state.players[d.order.first].name;
       who = '${Strings.draftTook(first, Strings.itemName(d.taken.last))} '
-          '${Strings.draftNow(picker)}';
+          '${botPicking ? Strings.draftBotPicking(picker) : Strings.draftNow(picker)}';
     }
 
     return Column(
@@ -72,7 +74,9 @@ class DraftScreen extends StatelessWidget {
                                   itemId: id,
                                   size: layout.px('draftItemTile'),
                                   selected: choice == id,
-                                  onTap: () => c.chooseDraftItem(id),
+                                  onTap: botPicking
+                                      ? null
+                                      : () => c.chooseDraftItem(id),
                                 ),
                               ),
                               SizedBox(height: layout.px('tileGap')),
@@ -100,12 +104,15 @@ class DraftScreen extends StatelessWidget {
                   Text(Strings.draftNote,
                       style: layout.textStyle('smallText', theme.textMuted)),
                   SizedBox(height: layout.px('sectionGap')),
-                  GameButton(
-                    label: choice == null
-                        ? Strings.draftChoose
-                        : Strings.takeItem(Strings.itemName(choice)),
-                    onPressed: choice == null ? null : c.takeDraftItem,
-                  ),
+                  if (botPicking)
+                    BotThinking(durationKey: 'botPick', onDone: c.playBotDraft)
+                  else
+                    GameButton(
+                      label: choice == null
+                          ? Strings.draftChoose
+                          : Strings.takeItem(Strings.itemName(choice)),
+                      onPressed: choice == null ? null : c.takeDraftItem,
+                    ),
                 ],
               ),
             ),

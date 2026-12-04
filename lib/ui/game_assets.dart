@@ -2,9 +2,11 @@ import 'dart:convert';
 
 import 'package:flutter/services.dart' show rootBundle;
 
+import '../engine/bot.dart';
 import '../engine/dictionary.dart';
 import '../engine/item.dart';
 import '../engine/tuning.dart';
+import '../engine/word_finder.dart';
 import 'sound/sounds.dart';
 import 'theme/game_theme.dart';
 
@@ -18,8 +20,12 @@ class GameAssets {
     Map<String, GameTheme>? themes,
     required this.dictionary,
     this.sounds = SoundConfig.empty,
+    BotConfig? bots,
+    WordFinder? wordFinder,
   })  : itemBook = itemsById(items),
-        themes = themes ?? {theme.id: theme};
+        themes = themes ?? {theme.id: theme},
+        bots = bots ?? const BotConfig(levels: []),
+        _finder = wordFinder == null ? null : Future.value(wordFinder);
 
   static const configDir = 'assets/config/';
   static const themesDir = 'assets/themes/';
@@ -39,6 +45,17 @@ class GameAssets {
   final Map<String, GameTheme> themes;
   final Dictionary dictionary;
   final SoundConfig sounds;
+
+  /// The computer opponent's difficulty levels (bots.json).
+  final BotConfig bots;
+
+  Future<WordFinder>? _finder;
+
+  /// The anagram index the computer opponent spells with. Built on first
+  /// use, a slice at a time so the screen keeps animating meanwhile.
+  Future<WordFinder> wordFinder() => _finder ??= WordFinder.build(
+      dictionary.words,
+      pause: () => Future<void>.delayed(Duration.zero));
 
   /// The theme with [id], or the default if there is none.
   GameTheme themeFor(String id) => themes[id] ?? theme;
@@ -65,6 +82,8 @@ class GameAssets {
     final tuning = Tuning.fromJson(
         Map<String, dynamic>.from(await json('${configDir}tuning.json') as Map));
     final items = parseItems(await json('${configDir}items.json') as List);
+    final bots = BotConfig.fromJson(
+        Map<String, dynamic>.from(await json('${configDir}bots.json') as Map));
     final sounds = SoundConfig.fromJson(
         Map<String, dynamic>.from(await json('${soundsDir}sounds.json') as Map),
         dir: soundsDir);
@@ -77,6 +96,7 @@ class GameAssets {
         theme: themes[defaultId]!,
         themes: themes,
         dictionary: dictionary,
-        sounds: sounds);
+        sounds: sounds,
+        bots: bots);
   }
 }

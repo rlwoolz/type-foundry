@@ -2,10 +2,12 @@ import 'dart:math' show Random;
 
 import 'package:flutter/foundation.dart';
 
+import '../engine/bot.dart';
 import '../engine/game_engine.dart';
 import '../engine/game_state.dart';
 import '../engine/item.dart';
 import '../engine/tile.dart';
+import '../engine/word_finder.dart';
 import 'game_assets.dart';
 import 'save_store.dart';
 import 'sound/sounds.dart';
@@ -13,7 +15,8 @@ import 'sound/sounds.dart';
 /// The one bridge between the screens and the engine. Holds the game state
 /// plus UI-only state for the current turn (tiles placed in the word row,
 /// hand display order, what is picked), saves after every action, plays the
-/// action's sound and notifies listeners.
+/// action's sound and notifies listeners. Also plays the computer
+/// opponent's turns and draft picks when the screens ask.
 class GameController extends ChangeNotifier {
   GameController({
     required this.assets,
@@ -23,23 +26,30 @@ class GameController extends ChangeNotifier {
     this.sounds = Sounds.silent,
   }) : _engine = _makeEngine(assets, state) {
     // A game resumed mid-turn must not show that player's tiles until the
-    // right person has the device.
-    resumeCurtain =
-        resumed && (state.phase == Phase.shop || state.phase == Phase.spell);
+    // right person has the device. Against the computer there is only one.
+    resumeCurtain = resumed &&
+        !vsComputer &&
+        (state.phase == Phase.shop || state.phase == Phase.spell);
+    if (_skipCurtain()) _persist();
     _resetTurnUi();
+    // Get the computer's word index ready while the person plays.
+    if (vsComputer) assets.wordFinder();
   }
 
-  /// Starts a fresh game with a time-based seed.
+  /// Starts a fresh game with a time-based seed. [botLevels] gives, per
+  /// player, the computer's difficulty if it plays them.
   factory GameController.newGame({
     required GameAssets assets,
     required SaveStore store,
     required List<String> names,
+    List<int?> botLevels = const [],
     Sounds sounds = Sounds.silent,
   }) {
     final state = GameEngine.newGame(
       tuning: assets.tuning,
       seed: DateTime.now().microsecondsSinceEpoch,
       names: names,
+      botLevels: botLevels,
     );
     final c = GameController(
         assets: assets, store: store, state: state, sounds: sounds);
@@ -92,7 +102,35 @@ class GameController extends ChangeNotifier {
   /// Draft: the offer the picking player has tapped.
   String? draftChoice;
 
+  /// The computer's draft pick when it picked last, so the person did not
+  /// see it on the draft screen: (round of the draft, player, item id).
+  (int, int, String)? botDrafted;
+
   final Random _cosmeticRandom = Random();
+
+  /// The computer players by player index, made on first use.
+  final Map<int, Bot> _bots = {};
+  bool _botBusy = false;
+  bool _disposed = false;
+
+  /// True if the computer plays one of the players.
+  bool get vsComputer => state.players.any((p) => p.isBot);
+
+  /// True while it is the computer's turn (it plays it in one go).
+  bool get isBotTurn =>
+      state.activePlayer.isBot &&
+      (state.phase == Phase.handoff ||
+          state.phase == Phase.shop ||
+          state.phase == Phase.spell);
+
+  /// True while the computer is to pick in a draft.
+  bool get isBotPicking {
+    final d = state.draft;
+    return state.phase == Phase.draft &&
+        d != null &&
+        !d.isDone &&
+        state.players[d.picker].isBot;
+  }
 
   WordCheck get check => _engine.checkWord(word, playAs: playAs);
 
@@ -318,18 +356,94 @@ class GameController extends ChangeNotifier {
 
   /// Same players, new game.
   void rematch() {
-    final names = [for (final p in state.players) p.name];
     _engine = _makeEngine(
       assets,
       GameEngine.newGame(
         tuning: assets.tuning,
         seed: DateTime.now().microsecondsSinceEpoch,
-        names: names,
+        names: [for (final p in state.players) p.name],
+        botLevels: [for (final p in state.players) p.botLevel],
       ),
     );
+    _bots.clear();
+    botDrafted = null;
     resumeCurtain = false;
     _resetTurnUi();
     _changed();
+  }
+
+  // -------------------------------------------------------------- computer
+
+  /// The computer plays its whole turn: shop, draw, spell. Nothing of it is
+  /// shown; the showdown reveals its word like anyone's.
+  Future<void> playBotTurn() async {
+    if (_botBusy || !isBotTurn) return;
+    _botBusy = true;
+    final finder = await assets.wordFinder();
+    _botBusy = false;
+    if (_disposed || !isBotTurn) return;
+    final bot = _botFor(state.active, finder);
+    if (state.phase == Phase.handoff) _engine.beginTurn();
+    if (state.phase == Phase.shop) {
+      bot.shop(_engine);
+      _engine.endShop();
+    }
+    final play = state.phase == Phase.spell ? bot.spell(_engine) : null;
+    _resetTurnUi();
+    sounds.play(play == null ? Sfx.pass : Sfx.submit);
+    _changed();
+  }
+
+  /// The computer takes its item in a draft.
+  void playBotDraft() {
+    if (!isBotPicking) return;
+    final picker = state.draft!.picker;
+    final round = state.round;
+    // Picking needs no word index, so it need not wait for one.
+    final p = state.players[picker];
+    final bot = _bots[picker] ??
+        assets.bots.botFor(p.botLevel!, seed: p.botSeed + round);
+    final id = bot.pickDraft(_engine);
+    if (_engine.draftPick(id) != null) return;
+    // Picked last: the draft screen is gone, so the next screen says it.
+    botDrafted = state.phase == Phase.draft ? null : (round, picker, id);
+    draftChoice = null;
+    _resetTurnUi();
+    sounds.play(Sfx.draft);
+    _changed();
+  }
+
+  /// What the computer took in the last draft if the person has not seen
+  /// it yet: (player, item id).
+  (int, String)? get unseenBotPick {
+    final b = botDrafted;
+    return b != null && b.$1 == state.round - 1 ? (b.$2, b.$3) : null;
+  }
+
+  /// The computer player [player], made once per game (its seed fixes its
+  /// shop style and the words it knows).
+  Bot _botFor(int player, WordFinder finder) {
+    final p = state.players[player];
+    return _bots[player] ??=
+        assets.bots.botFor(p.botLevel!, finder: finder, seed: p.botSeed);
+  }
+
+  /// Against the computer nobody needs the "Pass to …" screen: the
+  /// person's turn starts at once. Returns true if it did.
+  bool _skipCurtain() {
+    if (!vsComputer ||
+        state.phase != Phase.handoff ||
+        state.activePlayer.isBot) {
+      return false;
+    }
+    _engine.beginTurn();
+    return true;
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
   }
 
   // --------------------------------------------------------------- helpers
@@ -370,6 +484,7 @@ class GameController extends ChangeNotifier {
   }
 
   void _changed() {
+    if (_skipCurtain()) _resetTurnUi();
     _persist();
     notifyListeners();
   }

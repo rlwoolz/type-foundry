@@ -72,25 +72,32 @@ class GameEngine {
 
   // ------------------------------------------------------------- new game
 
+  /// [botLevels] gives, per player, the computer's difficulty if the
+  /// computer plays them (null or missing: a person).
   static GameState newGame({
     required Tuning tuning,
     required int seed,
     required List<String> names,
+    List<int?> botLevels = const [],
   }) {
     final rng = Rng(seed);
     var nextId = 0;
     final players = <PlayerState>[];
-    for (final name in names) {
+    for (var i = 0; i < names.length; i++) {
       final bag = [
         for (final letter in tuning.starters)
           Tile(id: nextId++, letter: letter, kind: TileKind.starter),
       ];
       rng.shuffle(bag);
       players.add(PlayerState(
-        name: name,
+        name: names[i],
         hp: tuning.startingHp,
         coins: tuning.startingCoins,
         bag: bag,
+        botLevel: i < botLevels.length ? botLevels[i] : null,
+        // From the seed, not the game's RNG, so adding a computer player
+        // does not change the deal.
+        botSeed: (seed * 31 + i) & 0x3FFFFFFF,
       ));
     }
     final startingPlayer = rng.nextInt(players.length);

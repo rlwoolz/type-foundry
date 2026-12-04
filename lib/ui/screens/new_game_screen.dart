@@ -1,3 +1,5 @@
+import 'dart:math' show Random;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../game_assets.dart';
@@ -10,7 +12,9 @@ import '../theme/game_theme.dart';
 import '../widgets/game_button.dart';
 import 'game_screen.dart';
 
-/// Enter both players' names (remembered from last time), then start.
+/// Choose the opponent (another person on this device, or the computer at a
+/// chosen difficulty), enter names, then start. Everything is remembered
+/// from last time.
 class NewGameScreen extends StatefulWidget {
   const NewGameScreen({
     super.key,
@@ -31,6 +35,10 @@ class _NewGameScreenState extends State<NewGameScreen> {
   final _fields = [
     for (final n in Strings.defaultNames) TextEditingController(text: n),
   ];
+  bool _vsComputer = false;
+  late int _level = widget.assets.bots.defaultLevel;
+
+  int get _levels => widget.assets.bots.levels.length;
 
   @override
   void initState() {
@@ -40,6 +48,14 @@ class _NewGameScreenState extends State<NewGameScreen> {
       for (var i = 0; i < _fields.length && i < names.length; i++) {
         _fields[i].text = names[i];
       }
+    });
+    widget.store.loadOpponent().then((saved) {
+      final (vs, level) = saved;
+      if (!mounted) return;
+      setState(() {
+        _vsComputer = (vs ?? false) && _levels > 0;
+        if (level != null && level >= 1 && level <= _levels) _level = level;
+      });
     });
   }
 
@@ -59,11 +75,13 @@ class _NewGameScreenState extends State<NewGameScreen> {
             : _fields[i].text.trim(),
     ];
     await widget.store.saveNames(names);
+    await widget.store.saveOpponent(vsComputer: _vsComputer, level: _level);
     if (!mounted) return;
     final controller = GameController.newGame(
       assets: widget.assets,
       store: widget.store,
-      names: names,
+      names: _vsComputer ? [names.first, _computerName(names.first)] : names,
+      botLevels: _vsComputer ? [null, _level] : const [],
       sounds: AppScope.soundsOf(context),
     );
     await Navigator.of(context).pushReplacement(
@@ -71,11 +89,51 @@ class _NewGameScreenState extends State<NewGameScreen> {
     );
   }
 
+  /// "AI " and a random name that is not the person's.
+  static String _computerName(String person) {
+    String key(String s) => s.trim().toLowerCase();
+    final options = [
+      for (final n in Strings.aiNames)
+        if (key(n) != key(person) && key(Strings.aiName(n)) != key(person)) n,
+    ];
+    return Strings.aiName(options[Random().nextInt(options.length)]);
+  }
+
   @override
   Widget build(BuildContext context) {
     final layout = GameLayout.of(context);
     final theme = context.gameTheme;
     final gap = SizedBox(height: layout.px('padding'));
+    final sectionGap = SizedBox(height: layout.px('sectionGap'));
+    final fieldWidth = layout.px('textFieldWidth');
+
+    Widget label(String text) => SizedBox(
+          width: fieldWidth,
+          child: Text(text,
+              style: layout.textStyle('smallText', theme.textMuted)),
+        );
+
+    Widget nameField(int i) => SizedBox(
+          width: fieldWidth,
+          child: TextField(
+            key: ValueKey('name-$i'),
+            controller: _fields[i],
+            textCapitalization: TextCapitalization.words,
+            style: layout.textStyle('bodyText', theme.text),
+            cursorColor: theme.highlight,
+            decoration: InputDecoration(
+              filled: true,
+              fillColor: theme.panel,
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(layout.px('buttonRadius')),
+                borderSide: BorderSide.none,
+              ),
+            ),
+          ),
+        );
+
+    GameButtonKind kind(bool on) =>
+        on ? GameButtonKind.primary : GameButtonKind.secondary;
 
     return Scaffold(
       backgroundColor: theme.table,
@@ -88,32 +146,51 @@ class _NewGameScreenState extends State<NewGameScreen> {
                   style: layout.textStyle('headingText', theme.text,
                       weight: FontWeight.bold)),
               gap,
-              for (var i = 0; i < _fields.length; i++) ...[
-                SizedBox(
-                  width: layout.px('textFieldWidth'),
-                  child: Text('${Strings.playerLabel} ${i + 1}',
-                      style: layout.textStyle('smallText', theme.textMuted)),
-                ),
-                SizedBox(
-                  width: layout.px('textFieldWidth'),
-                  child: TextField(
-                    controller: _fields[i],
-                    textCapitalization: TextCapitalization.words,
-                    style: layout.textStyle('bodyText', theme.text),
-                    cursorColor: theme.highlight,
-                    decoration: InputDecoration(
-                      filled: true,
-                      fillColor: theme.panel,
-                      border: OutlineInputBorder(
-                        borderRadius:
-                            BorderRadius.circular(layout.px('buttonRadius')),
-                        borderSide: BorderSide.none,
-                      ),
-                    ),
+              if (_levels > 0) ...[
+                ButtonRow(children: [
+                  GameButton(
+                    key: const ValueKey('opponent-person'),
+                    label: Strings.twoPlayers,
+                    kind: kind(!_vsComputer),
+                    onPressed: () => setState(() => _vsComputer = false),
                   ),
-                ),
-                gap,
+                  GameButton(
+                    key: const ValueKey('opponent-computer'),
+                    label: Strings.vsComputer,
+                    kind: kind(_vsComputer),
+                    onPressed: () => setState(() => _vsComputer = true),
+                  ),
+                ]),
+                sectionGap,
               ],
+              if (_vsComputer) ...[
+                label(Strings.yourName),
+                nameField(0),
+                sectionGap,
+                Text(Strings.difficulty,
+                    style: layout.textStyle('smallText', theme.textMuted)),
+                gap,
+                ButtonRow(children: [
+                  for (var l = 1; l <= _levels; l++)
+                    GameButton(
+                      key: ValueKey('level-$l'),
+                      label: '$l',
+                      width: layout.px('levelButton'),
+                      kind: kind(l == _level),
+                      onPressed: () => setState(() => _level = l),
+                    ),
+                ]),
+                gap,
+                Text(Strings.botLevel(_level),
+                    textAlign: TextAlign.center,
+                    style: layout.textStyle('bodyText', theme.text)),
+                gap,
+              ] else
+                for (var i = 0; i < _fields.length; i++) ...[
+                  label('${Strings.playerLabel} ${i + 1}'),
+                  nameField(i),
+                  gap,
+                ],
               if (widget.hasSavedGame) ...[
                 Text(Strings.replaceSavedGame,
                     style: layout.textStyle('smallText', theme.textMuted)),

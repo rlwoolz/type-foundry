@@ -149,6 +149,29 @@ Bots shop (a random one of the five policies above each), attach every item to t
 - **Items** (random drafts, so no pick bias; n ≈ 600 each, ±2 points): Double Strike 59%, Chameleon 56%, Capital 51%, Blotter 51%, Magnet 50%, Serif 50%, Gilded 49%, Lucky 49%, Long Tail 47%, Spinner 47%, Full Stop 47%, Anchor 45%. Bots use items simply (everything on the best tile, Anchor never planned for), so treat the bottom of the list as a hint.
 - **Words:** casual spellers average 5.7 letters in rounds 1–3 and 13% of those words have 7+ letters; perfect spellers 6.4 letters and 50% (the eight starters anagram easily). Later rounds average about 5 letters as bought consonants join the hand.
 
+### 3.12 Computer opponent (Robert, after M5)
+One person can play against the computer at a chosen difficulty, 1 (very easy) to 5 (very hard, close to perfect play). It plays by the same rules as a person and sees only its own tiles; its word is revealed at the showdown. It is named "AI " plus a random first name (never the person's). Levels live in `assets/config/bots.json`: per level, the share of the word list it knows (`vocabulary`), how readily it spots longer words (`sight`, see 3.11), the shop styles it picks from (one per game, see 3.10) and how it drafts (`random`, or `best` by the `draftOrder` list, which follows the item win rates in 3.11).
+
+| Level | Knows | Sight | Shop styles | Draft |
+|---|---|---|---|---|
+| 1 Very easy | 25% | 0.55 | roller, balanced | random |
+| 2 Easy | 40% | 0.65 | balanced, saver | random |
+| 3 Medium (default) | 50% | 0.75 | saver, opportunist | random |
+| 4 Hard | 65% | 0.8 | opportunist, chaser | random |
+| 5 Very hard | all | 1.0 (always the best word) | chaser, opportunist | best |
+
+Win rate of each level against reference bots with a random shop style (`dart run tool/simulate.dart --levels`, 300 games per cell, HP 34, December 2026):
+
+| Level | v weak | v casual | v strong | v perfect speller | v next level |
+|---|---|---|---|---|---|
+| 1 | 30% | 14% | 4% | 1% | 25% |
+| 2 | 54% | 30% | 16% | 7% | 28% |
+| 3 | 72% | 55% | 29% | 19% | 22% |
+| 4 | 87% | 76% | 60% | 50% | 18% |
+| 5 | 98% | 92% | 85% | 82% | – |
+
+A casual player should beat 1 and 2 most of the time and find 3 an even match; 5 wins most games even against a perfect speller, because it also shops the strongest way and drafts the best items. To make a level easier or harder, edit its numbers in bots.json and rerun `--levels`.
+
 ## 4. Parameterization
 
 **Rule: no gameplay number, content list, colour, size, duration or user-facing string is a literal in logic or widget code.**
@@ -161,11 +184,13 @@ Bots shop (a random one of the five policies above each), attach every item to t
 ### 4.2 Content: `assets/config/items.json`
 Each item: `id`, `effect` (one of a fixed set of effect kinds implemented in code), `params` (its numbers), `enabled`. New items of an existing kind need only JSON; a new kind needs code plus one registry entry.
 
+Computer opponent: `assets/config/bots.json` → `BotConfig` (`lib/engine/bot.dart`): the difficulty levels (3.12), the default level and the draft preference order. The level names and one-line notes shown on the New game screen are in `Strings.botLevelNames` / `botLevelNotes` (one per level), the "AI" names in `Strings.aiNames`.
+
 ### 4.3 Look: `assets/themes/<name>/theme.json` → `GameTheme`
 - `GameTheme` is a Flutter `ThemeExtension`: colours (table, tile by rarity and star, text, highlight), font family and sizes, corner radii, spacing, animation durations, optional image paths (tile face per star, table background, item icons) and optional sound paths.
 - `TileView` is the only widget that draws a letter tile. It uses the theme image if present, otherwise drawn shapes. Items: `ItemIcon` uses `images.items.<id>` from the theme if set, otherwise the default picture in `lib/ui/theme/item_glyphs.dart` (Material icons, plus a drawn clover for Lucky and a drawn magnet; their proportions are artwork, like an icon font, so that file is outside the literal check).
 - Themes (M5): `plain` (green table, the default) and `night` (navy table, softly glowing tiles, pill buttons, gold highlights). Both use drawn shapes only. A new theme is a folder with a theme.json, listed under `assets:` in `pubspec.yaml` and in `"themes"` in `assets/config/app.json` (`"theme"` is the default). Players pick one in Settings; it applies at once. A theme must define every key the default theme does (`test/theme_sound_data_test.dart` checks).
-- Optional per-theme extras: `tileGlow` (size and colour; 0 = none), animation amounts in `sizes` (`appearScale`, `bumpScale`, `shakeAmount`, `shakeWaves`, `fuseScale`, `fuseGlow`, `floatRise`) and durations (`appear`, `appearStagger`, `deal`, `bump`, `floatUp`, `fuse`, `curtain`, `scoreStep`, `showdownPause`, `hpBar`). A duration of 0 turns that animation off.
+- Optional per-theme extras: `tileGlow` (size and colour; 0 = none), animation amounts in `sizes` (`appearScale`, `bumpScale`, `shakeAmount`, `shakeWaves`, `fuseScale`, `fuseGlow`, `floatRise`) and durations (`appear`, `appearStagger`, `deal`, `bump`, `floatUp`, `fuse`, `curtain`, `scoreStep`, `showdownPause`, `hpBar`). A duration of 0 turns that animation off. `botThink` and `botPick` are how long the computer opponent seems to think over its turn and its draft pick.
 - Sounds: `assets/sounds/sounds.json` maps each effect (`Sfx` in `lib/ui/sound/sounds.dart`) to a file there and a volume, with a master volume. A theme's `"sounds"` map can replace any effect with a file in its own folder.
 - Loading of all data files (app.json, tuning, items, themes, sounds.json, word list) is in `lib/ui/game_assets.dart`.
 - Sizes come from one `GameLayout` helper based on screen size; no fixed pixel sizes in widgets.
@@ -176,12 +201,13 @@ Game title, star names, item names and text, button labels, the How to play text
 ### 4.5 Enforcement
 - `test/engine/engine_purity_test.dart`: no Flutter, Material or IO imports in `lib/engine`.
 - `test/ui_literals_test.dart`: no colours and no numbers other than 0, 1, 2 (or 0.0, 1.0) in `lib/ui/screens` and `lib/ui/widgets`, outside strings and comments.
-- `test/theme_sound_data_test.dart`: every theme has every key of the default theme and is listed in pubspec; sounds.json covers every effect and its files exist.
+- `test/theme_sound_data_test.dart`: every theme has every key of the default theme and is listed in pubspec; sounds.json covers every effect and its files exist; bots.json names real shop styles and items, and every level has a name and a note in strings.
 
 ## 5. Implementation notes (differences from docs/PLAN.md)
 
 - **Engine mutates in place.** `GameEngine` actions check everything first and return a `Failure` without touching state if refused, or null after updating `state` in place. Simpler and faster for the simulator than returning new states.
-- **Screens:** title menu (Continue / New game / How to play / Settings), new game (two names, remembered), settings, curtain ("Pass to …"), turn, showdown, game over (round-by-round table, Rematch). `GameScreen` picks the screen from the phase.
+- **Screens:** title menu (Continue / New game / How to play / Settings), new game (Two players or Against the computer; two names, or your name and a difficulty 1–5 with its one-line note; all remembered), settings, curtain ("Pass to …"), turn, the computer's turn, showdown, game over (round-by-round table, Rematch). `GameScreen` picks the screen from the phase.
+- **Computer opponent** (3.12): `PlayerState.botLevel` marks the computer's player (null for a person) and `botSeed` fixes its shop style and known words, so a saved game resumes against the same opponent (older saves load as two people). `GameController` plays it: on its turn the screen shows "AI …'s turn" with a bar that fills over the theme duration `botThink`, then `playBotTurn` runs its shop, draw and spell in one go and the game moves on (to the person's shop or the showdown). In a draft it picks after `botPick`, with the offers in view; if it picks last, the next screen says what it took. With only one person there is no "Pass to …" screen: the person's turn starts at once, also on resume. Rematch keeps the opponent and level. The computer spells with an anagram index of the word list (`WordFinder`), built in slices when the game starts so the screen keeps moving (about a second on a desktop browser).
 - **Settings** (M5): the look (each theme shown as a small sample of itself) and sound On / Off. Saved on the device (`shared_preferences` keys `type_foundry.theme`, `type_foundry.soundOn`) and applied at once. `Settings` (a ChangeNotifier) and the sound player reach every screen through `AppScope` (`lib/ui/settings.dart`).
 - **Resume safety:** a game resumed in the middle of a turn shows the "Pass to …" curtain first, so the other player never sees a hand.
 - **Tiles respond on touch-down** (`Listener.onPointerDown`), not on tap: instant, and fast tapping never drops a tile.
@@ -203,6 +229,6 @@ Game title, star names, item names and text, button labels, the How to play text
   - The wrappers keep one widget structure for their whole life, so the animated widget is never rebuilt from scratch (that once restarted the showdown).
 - **Sound** (M5, `lib/ui/sound/`): the `audioplayers` package (Robert, M5), one player per effect, loaded at start and kept after playing. Browsers allow sound only after a tap, so every tap primes any effect not yet played (silently), which lets the showdown's timed sounds play on iPad Safari. Effects: tile pick and drop, shuffle and draw, turn start, buy, sell, reroll, lock, match 3, attach, refusal, lock in, pass, tile score tick, word bonus chime, damage, draft pick, game over. All but the showdown's are played by `GameController` with the action. Files: Kenney's CC0 packs "Casino Audio" and "Interface Sounds" (Robert approved the download, M5), converted to 16-bit mono WAV (OGG does not play in older iPad Safari). Credits in `assets/sounds/CREDITS.txt`. Not yet heard on the real iPad.
 - **Bots** live in `lib/engine/bot.dart` (pure Dart, shared by both tools and the tests) with the anagram index in `lib/engine/word_finder.dart`. The damage formula is `Tuning.damage`, so the simulator replays games at any HP with the same rule as the engine.
-- **Whole-game simulator:** `dart run tool/simulate.dart [--games N] [--seed S] [--skill casual|strong|perfect|weak|v,s] [--hp 16-44] [--quick] [--tuning path] [--set key=value]`. About 30 s for the default run. Prints game length, the HP sweep, margins, words by stage, Silvers and Golds, win rates by policy, letter and item, and skill gaps.
+- **Whole-game simulator:** `dart run tool/simulate.dart [--games N] [--seed S] [--skill casual|strong|perfect|weak|v,s] [--hp 16-44] [--quick] [--tuning path] [--set key=value]`. About 30 s for the default run. Prints game length, the HP sweep, margins, words by stage, Silvers and Golds, win rates by policy, letter and item, and skill gaps. `--levels [file]` instead plays each computer-opponent level (bots.json or the file given) against weak, casual, strong and perfect reference bots and the next level up (`--games` per cell; 300 takes about 100 s).
 - **Shop simulator:** `dart run tool/shop_odds.dart [--games N] [--rounds R] [--seed S] [--tuning path] [--set key=value]`. `--set` takes a dotted path into tuning.json and a JSON value (e.g. `--set rarities.0.poolCopies=10`). In PowerShell, pass list or object values through a `--tuning` file instead: PowerShell 5.1 strips the inner quotes.
 

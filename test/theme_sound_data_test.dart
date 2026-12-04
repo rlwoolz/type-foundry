@@ -3,8 +3,10 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:type_foundry/engine/bot.dart';
 import 'package:type_foundry/engine/tuning.dart';
 import 'package:type_foundry/ui/sound/sounds.dart';
+import 'package:type_foundry/ui/strings.dart';
 import 'package:type_foundry/ui/theme/game_theme.dart';
 
 Map<String, dynamic> _json(String path) =>
@@ -54,5 +56,25 @@ void main() {
     }
     expect(config.volume, inInclusiveRange(0, 1));
     expect(pubspec, contains('- assets/sounds/'));
+  });
+
+  test('bots.json: valid levels, a name and note for each, real items', () {
+    // fromJson throws on an unknown shop policy.
+    final bots = BotConfig.fromJson(_json('assets/config/bots.json'));
+    expect(bots.levels, isNotEmpty);
+    expect(Strings.botLevelNames, hasLength(bots.levels.length));
+    expect(Strings.botLevelNotes, hasLength(bots.levels.length));
+    expect(bots.defaultLevel, inInclusiveRange(1, bots.levels.length));
+    for (final l in bots.levels) {
+      expect(l.skill.vocabulary, inInclusiveRange(0, 1));
+      expect(l.skill.sight, inInclusiveRange(0, 1));
+    }
+    final items = {
+      for (final i in jsonDecode(File('assets/config/items.json')
+          .readAsStringSync()) as List)
+        (i as Map)['id']
+    };
+    expect(items.containsAll(bots.draftOrder), isTrue);
+    expect(Strings.aiNames, isNotEmpty);
   });
 }
