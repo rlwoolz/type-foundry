@@ -6,6 +6,7 @@ import '../../engine/tuning.dart';
 import '../strings.dart';
 import '../theme/game_layout.dart';
 import '../theme/game_theme.dart';
+import 'confirm_dialog.dart';
 import 'game_button.dart';
 import 'tile_view.dart';
 
@@ -69,48 +70,40 @@ class TilesPanel extends StatelessWidget {
           ],
         );
 
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onClose,
-      child: ColoredBox(
-        color: theme.color('scrim'),
-        child: Center(
-          // Taps inside the panel don't close it.
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: () {},
-            child: Container(
-              width: width + pad + pad,
-              padding: EdgeInsets.all(pad),
-              decoration: BoxDecoration(
-                color: theme.panel,
-                borderRadius: BorderRadius.circular(layout.px('panelRadius')),
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(Strings.tilesOf(player.name),
-                      textAlign: TextAlign.center,
-                      style: layout.textStyle('headingText', theme.highlight,
-                          weight: FontWeight.bold)),
-                  SizedBox(height: layout.px('sectionGap')),
-                  row(Strings.inPlayRow, showOrder(player.deck)),
-                  if (player.bench.isNotEmpty) ...[
-                    SizedBox(height: pad),
-                    row(Strings.benchRow, player.bench),
-                  ],
-                  SizedBox(height: layout.px('sectionGap')),
-                  GameButton(
-                    kind: GameButtonKind.secondary,
-                    label: Strings.close,
-                    onPressed: onClose,
-                  ),
-                ],
-              ),
-            ),
-          ),
+    // A tap on the dimming (outside the panel) closes it; the panel itself
+    // takes the taps inside it.
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: onClose,
+          child: ColoredBox(color: theme.color('scrim')),
         ),
-      ),
+        GameDialog(
+          width: width + pad + pad,
+          title: GameDialog.titleText(context, Strings.tilesOf(player.name)),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(height: gap),
+              row(Strings.inPlayRow, showOrder(player.deck)),
+              if (player.bench.isNotEmpty) ...[
+                SizedBox(height: pad),
+                row(Strings.benchRow, player.bench),
+              ],
+            ],
+          ),
+          actions: [
+            GameButton(
+              kind: GameButtonKind.secondary,
+              label: Strings.close,
+              onPressed: onClose,
+            ),
+          ],
+        ),
+      ],
     );
   }
 }

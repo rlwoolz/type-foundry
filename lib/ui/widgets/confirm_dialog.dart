@@ -35,7 +35,6 @@ Future<bool> confirmAction(
             child: GameButton(
               label: Strings.cancel,
               kind: GameButtonKind.secondary,
-              size: GameButtonSize.small,
               onPressed: () => Navigator.of(ctx).pop(false),
             ),
           ),
@@ -43,7 +42,6 @@ Future<bool> confirmAction(
             id: TutorialIds.dialogConfirm,
             child: GameButton(
               label: confirmLabel,
-              size: GameButtonSize.small,
               onPressed: () => Navigator.of(ctx).pop(true),
             ),
           ),
@@ -55,18 +53,25 @@ Future<bool> confirmAction(
 }
 
 /// The game's dialog: a small panel with a title, its content and buttons
-/// on the right, sized like the tutorial's text box.
+/// on the right, sized like the tutorial's text box. Also used, inside a
+/// screen's own Stack, for panels over a dimmed screen (`StarterPicker`,
+/// `TilesPanel`).
 class GameDialog extends StatelessWidget {
   const GameDialog({
     super.key,
     required this.title,
     required this.content,
     required this.actions,
+    this.width,
   });
 
   final Widget title;
   final Widget content;
   final List<Widget> actions;
+
+  /// The panel's pixel width, padding included; defaults to the theme's
+  /// `dialogWidth`. Wider only for rows of tiles.
+  final double? width;
 
   /// A dialog title in the theme's style.
   static Widget titleText(BuildContext context, String text) => Text(
@@ -89,7 +94,7 @@ class GameDialog extends StatelessWidget {
       shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(layout.px('panelRadius'))),
       child: SizedBox(
-        width: layout.px('dialogWidth'),
+        width: width ?? layout.px('dialogWidth'),
         child: Padding(
           padding: EdgeInsets.all(pad),
           child: Column(

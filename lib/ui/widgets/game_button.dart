@@ -5,22 +5,8 @@ import '../theme/game_theme.dart';
 
 enum GameButtonKind { primary, secondary }
 
-/// A button's height, side padding and text size, from the theme sizes
-/// `<key>Height`, `<key>Padding` and `<key>Text`.
-enum GameButtonSize {
-  normal('button'),
-
-  /// The shop's column of buttons, in proportion with its row labels.
-  shop('shopButton'),
-
-  /// The tutorial's and the dialogs' buttons.
-  small('smallButton');
-
-  const GameButtonSize(this.key);
-  final String key;
-}
-
-/// The game's button. Disabled when [onPressed] is null.
+/// The game's button, one size everywhere (theme sizes `buttonHeight`,
+/// `buttonPadding`, `buttonText`). Disabled when [onPressed] is null.
 class GameButton extends StatelessWidget {
   const GameButton({
     super.key,
@@ -28,7 +14,6 @@ class GameButton extends StatelessWidget {
     required this.onPressed,
     this.kind = GameButtonKind.primary,
     this.width,
-    this.size = GameButtonSize.normal,
   });
 
   final String label;
@@ -38,14 +23,11 @@ class GameButton extends StatelessWidget {
   /// Pixel width; defaults to fitting the label.
   final double? width;
 
-  final GameButtonSize size;
-
   @override
   Widget build(BuildContext context) {
     final layout = GameLayout.of(context);
     final theme = context.gameTheme;
     final enabled = onPressed != null;
-    final sizes = size.key;
 
     final Color fill;
     final Color text;
@@ -69,16 +51,16 @@ class GameButton extends StatelessWidget {
         onTap: onPressed,
         child: Container(
           width: width,
-          height: layout.px('${sizes}Height'),
+          height: layout.px('buttonHeight'),
           padding:
-              EdgeInsets.symmetric(horizontal: layout.px('${sizes}Padding')),
+              EdgeInsets.symmetric(horizontal: layout.px('buttonPadding')),
           // widthFactor 1: as wide as the label, not the whole parent.
           child: Center(
             widthFactor: 1,
             child: Text(
               label,
               maxLines: 1,
-              style: layout.textStyle('${sizes}Text', text,
+              style: layout.textStyle('buttonText', text,
                   weight: FontWeight.bold),
             ),
           ),

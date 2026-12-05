@@ -1032,6 +1032,18 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text(Strings.removeStarterTitle), findsNothing);
     expect(find.byKey(ValueKey('deck-${starterE.id}')), findsOneWidget);
+
+    // The shop takes taps again: the Gold on the bench can be put into play.
+    final gold = find.byWidgetPredicate((w) =>
+        w.key is ValueKey<String> &&
+        (w.key! as ValueKey<String>).value.startsWith('bench-'));
+    expect(gold, findsOneWidget);
+    await tester.tap(gold);
+    await tester.pumpAndSettle();
+    expect(find.text(Strings.benchTileHint), findsOneWidget);
+    await tester.tap(find.text(Strings.putIntoPlay));
+    await tester.pumpAndSettle();
+    expect(find.text(Strings.putIntoPlayBody), findsOneWidget);
   });
 
   testWidgets('the controller plays each action\'s sound, or the refusal',
