@@ -318,7 +318,10 @@ List<String> _tileDetail(
         changed = true;
       case ScoreStepKind.wordMultiplier when s.tileIndex == i:
         word.add(Strings.wordBy(Strings.multiplier(s.amount), id));
-      case ScoreStepKind.wordFlat when tile.items.contains(id):
+      // Older saved results have no tile index on word bonuses.
+      case ScoreStepKind.wordFlat
+          when s.tileIndex == i ||
+              (s.tileIndex == null && tile.items.contains(id)):
         word.add(Strings.wordBy(Strings.plus(s.amount), id));
       default:
         break;

@@ -131,6 +131,7 @@ class Tuning {
     required this.oneOfEachItemPerTile,
     required this.shopItemFromRound,
     required this.shopItemCost,
+    required this.vowels,
     required this.copiesToFuse,
     required this.stars,
     required this.rarities,
@@ -190,6 +191,12 @@ class Tuning {
   /// with them when locked). 0: the shop never sells items.
   final int shopItemFromRound;
   final int shopItemCost;
+
+  /// The letters that count as vowels for items (Bridge, Umlaut, Consonance).
+  final String vowels;
+
+  /// True if [letter] is one of [vowels].
+  bool isVowel(String letter) => vowels.contains(letter.toUpperCase());
 
   /// True if the shop sells an item in [round].
   bool sellsItemsIn(int round) =>
@@ -265,6 +272,7 @@ class Tuning {
     'oneOfEachItemPerTile': true,
     'shopItemFromRound': 3,
     'shopItemCost': 6,
+    'vowels': 'AEIOU',
     'copiesToFuse': [3, 2],
     'ownedLetterWeight': 1.5,
     'favourFromNextTurn': true,
@@ -345,6 +353,7 @@ class Tuning {
       oneOfEachItemPerTile: v('oneOfEachItemPerTile') as bool,
       shopItemFromRound: i('shopItemFromRound'),
       shopItemCost: i('shopItemCost'),
+      vowels: (v('vowels') as String).toUpperCase(),
       copiesToFuse: copiesToFuse,
       stars: stars,
       rarities: maps('rarities').map(RarityDef.fromJson).toList(),
@@ -389,6 +398,7 @@ class Tuning {
         'oneOfEachItemPerTile': oneOfEachItemPerTile,
         'shopItemFromRound': shopItemFromRound,
         'shopItemCost': shopItemCost,
+        'vowels': vowels,
         'copiesToFuse': copiesToFuse,
         'stars': stars.map((e) => e.toJson()).toList(),
         'rarities': rarities.map((e) => e.toJson()).toList(),

@@ -29,9 +29,15 @@ Dictionary loadDictionary() =>
 WordFinder loadWordFinder() =>
     _finder ??= WordFinder.fromList(loadWordList());
 
-/// The enabled items from items.json.
-List<ItemDef> loadItems() => parseItems(
-    jsonDecode(File('assets/config/items.json').readAsStringSync()) as List);
+/// The enabled items from items.json; with [all], the switched-off ones
+/// too (for the tests of effects no enabled item uses).
+List<ItemDef> loadItems({bool all = false}) {
+  final json =
+      jsonDecode(File('assets/config/items.json').readAsStringSync()) as List;
+  return all
+      ? [for (final e in json) ItemDef.fromJson(Map<String, dynamic>.from(e as Map))]
+      : parseItems(json);
+}
 
 /// A new game. Without [items] there are no drafts.
 GameEngine newEngine({int seed = 42, Tuning? tuning, List<ItemDef>? items}) {

@@ -25,8 +25,8 @@ Tuning loadTuning(String path, List<String> sets) {
   return Tuning.fromJson(json);
 }
 
-List<ItemDef> loadItems() =>
-    parseItems(jsonDecode(File(itemsPath).readAsStringSync()) as List);
+List<ItemDef> loadItems([String path = itemsPath]) =>
+    parseItems(jsonDecode(File(path).readAsStringSync()) as List);
 
 /// The word list, grouped by how common the words are.
 WordList loadWords() => WordList.parse(File(wordListPath).readAsStringSync());

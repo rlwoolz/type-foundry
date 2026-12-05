@@ -5,6 +5,7 @@
 //   dart run tool/simulate.dart [--games 1000] [--seed 1] [--rounds 30]
 //       [--skill casual] [--hp 16-44] [--quick] [--levels [bots.json]]
 //       [--tuning assets/config/tuning.json] [--set key=value ...]
+//       [--items assets/config/items.json]
 //
 // --skill is the spelling skill of both bots in the even games: perfect,
 //   strong, casual (default) or weak, or "vocabulary,sight" such as 0.5,0.7
@@ -33,6 +34,8 @@ import 'package:type_foundry/engine/game_engine.dart';
 import 'package:type_foundry/engine/game_state.dart';
 import 'package:type_foundry/engine/item.dart';
 import 'package:type_foundry/engine/rng.dart';
+import 'package:type_foundry/engine/scoring.dart';
+import 'package:type_foundry/engine/tile.dart';
 import 'package:type_foundry/engine/tuning.dart';
 import 'package:type_foundry/engine/word_finder.dart';
 
@@ -62,6 +65,7 @@ void main(List<String> args) {
   var quick = false;
   String? levelsPath;
   var tuningPath = defaultTuningPath;
+  var itemsFile = itemsPath;
   final sets = <String>[];
   for (var i = 0; i < args.length; i++) {
     final a = args[i];
@@ -87,6 +91,8 @@ void main(List<String> args) {
         quick = true;
       case '--tuning':
         tuningPath = next();
+      case '--items':
+        itemsFile = next();
       case '--set':
         sets.add(next());
       default:
@@ -99,7 +105,7 @@ void main(List<String> args) {
   final words = loadWords();
   dictionary = Dictionary(words.words);
   finder = WordFinder.fromList(words);
-  items = loadItems();
+  items = loadItems(itemsFile);
   final skill = parseSkill(skillName);
   final watch = Stopwatch()..start();
 
@@ -508,6 +514,66 @@ void report(Tuning t, List<GameRecord> recs, String label) {
     print('    ${id.padRight(14)}${rate('item $id')}');
   }
   print('');
+  itemPoints(t, played);
+  print('');
+}
+
+/// Points each item added to the words it was played in: the word's score
+/// with the item minus without it (other items in place). Lucky counts its
+/// expected share (the gain when it fires, divided by its odds); other chance
+/// rolls are left out.
+void itemPoints(Tuning t, List<RoundResult> played) {
+  final book = itemsById(items);
+  final plays = <String, int>{}, fired = <String, int>{};
+  final points = <String, double>{};
+  for (final r in played) {
+    for (final b in r.scores) {
+      if (b.isPass) continue;
+      int score(List<Tile> tiles, Map<String, ItemDef> defs) =>
+          scoreWord(tiles, b.word, t, items: defs).total;
+      for (var i = 0; i < b.tiles.length; i++) {
+        for (final id in b.tiles[i].items) {
+          final d = book[id];
+          if (d == null) continue;
+          List<Tile> swapped(String? to) => [
+                for (var j = 0; j < b.tiles.length; j++)
+                  j == i
+                      ? (b.tiles[j].copy()
+                        ..items.remove(id)
+                        ..items.addAll([?to]))
+                      : b.tiles[j]
+              ];
+          final without = score(swapped(null), book);
+          double gain;
+          if (d.effect == EffectKind.chanceTileMultiplier) {
+            const forced = '_forced';
+            final sure = ItemDef(
+                id: forced,
+                effect: EffectKind.tileMultiplier,
+                params: {'factor': d.number('factor')},
+                enabled: true);
+            gain = (score(swapped(forced), {...book, forced: sure}) - without) /
+                d.number('oneIn');
+          } else {
+            gain = (score(b.tiles, book) - without).toDouble();
+          }
+          plays[id] = (plays[id] ?? 0) + 1;
+          points[id] = (points[id] ?? 0) + gain;
+          if (gain > 0) fired[id] = (fired[id] ?? 0) + 1;
+        }
+      }
+    }
+  }
+  print('  Points an item added per word it was played in (and how often it '
+      'added any):');
+  final ids = plays.keys.toList()
+    ..sort((a, b) =>
+        (points[b]! / plays[b]!).compareTo(points[a]! / plays[a]!));
+  for (final id in ids) {
+    final n = plays[id]!;
+    print('    ${id.padRight(14)}${(points[id]! / n).toStringAsFixed(1).padLeft(5)}'
+        '  ${pct(fired[id] ?? 0, n).padLeft(4)} of $n plays');
+  }
 }
 
 double winShare((int, int) wn) => wn.$2 == 0 ? 0 : wn.$1 / wn.$2;

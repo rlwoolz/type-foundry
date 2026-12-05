@@ -22,7 +22,7 @@ Tile _tile(String letter, Tuning t, {List<String> items = const []}) =>
 /// Engine with the real items, in the active player's spell phase, with
 /// [hand] as their whole hand.
 GameEngine _spelling(List<Tile> Function(Tuning t) hand, {int seed = 42}) {
-  final e = newEngine(seed: seed, items: loadItems());
+  final e = newEngine(seed: seed, items: loadItems(all: true));
   toSpell(e);
   final p = e.state.activePlayer;
   p.discard.addAll(p.hand);
@@ -51,7 +51,7 @@ void _passRound(GameEngine e) {
 
 void main() {
   final t = loadTuning();
-  final book = itemsById(loadItems());
+  final book = itemsById(loadItems(all: true));
 
   group('scoring with items', () {
     test('Serif next to Double Strike: flat first, then multiply', () {
@@ -106,7 +106,7 @@ void main() {
           (2 * 5 * five).round());
     });
 
-    test('Long Tail adds per letter beyond the 4th, before multipliers', () {
+    test('Long Tail adds per letter beyond its count, before multipliers', () {
       final d = book['long_tail']!;
       final tiles = [
         _tile('E', t, items: ['long_tail']),
@@ -144,6 +144,129 @@ void main() {
         if (b.tileValues.first != 5) hits++;
       }
       expect(hits / n, closeTo(1 / d.number('oneIn'), 0.03));
+    });
+  });
+
+  group('items added in December 2026', () {
+    num f(String id, String key) => book[id]!.number(key);
+
+    test('Full Stop multiplies the word only as the last letter', () {
+      final x = f('full_stop', 'factor');
+      List<Tile> cat(int at) => [
+            for (final (i, l) in ['C', 'A', 'T'].indexed)
+              _tile(l, t, items: [if (i == at) 'full_stop']),
+          ];
+      expect(scoreWord(cat(2), 'CAT', t, items: book).total, (7 * x).round());
+      expect(scoreWord(cat(0), 'CAT', t, items: book).total, 7);
+    });
+
+    test('Twin multiplies its tile when its letter is in the word twice', () {
+      final x = f('twin', 'factor');
+      // E(2) with Twin, E(2), L(2): the pair is there.
+      final eel = [_tile('E', t, items: ['twin']), _tile('E', t), _tile('L', t)];
+      expect(scoreWord(eel, 'EEL', t, items: book).tileValues, [2 * x, 2, 2]);
+      // E with Twin, L, K: no pair.
+      final elk = [_tile('E', t, items: ['twin']), _tile('L', t), _tile('K', t)];
+      expect(scoreWord(elk, 'ELK', t, items: book).total, 2 + 2 + 5);
+      // A starter counts as the other copy.
+      final tee = [
+        _tile('T', t),
+        _tile('E', t, items: ['twin']),
+        Tile(id: _nextId++, letter: 'E', kind: TileKind.starter, rarity: -1),
+      ];
+      expect(scoreWord(tee, 'TEE', t, items: book).tileValues[1], 2 * x);
+    });
+
+    test('Pair adds to its tile and Ditto multiplies the word, on a pair', () {
+      List<Tile> tiles(String letters, String id) => [
+            _tile(letters[0], t, items: [id]),
+            for (final l in letters.substring(1).split('')) _tile(l, t),
+          ];
+      final pair = f('pair', 'amount'), ditto = f('ditto', 'factor');
+      expect(scoreWord(tiles('EEL', 'pair'), 'EEL', t, items: book).tileValues,
+          [2 + pair, 2, 2]);
+      expect(scoreWord(tiles('EEL', 'ditto'), 'EEL', t, items: book).total,
+          (6 * ditto).round());
+      // No pair, no bonus.
+      expect(scoreWord(tiles('ELK', 'pair'), 'ELK', t, items: book).total, 9);
+      expect(scoreWord(tiles('ELK', 'ditto'), 'ELK', t, items: book).total, 9);
+    });
+
+    test('Bridge multiplies a tile with a vowel on each side', () {
+      final x = f('bridge', 'factor');
+      List<Tile> tiles(String letters) => [
+            for (final l in letters.split(''))
+              _tile(l, t, items: [if (l == 'B') 'bridge']),
+          ];
+      expect(scoreWord(tiles('ABE'), 'ABE', t, items: book).tileValues,
+          [2, 3 * x, 2]);
+      expect(scoreWord(tiles('ABT'), 'ABT', t, items: book).total, 7);
+      expect(scoreWord(tiles('BAT'), 'BAT', t, items: book).total, 7);
+    });
+
+    test('Short Hand multiplies short words only', () {
+      final x = f('short_hand', 'factor');
+      final max = f('short_hand', 'maxLength').toInt();
+      List<Tile> word(int n) => [
+            _tile('E', t, items: ['short_hand']),
+            for (var i = 1; i < n; i++) _tile('E', t),
+          ];
+      expect(scoreWord(word(max), 'E' * max, t, items: book).total,
+          (2 * max * t.lengthMultiplierFor(max) * x).round());
+      expect(scoreWord(word(max + 1), 'E' * (max + 1), t, items: book).total,
+          (2 * (max + 1) * t.lengthMultiplierFor(max + 1)).round());
+    });
+
+    test('Mirror takes the value of its best neighbour, before items', () {
+      // A(2) with Mirror between K(5, with Double Strike) and T(2).
+      final tiles = [
+        _tile('K', t, items: ['double_strike']),
+        _tile('A', t, items: ['mirror']),
+        _tile('T', t),
+      ];
+      final b = scoreWord(tiles, 'KAT', t, items: book);
+      expect(b.tileValues[1], 5);
+      final step = b.steps.firstWhere((s) => s.itemId == 'mirror');
+      expect([step.kind, step.amount, step.tileIndex],
+          [ScoreStepKind.tileFlat, 3, 1]);
+      // On the best tile it changes nothing.
+      final top = [_tile('K', t, items: ['mirror']), _tile('A', t), _tile('T', t)];
+      expect(scoreWord(top, 'KAT', t, items: book).steps
+          .where((s) => s.itemId == 'mirror'), isEmpty);
+    });
+
+    test('Umlaut and Consonance count vowels and consonants; Long Tail from '
+        'its count', () {
+      // T E A: 2 vowels, 1 consonant, 3 letters.
+      List<Tile> tea(String id) =>
+          [_tile('T', t, items: [id]), _tile('E', t), _tile('A', t)];
+      final b = scoreWord(tea('umlaut'), 'TEA', t, items: book);
+      expect(b.total, 6 + 2 * f('umlaut', 'amount'));
+      // The word bonus names the tile that holds the item.
+      expect(b.steps.firstWhere((s) => s.itemId == 'umlaut').tileIndex, 0);
+      expect(scoreWord(tea('consonance'), 'TEA', t, items: book).total,
+          6 + f('consonance', 'amount'));
+      final beyond = f('long_tail', 'beyond').toInt();
+      expect(scoreWord(tea('long_tail'), 'TEA', t, items: book).total,
+          6 + (3 - beyond).clamp(0, 3) * f('long_tail', 'amount'));
+    });
+
+    test('Bookmark: a played tile goes back on top of the bag', () {
+      final e = _spelling((t) => [
+            _tile('T', t),
+            _tile('A', t),
+            _tile('K', t, items: ['bookmark']),
+            _tile('E', t),
+            _tile('Z', t, items: ['bookmark']),
+          ]);
+      final p = e.state.activePlayer;
+      final k = p.hand.firstWhere((x) => x.letter == 'K');
+      final z = p.hand.firstWhere((x) => x.letter == 'Z');
+      expect(e.submitWord(_ids(p, 'TAKE')), isNull);
+      expect(p.bag.first.id, k.id);
+      expect(p.discard.map((x) => x.id), isNot(contains(k.id)));
+      // Not played: discarded as usual.
+      expect(p.discard.map((x) => x.id), contains(z.id));
     });
   });
 
@@ -291,7 +414,7 @@ void main() {
       final e = _spelling((t) => [
             _tile('T', t, items: ['gilded']),
             _tile('E', t),
-            _tile('A', t, items: ['full_stop']),
+            _tile('A', t, items: ['full_stop_coins']),
           ]);
       final a = e.state.active;
       final p = e.state.activePlayer;
@@ -302,14 +425,14 @@ void main() {
       final r = e.state.lastResult!;
       expect(r.winner, a);
       expect(r.income[a],
-          base + book['gilded']!.number('coins') + book['full_stop']!.number('coins'));
+          base + book['gilded']!.number('coins') + book['full_stop_coins']!.number('coins'));
       expect(r.incomeParts![a].fromItems,
-          book['gilded']!.number('coins') + book['full_stop']!.number('coins'));
+          book['gilded']!.number('coins') + book['full_stop_coins']!.number('coins'));
     });
 
     test('Full Stop pays nothing when not last', () {
       final e = _spelling((t) => [
-            _tile('A', t, items: ['full_stop']),
+            _tile('A', t, items: ['full_stop_coins']),
             _tile('T', t),
             _tile('E', t),
           ]);

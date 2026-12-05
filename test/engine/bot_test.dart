@@ -17,7 +17,7 @@ Tile starter(int id, String letter) =>
 
 /// Puts exactly [tiles] in the active player's hand, in the spell phase.
 GameEngine withHand(List<Tile> Function(GameEngine e) tiles) {
-  final e = newEngine(items: loadItems());
+  final e = newEngine(items: loadItems(all: true));
   toSpell(e);
   e.state.activePlayer.hand
     ..clear()
@@ -231,6 +231,31 @@ void main() {
     final player = e.state.activePlayer;
     bot.spell(e);
     expect(player.submission!.isPass, isTrue);
+  });
+
+  test('a bot puts each item where it suits', () {
+    final e = newEngine(items: loadItems());
+    e.beginTurn();
+    final t = e.t;
+    final p = e.state.activePlayer;
+    // Silver A (6, starter A too), K (5), E (2, starter E too), U (2).
+    final a = shopTile(900, 'A', t, star: 1), k = shopTile(901, 'K', t);
+    final ee = shopTile(902, 'E', t), u = shopTile(903, 'U', t);
+    p.bench
+      ..clear()
+      ..addAll([a, k, ee, u]);
+    p.itemTray
+      ..clear()
+      ..addAll(['twin', 'bridge', 'mirror', 'double_strike']);
+    perfectBot().attachItems(e);
+    // Twin: the best tile whose letter the player owns twice.
+    expect(a.items, contains('twin'));
+    // Bridge: a consonant.
+    expect(k.items, contains('bridge'));
+    // Mirror: a cheap tile, to sit beside a big one.
+    expect([...ee.items, ...u.items], contains('mirror'));
+    // Double Strike: the most valuable tile with a free slot.
+    expect(a.items, contains('double_strike'));
   });
 
   test('a collector buys toward a Silver of a new letter, not a second Silver',

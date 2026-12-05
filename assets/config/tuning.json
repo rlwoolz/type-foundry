@@ -44,6 +44,7 @@
   "oneOfEachItemPerTile": true,
   "shopItemFromRound": 3,
   "shopItemCost": 6,
+  "vowels": "AEIOU",
 
   "copiesToFuse": [3, 2],
   "ownedLetterWeight": 1.5,

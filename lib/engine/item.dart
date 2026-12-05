@@ -46,6 +46,36 @@ enum EffectKind {
 
   /// When played: next turn draw params.count extra (capped by tuning).
   extraDrawNextTurn,
+
+  /// If the word has this tile's letter at least twice: tile × params.factor.
+  pairTileMultiplier,
+
+  /// If the word has this tile's letter at least twice: tile +params.amount.
+  pairFlat,
+
+  /// If the word has this tile's letter at least twice: word × params.factor.
+  pairWordMultiplier,
+
+  /// If the letters on both sides are vowels ([Tuning.vowels]): tile ×
+  /// params.factor.
+  betweenVowelsMultiplier,
+
+  /// If the word has at most params.maxLength letters: word × params.factor.
+  shortWordMultiplier,
+
+  /// The tile is worth as much as the more valuable of its neighbours (by
+  /// their value before items), if that is more than its own.
+  copyBestNeighbour,
+
+  /// Word gets +params.amount per vowel in it ([Tuning.vowels]).
+  perVowel,
+
+  /// Word gets +params.amount per consonant in it.
+  perConsonant,
+
+  /// When played, the tile goes back on top of the bag instead of the
+  /// discard, so it is drawn again next turn.
+  returnWhenPlayed,
 }
 
 class ItemDef {

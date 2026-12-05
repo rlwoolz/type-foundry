@@ -11,7 +11,7 @@ Robert's stated preferences:
 - Ask before adding any new mechanic. Tune numbers freely in the tuning file.
 
 **Considered and rejected. Do not re-add without asking:**
-flop/community tiles · extra letters or alternate faces on upgraded tiles · item combining/crafting · per-letter innate abilities · "Partner owns 2" badge · buy-XP/levels · coins for word length · selling, merging or itemising starter tiles (exception, Robert, December 2026: removing one starter as the reward for making a Gold is fine, because it is rare and earned; see 3.14) · an "Echo/retrigger" item (Robert, December 2026: still no; "the tile to its right ×2" instead) · moving tiles from bag back to bench.
+flop/community tiles · extra letters or alternate faces on upgraded tiles · item combining/crafting · per-letter innate abilities · "Partner owns 2" badge · buy-XP/levels · coins for word length · selling, merging or itemising starter tiles (exception, Robert, December 2026: removing one starter as the reward for making a Gold is fine, because it is rare and earned; see 3.14) · an "Echo/retrigger" item (Robert, December 2026: still no; "the tile to its right ×2" instead; Mirror, which copies a neighbour's value, he chose to test) · moving tiles from bag back to bench.
 
 Originality: this is its own game. Do not use names, art, card text or layouts from Paperback, Teamfight Tactics or any other game.
 
@@ -102,9 +102,17 @@ How each kind resolves (M3):
 - Score items follow 3.6: Serif's bonus lands on each neighbour before that tile's own multipliers; Long Tail adds to the word before the length multiplier; Capital multiplies the word after it.
 - Arrow (December 2026, Robert's "the tile to its right ×2"; effect `nextTileMultiplier`): multiplies the next letter in the word, after that tile's own multipliers (Double Strike then Arrow: ×4 on that tile). On the last letter it does nothing. The showdown's tile explanation lists it on the tile it multiplied. The computer puts it on its cheapest tile, so a big tile can follow it; its word search tries tile orders, so it uses the Arrow when it can.
 - Lucky is rolled at the showdown with the game's RNG. The spelling preview ignores it and says "maybe more if Lucky".
-- "When played" items resolve at the showdown: coins (Full Stop, Gilded) are added to that showdown's income; Spinner's free rerolls are for the next shop only (unused ones expire when it ends); Magnet's extra tile is drawn with the next hand (total extra capped by `maxExtraDraw`); Blotter gives swaps for the next spelling phase (a swap draws the new tile first, then discards the old one, so it is never the same tile; unused swaps expire).
-- Chameleon: when the tile is placed in the word, a picker asks which letter (its own or a vowel). It scores its own value; the showdown shows the letter played.
-- Anchor: an unplayed Anchor tile stays in hand (also on a pass) and counts toward the next hand.
+- "When played" items resolve at the showdown: Magnet's extra tile is drawn with the next hand (total extra capped by `maxExtraDraw`). Bookmark: a played Bookmark tile goes on top of the bag instead of the discard, so it is in the next hand (an unplayed one is discarded as usual).
+- Items added in December 2026 (Robert's picks and ideas; 3.18 has the simulation):
+  - Pair items look at the letters as played: Twin (its tile ×3), Pair (its tile +4) and Ditto (word ×1.5) work when the word has the item's letter at least twice; a starter counts as the other copy. Three forms of one idea, to let the simulation choose.
+  - Bridge: its tile ×3 when the letters on both sides are vowels (`vowels` in tuning.json, AEIOU).
+  - Short Hand: word ×2 for words of 4 letters or fewer.
+  - Mirror: its tile is worth as much as the more valuable neighbour, by value before items (a Double Strike on the neighbour is not copied). Shown as a bonus on the tile.
+  - Umlaut and Consonance: +1 to the word per vowel or per consonant. Long Tail now counts from the 3rd letter (+1 per letter after the 3rd).
+  - Full Stop now multiplies the word ×1.5 when last (the mirror of Capital); the coin version is switched off.
+  - Word bonuses carry the index of the tile that holds the item, so the showdown's tile explanation credits the right tile.
+  - The computer puts Mirror on its cheapest tile (like Arrow), Twin, Pair and Ditto on its best tile whose letter it owns twice, and Bridge on its best consonant.
+- Switched off in December 2026 (Robert): Chameleon, Spinner, Full Stop's coins (`full_stop_coins`), Blotter, Gilded and Anchor. Their entries stay in items.json with `"enabled": false`, and the engine still supports their effects (`wildLetter`, `freeRerollsNextShop`, `positionCoins`, `cycleNextTurn`, `coinsWhenPlayed`, `keepIfUnused`), so any of them can come back by flipping the flag. A saved game holding one of them simply ignores it.
 - Where to attach: in the shop (bench or In play row, so any zone) and while spelling (hand and word tiles). Tap the item, then the tile; tiles that can take it light up; a Cancel / Attach dialog confirms. Selling returns items to the tray; match 3 carries them over.
 - Item texts are built from the numbers in items.json (`Strings.itemText`), so changing a number there updates the text.
 
@@ -114,15 +122,21 @@ How each kind resolves (M3):
 | lucky | Lucky | 1-in-3 chance this tile ×3 (rolled at showdown) | tile multiplier |
 | serif | Serif | Tiles on either side +2 | flat on neighbours |
 | arrow | Arrow | The tile to its right ×2 | multiplier on the next tile |
-| long_tail | Long Tail | +1 per letter beyond the 4th | flat on word |
+| long_tail | Long Tail | +1 per letter after the 3rd | flat on word |
 | capital | Capital | If first letter: word ×1.5 | word multiplier |
-| full_stop | Full Stop | If last letter: +3 coins | coins at showdown |
-| gilded | Gilded | +1 coin when played | coins at showdown |
-| spinner | Spinner | 1 free reroll in your next shop when played | next turn |
-| chameleon | Chameleon | May be played as any vowel (choose when placing) | spelling |
-| anchor | Anchor | If unused, stays in hand (counts toward next hand) | hand |
-| blotter | Blotter | When played: next turn, after drawing, may discard 1 and draw 1 | next turn |
+| full_stop | Full Stop | If last letter: word ×1.5 | word multiplier |
 | magnet | Magnet | When played: next turn draw 1 extra (max +1 total) | next turn |
+| twin | Twin | If its letter is in the word twice: this tile ×3 | tile multiplier |
+| pair | Pair | If its letter is in the word twice: this tile +4 | flat on tile |
+| ditto | Ditto | If its letter is in the word twice: word ×1.5 | word multiplier |
+| bridge | Bridge | Between two vowels: this tile ×3 | tile multiplier |
+| short_hand | Short Hand | Words of 4 letters or fewer: word ×2 | word multiplier |
+| mirror | Mirror | Worth as much as the best tile beside it | value of the tile |
+| bookmark | Bookmark | When played, goes back on top of your bag | next turn |
+| umlaut | Umlaut | +1 per vowel in the word | flat on word |
+| consonance | Consonance | +1 per consonant in the word | flat on word |
+
+Switched off (December 2026): Full Stop's coins (If last letter: +3 coins), Gilded (+1 coin when played), Spinner (1 free reroll next shop), Chameleon (may be played as any vowel), Anchor (stays in hand if unused), Blotter (next turn, swap 1 tile from your hand).
 
 ### 3.9 Tuning targets
 - About 5–6 Silvers per player per game (Robert raised this from 3–5 in M2); about one Gold per game across both players.
@@ -308,6 +322,51 @@ Simulation (4000 games per line, casual v casual, current coins; "reaches Silver
 - Ranking letters into tiers by how easy they are to use (Robert's alternative) would add a second ladder beside value; the letter win rates suggest value already prices difficulty fairly, except that the four epic letters (J Q X Z, -4 to -7) lag a little.
 - **Kept (Robert, December 2026): the rising odds.** How to play now says "Rarer letters turn up more often as the game goes on" (only while `Tuning.rarerLettersRise`, i.e. the last odds row has a bigger share of non-common letters than the first), so an early rare letter reads as an investment.
 
+### 3.18 New items, round two (December 2026)
+Robert switched off Chameleon, Spinner, Full Stop's coins, Blotter, Gilded and Anchor, moved Long Tail to count from the 3rd letter, and asked to test Twin, Bridge, Short Hand, Mirror, Bookmark, Umlaut (+1 per vowel), Consonance (+1 per consonant), Full Stop as word ×1.5 when last, and a bonus for a letter that is in the word twice in three forms (Twin: tile ×3, Pair: tile +4, Ditto: word ×1.5). Then cut back to about 13.
+
+The simulator now prints, per item, the points it added per word it was played in (score with it minus without it, other items in place; Lucky counts its expected share) and how often it added any. Magnet and Bookmark add no points themselves; a Bookmark tile was played about 1.6 times as often as other item tiles. `--items <file>` runs a different item list.
+
+All 17 candidates (two samples of 4000 games, casual v casual, averaged; win % of players who had the item):
+
+| Item | Win % | Points per play | Adds something |
+|---|---|---|---|
+| Short Hand (≤4 letters: word ×2) | 56 | 22.8 | 94% |
+| Double Strike | 53 | 14.2 | 100% |
+| Bookmark | 51.5 | - | - |
+| Bridge (×3) | 50 | 11.8 | 42% |
+| Capital | 49 | 9.1 | 68% |
+| Magnet | 49 | - | - |
+| Serif | 48.5 | 4.7 | 100% |
+| Lucky | 48.5 | 10.2 | 100% |
+| Arrow | 48 | 6.6 | 92% |
+| Consonance | 48 | 4.3 | 100% |
+| Full Stop (word ×1.5) | 47.5 | 8.0 | 61% |
+| Twin (tile ×3) | 47.5 | 5.0 | 26% |
+| Umlaut | 46.5 | 2.6 | 99% |
+| Long Tail (after the 3rd) | 46.5 | 2.7 | 89% |
+| Mirror | 45 | 4.2 | 47% |
+| Ditto (word ×1.5) | 45 | 3.4 | 25% |
+| Pair (tile +4) | 43 | 1.4 | 21% |
+
+The old 13 in the same conditions: Chameleon 56, Double Strike 55, Magnet 51, Lucky, Blotter, Capital and Serif 49, Arrow 48, Full Stop (coins) 47, Spinner, Gilded and Long Tail (after the 4th) 46, Anchor 43.
+
+- Of the three pair forms, Twin (tile ×3) does best; a doubled letter turns up in only about a quarter of the words played.
+- Short Hand at ×2 is the strongest item: the computer gladly plays short words to double them.
+- A proposed 13 (the 17 less Pair, Ditto, Umlaut and Long Tail), as is and with Short Hand ×1.5 and Twin ×4 (4000 games; the tuned line averaged over two samples):
+
+| Item set | Golds per game | Silvers per player | Score, rounds 13+ | 7+ letter words, rounds 13+ | Chaser | Collector | Comebacks | Item win % range |
+|---|---|---|---|---|---|---|---|---|
+| old 13 | 0.84 | 4.3 | 43.5 | 16% | 52 | 44 | 30% | 43-56 |
+| 17 candidates | 0.79 | 4.2 | 44.7 | 10% | 52-55 | 41-44 | 28-29% | 43-56 |
+| proposed 13 | 0.79 | 4.2 | 48.2 | 10% | 57 | 40 | 28% | 45-57 |
+| proposed 13, Short Hand ×1.5, Twin ×4 | 0.80 | 4.2 | 46.1 | 10% | 56-57 | 40-43 | 29-30% | 45.5-53.5 |
+
+- With the tweaks: Short Hand 50% (9.7 points per play), Twin 47.5% (7.4). Every item then sits between Mirror (45.5) and Double Strike (53.5), a tighter spread than the old set's.
+- Median game 13 rounds in every line; the skill gaps did not move (strong v casual 63-64%).
+- Long words are rarer late (7+ letters in 10% of words after round 12, was 16%): Chameleon helped long words, and Short Hand rewards short ones.
+- Watch: the one-letter chaser rises to 56-57% with the proposed 13 (52% before); a Bookmark or Short Hand on its Gold likely helps it.
+
 ## 4. Parameterization
 
 **Rule: no gameplay number, content list, colour, size, duration or user-facing string is a literal in logic or widget code.**
@@ -315,7 +374,7 @@ Simulation (4000 games per line, casual v casual, current coins; "reaches Silver
 ### 4.1 Gameplay: `assets/config/tuning.json` → `Tuning`
 - `Tuning.fromJson` with a default for every key; the engine takes a `Tuning` object and does no file IO.
 - App loads it with `rootBundle`; tools load it with `dart:io` and accept `--tuning <path>` and `--set key=value` overrides.
-- Contains: hand size (starting size, growth per Silver letter, maximum), bench size, shop size, min word length, no-repeat flag, starters, starting coins, reroll cost, stipend schedule, interest step, cap and coins per step (`interestPerStep`), loser bonus, starting HP, damage schedule, margin thresholds, length multipliers, max extra draw, sell refund rates, draft rounds and size, star table (value multiplier, slots), copies to fuse per star, rarity table (cost, base value, pool copies, letters), odds-by-round table, owned-letter weight, two shop switches: `favourFromNextTurn` and `topStarLeavesShop` (3.4), and `topStarRemovesStarter` (3.4, 3.14); `oneOfEachItemPerTile` (3.8); the item for sale, `shopItemFromRound` (0 = none) and `shopItemCost` (3.15).
+- Contains: hand size (starting size, growth per Silver letter, maximum), bench size, shop size, min word length, no-repeat flag, starters, starting coins, reroll cost, stipend schedule, interest step, cap and coins per step (`interestPerStep`), loser bonus, starting HP, damage schedule, margin thresholds, length multipliers, max extra draw, sell refund rates, draft rounds and size, star table (value multiplier, slots), copies to fuse per star, rarity table (cost, base value, pool copies, letters), odds-by-round table, owned-letter weight, two shop switches: `favourFromNextTurn` and `topStarLeavesShop` (3.4), and `topStarRemovesStarter` (3.4, 3.14); `oneOfEachItemPerTile` (3.8); the item for sale, `shopItemFromRound` (0 = none) and `shopItemCost` (3.15); `vowels`, the letters items count as vowels (3.8).
 
 ### 4.2 Content: `assets/config/items.json`
 Each item: `id`, `effect` (one of a fixed set of effect kinds implemented in code), `params` (its numbers), `enabled`. New items of an existing kind need only JSON; a new kind needs code plus one registry entry.

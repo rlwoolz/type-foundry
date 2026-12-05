@@ -331,6 +331,17 @@ abstract final class Strings {
     'long_tail': 'Long Tail',
     'capital': 'Capital',
     'full_stop': 'Full Stop',
+    'twin': 'Twin',
+    'pair': 'Pair',
+    'ditto': 'Ditto',
+    'bridge': 'Bridge',
+    'short_hand': 'Short Hand',
+    'mirror': 'Mirror',
+    'bookmark': 'Bookmark',
+    'umlaut': 'Umlaut',
+    'consonance': 'Consonance',
+    // Switched off in items.json (December 2026); kept so they can return.
+    'full_stop_coins': 'Full Stop',
     'gilded': 'Gilded',
     'spinner': 'Spinner',
     'chameleon': 'Chameleon',
@@ -342,6 +353,7 @@ abstract final class Strings {
   static String itemName(String id) => itemNames[id] ?? id;
 
   static const vowels = 'AEIOU';
+  static const ifLetterTwice = 'If its letter is in the word twice';
 
   /// An item's one-line effect, built from its numbers in items.json.
   static String itemText(ItemDef d) {
@@ -373,6 +385,18 @@ abstract final class Strings {
           'from your hand',
       EffectKind.extraDrawNextTurn => 'If played: draw ${count('count')} extra '
           '${plural(count('count'), 'tile', 'tiles')} next turn',
+      EffectKind.pairTileMultiplier =>
+        '$ifLetterTwice: this tile ×${n('factor')}',
+      EffectKind.pairFlat => '$ifLetterTwice: this tile +${n('amount')}',
+      EffectKind.pairWordMultiplier => '$ifLetterTwice: word ×${n('factor')}',
+      EffectKind.betweenVowelsMultiplier =>
+        'Between two vowels: this tile ×${n('factor')}',
+      EffectKind.shortWordMultiplier =>
+        'Words of ${n('maxLength')} letters or fewer: word ×${n('factor')}',
+      EffectKind.copyBestNeighbour => 'Worth as much as the best tile beside it',
+      EffectKind.perVowel => '+${n('amount')} per vowel in the word',
+      EffectKind.perConsonant => '+${n('amount')} per consonant in the word',
+      EffectKind.returnWhenPlayed => 'When played, goes back on top of your bag',
     };
   }
 

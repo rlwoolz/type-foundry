@@ -33,10 +33,17 @@ import 'package:type_foundry/ui/widgets/tile_view.dart';
 WordList? _words;
 WordFinder? _finder;
 
-GameAssets _testAssets() {
+GameAssets _testAssets({bool allItems = false}) {
   dynamic json(String path) => jsonDecode(File(path).readAsStringSync());
   final tuning = Tuning.fromJson(json('assets/config/tuning.json'));
-  final items = parseItems(json('assets/config/items.json') as List);
+  final itemsJson = json('assets/config/items.json') as List;
+  // allItems: the switched-off items too, for tests of their effects.
+  final items = allItems
+      ? [
+          for (final e in itemsJson)
+            ItemDef.fromJson(Map<String, dynamic>.from(e as Map))
+        ]
+      : parseItems(itemsJson);
   final app = json('assets/config/app.json') as Map;
   final themes = {
     for (final id in app['themes'] as List)
@@ -382,7 +389,7 @@ void main() {
   testWidgets('a Chameleon tile asks which letter to play it as',
       (tester) async {
     _landscape(tester);
-    final assets = _testAssets();
+    final assets = _testAssets(allItems: true);
     final t = assets.tuning;
     final e = _engine(assets);
     e.beginTurn();

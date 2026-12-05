@@ -88,9 +88,11 @@ void main() {
   });
 
   test('items.json parses with known effects', () {
-    final items = parseItems(
-        jsonDecode(File('assets/config/items.json').readAsStringSync()) as List);
-    expect(items.length, 13);
-    expect(items.map((i) => i.id).toSet().length, 13);
+    final json =
+        jsonDecode(File('assets/config/items.json').readAsStringSync()) as List;
+    final items = parseItems(json);
+    expect(items.length, 17);
+    // Ids are unique, switched-off items included.
+    expect(json.map((e) => (e as Map)['id']).toSet().length, json.length);
   });
 }

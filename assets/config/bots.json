@@ -2,18 +2,22 @@
   "defaultLevel": 3,
   "draftOrder": [
     "double_strike",
-    "chameleon",
     "capital",
-    "blotter",
+    "full_stop",
+    "twin",
+    "ditto",
+    "pair",
+    "short_hand",
     "magnet",
     "serif",
     "arrow",
-    "gilded",
+    "bridge",
     "lucky",
+    "bookmark",
+    "mirror",
     "long_tail",
-    "spinner",
-    "full_stop",
-    "anchor"
+    "umlaut",
+    "consonance"
   ],
   "levels": [
     {"vocabulary": 0.2, "sight": 0.5, "policies": ["roller", "saver"], "draft": "random"},

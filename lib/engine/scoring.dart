@@ -144,9 +144,49 @@ ScoreBreakdown scoreWord(
   final tileValues = <num>[];
   var running = 0.0;
 
+  // The letters as played (a Chameleon tile counts as its chosen letter).
+  final played = word.length == n
+      ? word.toUpperCase()
+      : tiles.map((x) => x.letter).join().toUpperCase();
+  final vowelCount = played.split('').where(t.isVowel).length;
+  bool paired(int i) =>
+      played.split('').where((c) => c == played[i]).length >= 2;
+  bool betweenVowels(int i) =>
+      i > 0 && i < n - 1 && t.isVowel(played[i - 1]) && t.isVowel(played[i + 1]);
+
   // 1. Tiles.
   for (var i = 0; i < n; i++) {
     num value = tiles[i].baseValue(t);
+    // Mirror: as much as the more valuable neighbour, by value before items.
+    for (final d in defs[i]) {
+      if (d.effect != EffectKind.copyBestNeighbour) continue;
+      var best = value;
+      for (final j in [i - 1, i + 1]) {
+        if (j >= 0 && j < n && tiles[j].baseValue(t) > best) {
+          best = tiles[j].baseValue(t);
+        }
+      }
+      if (best <= value) continue;
+      steps.add(ScoreStep(
+          kind: ScoreStepKind.tileFlat,
+          amount: best - value,
+          running: running,
+          tileIndex: i,
+          itemId: d.id));
+      value = best;
+    }
+    // Flat bonuses on the tile itself.
+    for (final d in defs[i]) {
+      if (d.effect != EffectKind.pairFlat || !paired(i)) continue;
+      final amount = d.number('amount');
+      value += amount;
+      steps.add(ScoreStep(
+          kind: ScoreStepKind.tileFlat,
+          amount: amount,
+          running: running,
+          tileIndex: i,
+          itemId: d.id));
+    }
     // Flat bonuses from the neighbours' items.
     for (final j in [i - 1, i + 1]) {
       if (j < 0 || j >= n) continue;
@@ -169,6 +209,8 @@ ScoreBreakdown scoreWord(
           EffectKind.tileMultiplier => true,
           EffectKind.chanceTileMultiplier =>
             rng != null && rng.oneIn(d.number('oneIn').toInt()),
+          EffectKind.pairTileMultiplier => paired(i),
+          EffectKind.betweenVowelsMultiplier => betweenVowels(i),
           _ => false,
         })
           d,
@@ -193,14 +235,24 @@ ScoreBreakdown scoreWord(
   }
 
   // 2. Word: flat bonuses, then multipliers.
-  for (final d in defs.expand((x) => x)) {
-    if (d.effect != EffectKind.perLetterBeyond) continue;
-    final extra = n - d.number('beyond');
-    if (extra <= 0) continue;
-    final bonus = extra * d.number('amount');
-    running += bonus;
-    steps.add(ScoreStep(
-        kind: ScoreStepKind.wordFlat, amount: bonus, running: running, itemId: d.id));
+  for (var i = 0; i < n; i++) {
+    for (final d in defs[i]) {
+      final count = switch (d.effect) {
+        EffectKind.perLetterBeyond => n - d.number('beyond'),
+        EffectKind.perVowel => vowelCount,
+        EffectKind.perConsonant => n - vowelCount,
+        _ => 0,
+      };
+      if (count <= 0) continue;
+      final bonus = count * d.number('amount');
+      running += bonus;
+      steps.add(ScoreStep(
+          kind: ScoreStepKind.wordFlat,
+          amount: bonus,
+          running: running,
+          tileIndex: i,
+          itemId: d.id));
+    }
   }
 
   final lengthMult = t.lengthMultiplierFor(n);
@@ -212,9 +264,13 @@ ScoreBreakdown scoreWord(
 
   for (var i = 0; i < n; i++) {
     for (final d in defs[i]) {
-      if (d.effect != EffectKind.positionWordMultiplier || !d.atPosition(i, n)) {
-        continue;
-      }
+      final applies = switch (d.effect) {
+        EffectKind.positionWordMultiplier => d.atPosition(i, n),
+        EffectKind.pairWordMultiplier => paired(i),
+        EffectKind.shortWordMultiplier => n <= d.number('maxLength'),
+        _ => false,
+      };
+      if (!applies) continue;
       final factor = d.number('factor');
       running *= factor;
       steps.add(ScoreStep(

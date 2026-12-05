@@ -556,11 +556,15 @@ class GameEngine {
 
   void _endSpell(PlayerState p, {required Set<int> used}) {
     // Every hand tile goes to the discard, except unused ones with an item
-    // that keeps them in hand (Anchor). Unused swaps expire.
+    // that keeps them in hand (Anchor) and played ones with an item that
+    // puts them back on top of the bag (Bookmark). Unused swaps expire.
     bool keep(Tile x) =>
         !used.contains(x.id) && _hasEffect(x, EffectKind.keepIfUnused);
+    bool backOnTop(Tile x) =>
+        used.contains(x.id) && _hasEffect(x, EffectKind.returnWhenPlayed);
     final kept = p.hand.where(keep).toList();
-    p.discard.addAll(p.hand.where((x) => !keep(x)));
+    p.bag.insertAll(0, p.hand.where(backOnTop));
+    p.discard.addAll(p.hand.where((x) => !keep(x) && !backOnTop(x)));
     p.hand
       ..clear()
       ..addAll(kept);

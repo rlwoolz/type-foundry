@@ -366,24 +366,48 @@ class Bot {
     return true;
   }
 
-  /// Attaches every tray item to the most valuable tile that can take it,
-  /// except an item for the next tile: that goes on the least valuable, so
-  /// a big tile can follow it.
+  /// Attaches every tray item to the tile that suits it best (see
+  /// [_attachWish]).
   void attachItems(GameEngine e) {
     final p = e.state.activePlayer;
     for (final id in List.of(p.itemTray)) {
-      final sign =
-          e.itemDefs[id]?.effect == EffectKind.nextTileMultiplier ? -1 : 1;
+      final d = e.itemDefs[id];
       Tile? best;
+      (bool, num)? bestWish;
       for (final x in p.ownedTiles) {
         if (e.attachRefusal(id, x) != null) continue;
-        if (best == null ||
-            sign * x.baseValue(e.t) > sign * best.baseValue(e.t)) {
+        final wish = _attachWish(e, p, d, x);
+        if (bestWish == null ||
+            (wish.$1 && !bestWish.$1) ||
+            (wish.$1 == bestWish.$1 && wish.$2 > bestWish.$2)) {
           best = x;
+          bestWish = wish;
         }
       }
       if (best != null) e.attachItem(id, best.id);
     }
+  }
+
+  /// How well item [d] suits tile [x]: tiles with the first part true come
+  /// first, then the higher second part. Most items go on the most valuable
+  /// tile. Items that help a neighbour (Arrow, Mirror) go on the least
+  /// valuable, so a big tile can sit beside it. Twin items prefer a letter
+  /// the player owns twice; Bridge prefers a consonant.
+  (bool, num) _attachWish(
+      GameEngine e, PlayerState p, ItemDef? d, Tile x) {
+    final value = x.baseValue(e.t);
+    return switch (d?.effect) {
+      EffectKind.nextTileMultiplier || EffectKind.copyBestNeighbour => (
+          false,
+          -value
+        ),
+      EffectKind.pairTileMultiplier ||
+      EffectKind.pairFlat ||
+      EffectKind.pairWordMultiplier =>
+        (p.ownedTiles.any((y) => y.id != x.id && y.letter == x.letter), value),
+      EffectKind.betweenVowelsMultiplier => (!e.t.isVowel(x.letter), value),
+      _ => (false, value),
+    };
   }
 
   // --------------------------------------------------------------- spell
