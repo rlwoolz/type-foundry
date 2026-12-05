@@ -26,7 +26,30 @@ class ShopPolicy {
       required this.maxRerolls,
       this.focus = false,
       this.spread = false,
-      this.goForGoldAt});
+      this.goForGoldAt,
+      this.pairsOnly = false,
+      this.newMaxRarity,
+      this.maxLetters,
+      this.rerollReserve,
+      this.itemReserve});
+
+  /// Buys a letter it does not own only when the shop shows two or more
+  /// copies of it at once (and then buys them all).
+  final bool pairsOnly;
+
+  /// Buys a letter it does not own only up to this rarity (index into
+  /// [Tuning.rarities]); null: any.
+  final int? newMaxRarity;
+
+  /// Letters (not yet at the top star) it collects at once at most; null:
+  /// no limit.
+  final int? maxLetters;
+
+  /// Coins kept back when rerolling; null: [reserve].
+  final int Function(Tuning t)? rerollReserve;
+
+  /// Coins kept back when buying the item for sale; null: [reserve].
+  final int Function(Tuning t)? itemReserve;
 
   final String name;
   final String describe;
@@ -81,6 +104,25 @@ final List<ShopPolicy> shopPolicies = [
       newPerTurn: 2,
       maxRerolls: 2,
       spread: true),
+  // The two styles below keep the bag small: few different letters, so
+  // few single tiles that never become a Silver (DESIGN.md 3.20).
+  ShopPolicy('focused', 'balanced, but collects at most 4 letters at once',
+      reserve: (t) => t.interestStep,
+      newPerTurn: 1,
+      maxRerolls: 2,
+      maxLetters: 4),
+  ShopPolicy(
+      'patient',
+      'collects 3 cheap letters, each started from a pair in the shop; '
+          'rerolls and buys items only with coins above full interest',
+      reserve: (t) => 0,
+      newPerTurn: 1,
+      maxRerolls: _unlimited,
+      pairsOnly: true,
+      newMaxRarity: 1,
+      maxLetters: 3,
+      rerollReserve: (t) => t.interestStep * t.interestCap,
+      itemReserve: (t) => t.interestStep * t.interestCap),
 ];
 
 ShopPolicy shopPolicyNamed(String name) => shopPolicies.firstWhere(
@@ -285,6 +327,30 @@ class Bot {
         : _owns(p, letter) &&
             !(spreading() && p.lettersAtStar(1).contains(letter));
     int newAllowed() => focus && _target(e, p) != null ? 0 : policy.newPerTurn;
+    final rerollReserve = allIn ? 0 : (policy.rerollReserve ?? policy.reserve)(t);
+    final itemReserve = allIn ? 0 : (policy.itemReserve ?? policy.reserve)(t);
+    // Whether a letter it does not own suits the policy.
+    bool newOk(Tile x) {
+      if (policy.newMaxRarity != null && x.rarity > policy.newMaxRarity!) {
+        return false;
+      }
+      if (policy.pairsOnly &&
+          p.shop.where((y) => y?.letter == x.letter).length < 2) {
+        return false;
+      }
+      final most = policy.maxLetters;
+      if (most != null) {
+        final top = t.copiesInStar(t.maxStar);
+        final worth = <String, int>{};
+        for (final y in p.ownedTiles) {
+          if (!y.isStarter) {
+            worth[y.letter] = (worth[y.letter] ?? 0) + e.copiesIn(y);
+          }
+        }
+        if (worth.values.where((w) => w < top).length >= most) return false;
+      }
+      return true;
+    }
 
     bool tryBuy(int slot) {
       final letter = p.shop[slot]?.letter;
@@ -313,6 +379,7 @@ class Bot {
           if (p.coins - cost >= reserve) boughtAny |= tryBuy(i);
         } else if (!_owns(p, x.letter) &&
             newBought < newAllowed() &&
+            newOk(x) &&
             p.coins - cost >= reserve) {
           if (tryBuy(i)) {
             newBought++;
@@ -323,8 +390,9 @@ class Bot {
       if (boughtAny) continue;
       // The item for sale comes before a reroll (which would change it),
       // except for a bot chasing one letter.
-      if (!focus && _buyShopItem(e, reserve)) continue;
-      final canReroll = p.freeRerolls > 0 || p.coins - t.rerollCost >= reserve;
+      if (!focus && _buyShopItem(e, itemReserve)) continue;
+      final canReroll =
+          p.freeRerolls > 0 || p.coins - t.rerollCost >= rerollReserve;
       if (rerolls < maxRerolls && canReroll && e.reroll() == null) {
         rerolls++;
         stats.rerolls++;
@@ -332,7 +400,7 @@ class Bot {
       }
       break;
     }
-    _buyShopItem(e, reserve);
+    _buyShopItem(e, itemReserve);
 
     while (p.starterRemovals > 0) {
       final starter = _starterToRemove(e, p);

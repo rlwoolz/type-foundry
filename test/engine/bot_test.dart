@@ -277,6 +277,75 @@ void main() {
     }
   });
 
+  test('a patient bot starts a letter only from a pair of cheap letters', () {
+    for (final (name, buysT, buysL) in [
+      ('patient', false, true),
+      ('balanced', true, false),
+    ]) {
+      final e = newEngine(items: loadItems());
+      e.beginTurn();
+      final t = e.t;
+      final p = e.state.activePlayer;
+      // One T, a pair of L (cheap) and a pair of K (not cheap).
+      p.shop
+        ..clear()
+        ..addAll([
+          shopTile(900, 'T', t),
+          shopTile(901, 'L', t),
+          shopTile(902, 'L', t),
+          shopTile(903, 'K', t),
+          shopTile(904, 'K', t),
+        ]);
+      // Coins for the cheap letters above balanced's reserve; too few for
+      // the patient bot to reroll.
+      p.coins = t.interestStep + 3 * e.costOf(p.shop[0]!);
+      final bot = Bot(policy: shopPolicyNamed(name))..shop(e);
+      List<String> owned() =>
+          [for (final x in p.ownedTiles) if (!x.isStarter) x.letter];
+      expect(owned().contains('T'), buysT, reason: name);
+      expect(owned().where((l) => l == 'L').length, buysL ? 2 : 0,
+          reason: name);
+      expect(owned(), isNot(contains('K')), reason: name);
+      if (name == 'patient') expect(bot.stats.rerolls, 0);
+    }
+  });
+
+  test('a patient bot rerolls only with coins above full interest', () {
+    for (final spare in [false, true]) {
+      final e = newEngine(items: loadItems());
+      e.beginTurn();
+      final t = e.t;
+      final p = e.state.activePlayer;
+      p.shop.fillRange(0, p.shop.length, null);
+      p.coins = t.interestStep * t.interestCap + t.rerollCost - (spare ? 0 : 1);
+      final bot = Bot(policy: shopPolicyNamed('patient'))..shop(e);
+      expect(bot.stats.rerolls > 0, spare);
+      expect(p.coins, greaterThanOrEqualTo(
+          spare ? 0 : t.interestStep * t.interestCap));
+    }
+  });
+
+  test('a focused bot collects at most 4 letters at once', () {
+    for (final ownedLetters in ['DGB', 'DGBC']) {
+      final e = newEngine(items: loadItems());
+      e.beginTurn();
+      final t = e.t;
+      final p = e.state.activePlayer;
+      p.bag.addAll([
+        for (final (i, l) in ownedLetters.split('').indexed)
+          shopTile(900 + i, l, t),
+      ]);
+      p.shop
+        ..clear()
+        ..addAll([shopTile(910, 'T', t)]);
+      // Enough for the T above its reserve, not for a reroll after it.
+      p.coins = t.interestStep + e.costOf(p.shop[0]!);
+      Bot(policy: shopPolicyNamed('focused')).shop(e);
+      final boughtT = p.ownedTiles.any((x) => !x.isStarter && x.letter == 'T');
+      expect(boughtT, ownedLetters.length < 4, reason: ownedLetters);
+    }
+  });
+
   test('a bot that may remove a starter removes one it has another tile of',
       () {
     final t = Tuning.fromJson(

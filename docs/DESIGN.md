@@ -169,7 +169,7 @@ Switched off (December 2026): Long Tail (+1 per letter after the 3rd), Pair (if 
 - Watch item: the starters are the eight easiest letters, so 7-letter words may come too readily early. Answered in December 2026 by the growing hand (3.3), which starts at 5.
 
 ### 3.10 Shop-odds results (M2, `dart run tool/shop_odds.dart`)
-Bots shop only (they pass every word), 13 rounds, 1000 games per matchup. Policies: **saver** keeps max interest; **balanced** keeps one interest step and rerolls up to twice a turn; **roller** spends everything; **opportunist** is balanced until it owns a Silver + 1 more of a letter, then goes all in on it; **chaser** picks one letter from the start. "Silvers" counts every Silver made, including ones later fused into a Gold.
+Bots shop only (they pass every word), 13 rounds, 1000 games per matchup. Policies: **saver** keeps max interest; **balanced** keeps one interest step and rerolls up to twice a turn; **roller** spends everything; **opportunist** is balanced until it owns a Silver + 1 more of a letter, then goes all in on it; **chaser** picks one letter from the start. Two more since December 2026 (3.20; not in the tables of this section): **focused** is balanced but collects at most 4 letters at once; **patient** collects 3 cheap letters (2 or 3 coins), each started from a pair in the shop, and rerolls and buys items only with coins above full interest. "Silvers" counts every Silver made, including ones later fused into a Gold.
 
 Current tuning (2 Silvers → Gold, `ownedLetterWeight` 1.5, favour from next turn, Gold leaves the shop, interest cap 5; 2000 games per matchup, December 2026). The saver now keeps 25 coins for full interest, so its first Silver comes later.
 
@@ -208,21 +208,27 @@ One person can play against the computer at a chosen difficulty, 1 (very easy) t
 |---|---|---|---|---|
 | 1 Very easy | 20% (some everyday words) | 0.5 | roller, saver | random |
 | 2 Easy | 30% (everyday words) | 0.6 | saver, collector | random |
-| 3 Medium (default) | 40% | 0.65 | collector, balanced | random |
-| 4 Hard | 63% (all but word-game words) | 0.85 | balanced, opportunist | random |
-| 5 Very hard | all | 1.0 (always the best word) | opportunist | best |
+| 3 Medium (default) | 40% | 0.65 | balanced, opportunist | random |
+| 4 Hard | 63% (all but word-game words) | 0.85 | opportunist, focused | random |
+| 5 Very hard | all | 1.0 (always the best word) | patient | best |
 
-Win rate of each level against reference bots with a random shop style (`dart run tool/simulate.dart --levels`, 300 games per cell, current rules, December 2026):
+Levels 3 to 5 changed in December 2026 (3.20): Robert had never lost to level 5, because every style the computer had bought too many different letters. Level 5 now shops his way (patient), level 4 half the time with the focused style, and level 3 swapped the collector for the opportunist to keep the steps even. The new level 5 beats the old one in 88% of games.
+
+Win rate of each level against reference bots with a random shop style (`dart run tool/simulate.dart --levels`, 300 games per cell, current rules, December 2026). The reference bots now pick from all eight styles, so in a quarter of their games they shop well (focused or patient); that is why levels 1 to 3 score lower here than in the table before it (kept below).
 
 | Level | v weak | v casual | v strong | v perfect speller | v next level |
 |---|---|---|---|---|---|
-| 1 | 29% | 19% | 10% | 7% | 30% |
-| 2 | 43% | 34% | 20% | 15% | 31% |
-| 3 | 53% | 50% | 35% | 22% | 22% |
-| 4 | 80% | 66% | 59% | 49% | 19% |
-| 5 | 93% | 91% | 82% | 72% | – |
+| 1 | 23% | 19% | 14% | 9% | 37% |
+| 2 | 34% | 22% | 15% | 13% | 26% |
+| 3 | 55% | 41% | 32% | 26% | 27% |
+| 4 | 80% | 70% | 61% | 55% | 17% |
+| 5 | 95% | 91% | 88% | 84% | – |
 
-(300 games per cell moves a cell by about 3 points; this is with the Gold's starter removal on, which moved no cell by more than 5. Recalibrated in December 2026 after the growing hand and the commonness ranking: with the old levels, level 1 won 36% against casual spellers and level 5 84%, because every bot now knows the most useful, everyday words first and the gaps between spellers narrowed (3.14). Before that: 25% / 40% / 50% / 65% / all, sights 0.55 / 0.65 / 0.75 / 0.8 / 1.0; level 5 chased one letter, which is no longer the strongest style.) A casual player should beat 1 and 2 most of the time and find 3 an even match; 5 wins most games even against a perfect speller, because it also shops the strongest way and drafts the best items. To make a level easier or harder, edit its numbers in bots.json and rerun `--levels`.
+Against a person who shops Robert's way (the patient style, drafting the best items), level 5 wins 66% if they spell strongly and 72% if casually (3.20).
+
+Before that change (levels 3 to 5: collector/balanced, balanced/opportunist, opportunist; reference bots from the first six styles): level 1 29% / 19% / 10% / 7%, next 30%; level 2 43% / 34% / 20% / 15%, next 31%; level 3 53% / 50% / 35% / 22%, next 22%; level 4 80% / 66% / 59% / 49%, next 19%; level 5 93% / 91% / 82% / 72%.
+
+(300 games per cell moves a cell by about 3 points; the older table is with the Gold's starter removal on, which moved no cell by more than 5. Recalibrated in December 2026 after the growing hand and the commonness ranking: with the old levels, level 1 won 36% against casual spellers and level 5 84%, because every bot now knows the most useful, everyday words first and the gaps between spellers narrowed (3.14). Before that: 25% / 40% / 50% / 65% / all, sights 0.55 / 0.65 / 0.75 / 0.8 / 1.0; level 5 chased one letter, which is no longer the strongest style.) A casual player should beat 1 and 2 most of the time and find 3 an even match; 5 wins most games even against a perfect speller, because it also shops the strongest way and drafts the best items. To make a level easier or harder, edit its numbers in bots.json and rerun `--levels`.
 
 ### 3.13 Softening the one-letter chaser (December 2026)
 Robert asked how to soften the chaser (3.10: it picks one letter and spends everything on it) and whether saving can pay. Win rate of each shop style in a field of all five (3.11), casual spellers, 4000 games per line, HP 34; a different seed moves a line by 2–3 points. Every line is the rules of that time (weight 2.0, Gold ×9, interest cap 3) plus the change named. Median length stayed 13 rounds throughout.
@@ -407,6 +413,18 @@ Robert: How to play is a lot to read; a short, set-up game against the computer 
 - Item cards (press and hold, or hover) are drawn above the tutorial's dimming. Before, they were drawn under it, and showed only where they crossed a lit-up part (Robert saw part of a card over the In play row during the attach step).
 - Content: `assets/config/tutorial.json` holds the script (seed, computer level, rounds) and the steps (id, the parts they point at, what ends them). Each step's text is `Strings.tutorialText(id, …)`, with numbers from the tuning and the game so far. `test/engine/tutorial_script_test.dart` plays the script in the engine and checks every number the texts rely on (scores, HP, coins, the Silver, the hand size, the locked K); a widget test plays the whole tutorial through the screens.
 - Tester feedback (Robert, December 2026): the HP step says "Health Points (HP)"; a new `coins` step after the shop step lights up the coin count ("You have 6 coins to spend now. You receive more coins after every round. Coins you do not spend stay with you for later rounds."); the bench step of the time started "You bought the L, so it is now on your bench." (now the bag step: "You bought the L, so it is now in your bag."); the tile-draw step says "You now draw 6 tiles instead of 5."; the attach steps say that the small squares in a tile's corner are its item slots; the three Play word steps light up the score and its line (3.6) as well as the button, so the box does not cover them.
+
+### 3.20 Few letters win: Robert's shop strategy and the computer (December 2026)
+Robert had never lost to level 5 and found his own strategy too dominant: buy a letter only when the shop shows two of an easy one, or one he already owns; otherwise buy nothing and let interest grow; reroll only when falling behind or with 25 coins or more ("spending down all at once gets forged upgrades without them clogging your hand"). He ends games with 2 or 3 Golds.
+
+Modelled as a shop style and played head to head (300 games per matchup, so about ±5 points; seats swapped every other game; "best" drafts by the draft order, others at random):
+
+- **It is dominant.** A strong speller playing it beat the old level 5 (perfect speller, opportunist, best drafts) in 77% of games, scoring about 76 points a round from round 10 against 51. At equal (casual) spelling it beat the six older styles 77% (opportunist), 78% (chaser), 88% (balanced), 91% (collector, saver), 93% (roller).
+- **What does the work is the number of different letters.** Each line is the style with one part changed, strong speller v old level 5: as modelled 77%; never buys items 74%; keeps 5 coins instead of 25, 75%; spends every coin 63%; no pair needed but at most 3 letters at once 78%; at most 2 letters 80%; no pair needed and no limit 33%; letters of any price 65%; 2-coin letters only 66%. The older styles buy 8 to 15 different letters a game, and most stay single 2-point tiles in the bag. Just limiting the balanced style to 4 letters at once makes it beat plain balanced in 85% of games.
+- **Among careful styles, deep still leads, by less.** Against "deep" (3 cheap letters to Gold, saving 25) at equal spelling: wide (a Silver of many letters before any Gold, saving 25) 32%; wide keeping 5 coins 43%; deep with letters of any price 44%; deep keeping 5 coins 44%; deep with no limit on letters 42%.
+- **Rule numbers tried for wide v deep** (wide saving 25 / wide keeping 5; now 32% / 43%): Gold ×6 38 / 45; Gold ×5 41 / 45; Gold 2 item slots 33 / 45; no starter removal 33 / 47; Silver ×4 38 / 47; no owned-letter favour 38 / 43; interest cap 3, 31 / 35; items at 10 coins 38 / 43; Gold ×5 with 2 slots 39 / 53; 9 copies for a Gold 62 / 66 (overshoots, and Golds become rare). Median game 13 rounds in every line. Nothing adopted: to be looked at again once the computer shops well.
+
+**Adopted (Robert, December 2026): fix the computer first.** Two shop styles were added (`focused`, `patient`, 3.10) and levels 3 to 5 changed (3.12). The patient style is the model above with at most 3 letters. `ShopPolicy` gained `pairsOnly`, `newMaxRarity`, `maxLetters`, `rerollReserve` and `itemReserve` for them. The simulator's field is now eight styles: focused wins 75% and patient 79% in it (opportunist 53%, chaser 51%, balanced 44%, saver 36%, collector 34%, roller 29%; 2000 games, casual spellers); median game still 13 rounds, 4.2 Silvers per player, 1.08 Golds per game. The study's other styles (wide, the variants) lived in a temporary script and are not in the code. Not modelled: Robert's rerolling when he falls behind.
 
 ## 4. Parameterization
 
