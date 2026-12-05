@@ -5,6 +5,7 @@ import '../../engine/scoring.dart';
 import '../../engine/tile.dart';
 import '../game_controller.dart';
 import '../item_book.dart';
+import '../settings.dart';
 import '../strings.dart';
 import '../theme/game_layout.dart';
 import '../theme/game_theme.dart';
@@ -16,6 +17,7 @@ import '../widgets/item_tile.dart';
 import '../widgets/motion.dart';
 import '../widgets/tile_view.dart';
 import '../widgets/top_bar.dart';
+import '../widgets/turn_countdown.dart';
 
 /// A player's private turn: build a word from the hand and lock it in.
 /// Tap a hand tile to add it to the word; tap a word tile to take it back.
@@ -44,6 +46,10 @@ class TurnScreen extends StatelessWidget {
     final check = c.check;
     final pickedItem = c.selectedItemId;
     final gap = SizedBox(height: layout.px('padding'));
+    // The turn timer from Settings (0: none). The tutorial has no timer.
+    final timer = c.script != null
+        ? 0
+        : AppScope.maybeOf(context)?.settings.turnTimer ?? 0;
 
     // With an item picked, tapping any of your tiles attaches it.
     VoidCallback tapFor(Tile x, VoidCallback normal) =>
@@ -126,6 +132,16 @@ class TurnScreen extends StatelessWidget {
                 children: [
                   Text('${p.name}: ${Strings.yourTurn}',
                       style: layout.textStyle('bodyText', theme.textMuted)),
+                  if (timer > 0) ...[
+                    SizedBox(height: layout.px('tileGap')),
+                    TurnCountdown(
+                      // A fresh countdown for each player's turn.
+                      key: ValueKey('timer-${state.round}-${state.active}'),
+                      seconds: timer,
+                      warnAt: c.assets.turnTimer.warnAtSeconds,
+                      onTimeUp: () => _timeUp(context),
+                    ),
+                  ],
                   gap,
                   TutorialTarget(
                     id: TutorialIds.spellArea,
@@ -246,6 +262,13 @@ class TurnScreen extends StatelessWidget {
         );
       },
     );
+  }
+
+  /// The turn timer ran out: closes any open dialog (Pass, attach, play
+  /// as), then the word is played if it is valid, else the turn is a pass.
+  void _timeUp(BuildContext context) {
+    Navigator.of(context).popUntil((route) => route is! PopupRoute);
+    controller.timeUp();
   }
 
   Future<void> _confirmPass(BuildContext context) async {

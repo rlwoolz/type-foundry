@@ -8,10 +8,12 @@ import '../strings.dart';
 import '../theme/game_layout.dart';
 import '../theme/game_theme.dart';
 import '../widgets/game_button.dart';
+import '../widgets/scroll_area.dart';
 import '../widgets/tile_view.dart';
 
-/// Pick the look (each theme shown as a little sample of itself) and turn
-/// sound on or off. Changes apply at once and are saved on the device.
+/// Pick the look (each theme shown as a little sample of itself), turn
+/// sound on or off, and set the turn timer. Changes apply at once and are
+/// saved on the device. The screen scrolls when it does not fit.
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key, required this.assets});
 
@@ -36,11 +38,33 @@ class SettingsScreen extends StatelessWidget {
           scope.sounds.play(Sfx.tilePick);
         }
 
+        // Fills the screen so the wheel and a drag work anywhere on it;
+        // short content sits in the middle.
+        Widget scrolling(ScrollController controller, Widget content) =>
+            LayoutBuilder(
+              builder: (context, box) => SingleChildScrollView(
+                controller: controller,
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                      minWidth: box.maxWidth, minHeight: box.maxHeight),
+                  child: Center(
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(
+                          vertical: layout.px('sectionGap')),
+                      child: content,
+                    ),
+                  ),
+                ),
+              ),
+            );
+
         return Scaffold(
           backgroundColor: theme.table,
-          body: Center(
-            child: SingleChildScrollView(
-              child: Column(
+          body: SafeArea(
+            child: ScrollArea(
+              builder: (context, controller) => scrolling(
+                controller,
+                Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(Strings.settingsHeading,
@@ -88,7 +112,37 @@ class SettingsScreen extends StatelessWidget {
                       onPressed: () => sound(false),
                     ),
                   ]),
+                  sectionGap,
+                  Text(Strings.turnTimerLabel, style: label()),
                   gap,
+                  Wrap(
+                    spacing: layout.px('padding'),
+                    runSpacing: layout.px('padding'),
+                    alignment: WrapAlignment.center,
+                    children: [
+                      for (final s in assets.turnTimer.optionsSeconds)
+                        GameButton(
+                          key: ValueKey('timer-$s'),
+                          label: Strings.turnTimerOption(s),
+                          kind: settings.turnTimer == s
+                              ? GameButtonKind.primary
+                              : GameButtonKind.secondary,
+                          onPressed: () {
+                            settings.turnTimer = s;
+                            scope.sounds.play(Sfx.tilePick);
+                          },
+                        ),
+                    ],
+                  ),
+                  gap,
+                  SizedBox(
+                    width: layout.px('contentWidth'),
+                    child: Text(Strings.turnTimerNote,
+                        textAlign: TextAlign.center,
+                        style:
+                            layout.textStyle('smallText', theme.textMuted)),
+                  ),
+                  sectionGap,
                   Text(Strings.settingsNote,
                       style: layout.textStyle('smallText', theme.textMuted)),
                   sectionGap,
@@ -98,6 +152,7 @@ class SettingsScreen extends StatelessWidget {
                     onPressed: () => Navigator.of(context).pop(),
                   ),
                 ],
+                ),
               ),
             ),
           ),

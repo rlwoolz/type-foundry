@@ -37,6 +37,25 @@ abstract final class Strings {
   static const soundOn = 'On';
   static const soundOff = 'Off';
   static const settingsNote = 'Saved on this device.';
+  static const turnTimerLabel = 'Turn timer';
+  static const turnTimerNote =
+      'The turn timer limits the time each player has to spell a word. When '
+      'the time runs out, the game plays your word if it is valid. '
+      'Otherwise, you pass.';
+
+  /// A turn timer choice: "Off", "30 seconds", "1 minute", "5 minutes".
+  static String turnTimerOption(int seconds) {
+    if (seconds <= 0) return soundOff;
+    final minutes = seconds ~/ 60, rest = seconds % 60;
+    return [
+      if (minutes > 0) '$minutes ${plural(minutes, 'minute', 'minutes')}',
+      if (rest > 0) '$rest ${plural(rest, 'second', 'seconds')}',
+    ].join(' ');
+  }
+
+  /// The countdown while spelling: "Time left: 1:05".
+  static String timeLeft(int seconds) => 'Time left: ${seconds ~/ 60}:'
+      '${(seconds % 60).toString().padLeft(2, '0')}';
 
   // ------------------------------------------------------------- new game
   static const newGameHeading = 'New game';
@@ -415,6 +434,14 @@ abstract final class Strings {
       ),
       if (items.isNotEmpty)
         (heading: 'How item bonuses combine', body: scoreRule(items)),
+      (
+        heading: turnTimerLabel,
+        body: 'You can limit the time each player has to spell a word. '
+            'Choose a limit on the $settings screen. The time left shows '
+            'above your word. When the time runs out, the game plays the '
+            'word you have spelled if it is valid. Otherwise, you pass and '
+            'score 0.',
+      ),
       (
         heading: 'Two players',
         body: 'Pass the device when the screen tells you to. $noPeeking',

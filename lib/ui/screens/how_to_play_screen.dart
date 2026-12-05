@@ -6,6 +6,7 @@ import '../strings.dart';
 import '../theme/game_layout.dart';
 import '../theme/game_theme.dart';
 import '../widgets/game_button.dart';
+import '../widgets/scroll_area.dart';
 
 /// The rules, with numbers taken from the current tuning, and a way into
 /// the tutorial.
@@ -40,11 +41,18 @@ class HowToPlayScreen extends StatelessWidget {
     return Scaffold(
       backgroundColor: theme.table,
       body: SafeArea(
-        child: Center(
-          child: SizedBox(
-            width: layout.px('contentWidth'),
-            child: ListView(
-              padding: EdgeInsets.symmetric(vertical: layout.px('sectionGap')),
+        // The list fills the screen (so the wheel, a drag and the scrollbar
+        // work anywhere on it) and keeps its text in a centred column.
+        child: LayoutBuilder(
+          builder: (context, box) {
+            final side = box.maxWidth > layout.px('contentWidth')
+                ? (box.maxWidth - layout.px('contentWidth')) / 2
+                : layout.px('padding');
+            return ScrollArea(
+              builder: (context, controller) => ListView(
+              controller: controller,
+              padding: EdgeInsets.symmetric(
+                  vertical: layout.px('sectionGap'), horizontal: side),
               children: [
                 Row(
                   children: [
@@ -71,8 +79,9 @@ class HowToPlayScreen extends StatelessWidget {
                   child: ButtonRow(children: [back, ?tutorial]),
                 ),
               ],
-            ),
-          ),
+              ),
+            );
+          },
         ),
       ),
     );

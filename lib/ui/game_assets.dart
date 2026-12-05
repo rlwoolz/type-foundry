@@ -12,6 +12,39 @@ import 'sound/sounds.dart';
 import 'theme/game_theme.dart';
 import 'tutorial/tutorial.dart';
 
+/// The turn timer's choices (app.json `turnTimer`): a time limit for
+/// spelling a word, picked on the Settings screen. 0 seconds means no
+/// limit.
+class TurnTimerConfig {
+  const TurnTimerConfig({
+    this.optionsSeconds = const [0],
+    this.defaultSeconds = 0,
+    this.warnAtSeconds = 0,
+  });
+
+  /// The limits a player can pick, in seconds.
+  final List<int> optionsSeconds;
+  final int defaultSeconds;
+
+  /// The countdown changes colour when this many seconds are left.
+  final int warnAtSeconds;
+
+  factory TurnTimerConfig.fromJson(Map<String, dynamic> j) => TurnTimerConfig(
+        optionsSeconds: [
+          for (final s in (j['optionsSeconds'] ?? const [0]) as List)
+            (s as num).toInt(),
+        ],
+        defaultSeconds: ((j['defaultSeconds'] ?? 0) as num).toInt(),
+        warnAtSeconds: ((j['warnAtSeconds'] ?? 0) as num).toInt(),
+      );
+
+  /// [seconds] if it is one of the choices, else the default.
+  int valid(int? seconds) =>
+      seconds != null && optionsSeconds.contains(seconds)
+          ? seconds
+          : defaultSeconds;
+}
+
 /// Loads all data files from the app bundle. The engine never does IO;
 /// the app loads here and hands the parsed objects to the engine.
 class GameAssets {
@@ -26,6 +59,7 @@ class GameAssets {
     BotConfig? bots,
     WordFinder? wordFinder,
     this.tutorial,
+    this.turnTimer = const TurnTimerConfig(),
   })  : itemBook = itemsById(items),
         themes = themes ?? {theme.id: theme},
         bots = bots ?? const BotConfig(levels: []),
@@ -59,6 +93,9 @@ class GameAssets {
 
   /// The tutorial (tutorial.json), or null if there is none.
   final Tutorial? tutorial;
+
+  /// The turn timer's choices (app.json).
+  final TurnTimerConfig turnTimer;
 
   Future<WordFinder>? _finder;
 
@@ -111,6 +148,8 @@ class GameAssets {
         wordList: wordList,
         sounds: sounds,
         bots: bots,
-        tutorial: tutorial);
+        tutorial: tutorial,
+        turnTimer: TurnTimerConfig.fromJson(
+            Map<String, dynamic>.from((app['turnTimer'] ?? const {}) as Map)));
   }
 }

@@ -11,6 +11,7 @@ class SaveStore {
   static const _namesKey = 'type_foundry.playerNames';
   static const _themeKey = 'type_foundry.theme';
   static const _soundKey = 'type_foundry.soundOn';
+  static const _turnTimerKey = 'type_foundry.turnTimer';
   static const _vsComputerKey = 'type_foundry.vsComputer';
   static const _botLevelKey = 'type_foundry.botLevel';
 
@@ -56,6 +57,12 @@ class SaveStore {
 
   Future<void> saveSoundOn(bool on) async =>
       (await _prefs).setBool(_soundKey, on);
+
+  /// The turn timer in seconds (0: off).
+  Future<int?> loadTurnTimer() async => (await _prefs).getInt(_turnTimerKey);
+
+  Future<void> saveTurnTimer(int seconds) async =>
+      (await _prefs).setInt(_turnTimerKey, seconds);
 
   /// The last new game's opponent: true for the computer, and its level.
   Future<(bool?, int?)> loadOpponent() async {

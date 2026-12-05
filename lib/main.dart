@@ -23,7 +23,9 @@ Future<void> main() async {
   final assets = await GameAssets.load();
   final store = SaveStore();
   final settings = await Settings.load(store,
-      defaultTheme: assets.theme.id, themes: assets.themes.keys);
+      defaultTheme: assets.theme.id,
+      themes: assets.themes.keys,
+      timer: assets.turnTimer);
   final sounds = SoundBoard(assets.sounds, isOn: () => settings.soundOn);
   runApp(LexiCastApp(
       assets: assets, store: store, settings: settings, sounds: sounds));
@@ -51,7 +53,10 @@ class LexiCastApp extends StatefulWidget {
 
 class _LexiCastAppState extends State<LexiCastApp> {
   late final Settings _settings = widget.settings ??
-      Settings(store: widget.store, theme: widget.assets.theme.id);
+      Settings(
+          store: widget.store,
+          theme: widget.assets.theme.id,
+          turnTimer: widget.assets.turnTimer.defaultSeconds);
   String? _soundsFor;
 
   /// Tells the title screen when it is back in view, so it can look for a

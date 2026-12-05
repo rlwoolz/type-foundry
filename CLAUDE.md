@@ -14,6 +14,7 @@ No gameplay number, content list, colour, size, duration or user-facing string a
 - Tutorial script and steps → `assets/config/tutorial.json` (`lib/ui/tutorial/`, `TutorialScript` in `lib/engine/game_script.dart`); step texts in `Strings.tutorialText`
 - Look → `assets/themes/<name>/theme.json` (`lib/ui/theme/`), sizes in tile units via `GameLayout`; animation amounts and durations too (`lib/ui/widgets/motion.dart`)
 - Sounds → `assets/sounds/sounds.json` (`lib/ui/sound/`)
+- App choices (themes, turn timer options) → `assets/config/app.json` (`lib/ui/game_assets.dart`)
 - Text → `lib/ui/strings.dart`
 
 `lib/engine/` is pure Dart: no Flutter, Material, or IO imports (enforced by `test/engine/engine_purity_test.dart`).
@@ -32,7 +33,7 @@ Refresh PATH first in a fresh tool shell:
 Never push or publish without Robert's go-ahead at that moment. No global git config. Ask before adding mechanics or packages.
 
 ## Testing in the browser pane
-Flutter web draws to a canvas: drive it with screenshots and coordinates. The dev server does not hot-reload from here; restart the `flutter-web` preview after code changes, then reload the tab (navigate to the URL) or it keeps showing the old build. Saved games are in localStorage under `flutter.type_foundry.savedGame` (a JSON string inside a JSON string), handy for jumping to a late-game state or planting tiles (e.g. two copies on the bench plus a locked shop offering the third, to test match 3). Settings are `flutter.type_foundry.theme` and `flutter.type_foundry.soundOn`; the last New game choice is `flutter.type_foundry.vsComputer` and `flutter.type_foundry.botLevel`. Remove the keys you changed after such tests. The tutorial (How to play → Play the tutorial) saves nothing until Keep playing at its end; in the pane, wait a few seconds between taps (the pane sometimes draws slowly). Animations are mostly too quick for screenshots; the showdown cascade (300 ms steps) can be caught right after Play word. The pane cannot play sound to you: sound is checked by tests (a recording `Sounds`) and by ear on a device.
+Flutter web draws to a canvas: drive it with screenshots and coordinates. The dev server does not hot-reload from here; restart the `flutter-web` preview after code changes, then reload the tab (navigate to the URL) or it keeps showing the old build. Saved games are in localStorage under `flutter.type_foundry.savedGame` (a JSON string inside a JSON string), handy for jumping to a late-game state or planting tiles (e.g. two copies on the bench plus a locked shop offering the third, to test match 3). Settings are `flutter.type_foundry.theme`, `flutter.type_foundry.soundOn` and `flutter.type_foundry.turnTimer` (seconds, 0 = off); the last New game choice is `flutter.type_foundry.vsComputer` and `flutter.type_foundry.botLevel`. Remove the keys you changed after such tests. The tutorial (How to play → Play the tutorial) saves nothing until Keep playing at its end; in the pane, wait a few seconds between taps (the pane sometimes draws slowly). Animations are mostly too quick for screenshots; the showdown cascade (300 ms steps) can be caught right after Play word. The pane cannot play sound to you: sound is checked by tests (a recording `Sounds`) and by ear on a device.
 
 ## Status
 - M0 pipeline: done. Published: source on `main` of the public repo `rlwoolz/type-foundry`, site on `gh-pages` at https://rlwoolz.github.io/type-foundry/ (first published from `72079a2`).
@@ -53,5 +54,6 @@ Flutter web draws to a canvas: drive it with screenshots and coordinates. The de
 - December 2026: renamed LexiCast (Robert; DESIGN.md 4.4). The package, repo, web address and saved-game keys keep `type_foundry` / `type-foundry`. Published (with the HP colours and lock refill) from `8099d52`.
 - December 2026, wording: every text rewritten in plain language (Robert; the rules are DESIGN.md 4.4 "Writing style", follow them for any new text). How to play is sections with headings; the tutorial's Gold step is two steps. Published from `43e0ece`.
 - December 2026, the shared supply: How to play and the tutorial now say that both players buy from one limited supply of each letter and compete for copies (Robert; DESIGN.md 3.4). Not published yet.
+- December 2026, turn timer: Settings has a turn timer (Off, 30 seconds, 1, 2 or 5 minutes; off by default) for the spelling screen. When the time runs out the game plays a valid word as it stands, otherwise the turn is a pass (Robert; DESIGN.md 3.3). Settings and How to play scroll by finger, wheel and mouse drag (`ScrollArea`). Not published yet.
 - Next: M6 Android (optional).
 - Git identity is repo-local: name `rlwoolz`, email = Robert's GitHub noreply address. Robert does not want his Gmail public: never commit with it.

@@ -31,6 +31,7 @@ import 'package:type_foundry/ui/tutorial/tutorial.dart';
 import 'package:type_foundry/ui/tutorial/tutorial_layer.dart';
 import 'package:type_foundry/ui/widgets/item_tile.dart';
 import 'package:type_foundry/ui/widgets/tile_view.dart';
+import 'package:type_foundry/ui/widgets/turn_countdown.dart';
 
 WordList? _words;
 WordFinder? _finder;
@@ -67,6 +68,8 @@ GameAssets _testAssets({bool allItems = false}) {
     wordFinder: _finder ??= WordFinder.fromList(words),
     tutorial: Tutorial.fromJson(Map<String, dynamic>.from(
         json('assets/config/tutorial.json') as Map)),
+    turnTimer: TurnTimerConfig.fromJson(
+        Map<String, dynamic>.from(app['turnTimer'] as Map)),
   );
 }
 
@@ -475,6 +478,155 @@ void main() {
         defaultTheme: assets.theme.id, themes: assets.themes.keys);
     expect(loaded.theme, other);
     expect(loaded.soundOn, isFalse);
+  });
+
+  testWidgets('settings: the turn timer is off at first; a choice is saved',
+      (tester) async {
+    _landscape(tester);
+    final assets = _testAssets();
+    final timer = assets.turnTimer;
+    expect(timer.defaultSeconds, 0);
+    final choice = timer.optionsSeconds.firstWhere((s) => s > 0);
+    await tester.pumpWidget(LexiCastApp(assets: assets, store: SaveStore()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(Strings.settings));
+    await tester.pumpAndSettle();
+
+    // Every choice has a button, named in words.
+    for (final s in timer.optionsSeconds) {
+      expect(find.byKey(ValueKey('timer-$s')), findsOneWidget);
+    }
+    expect(Strings.turnTimerOption(0), 'Off');
+    expect(Strings.turnTimerOption(30), '30 seconds');
+    expect(Strings.turnTimerOption(60), '1 minute');
+    expect(Strings.turnTimerOption(300), '5 minutes');
+    expect(Strings.timeLeft(65), 'Time left: 1:05');
+
+    await tester.ensureVisible(find.byKey(ValueKey('timer-$choice')));
+    await tester.tap(find.byKey(ValueKey('timer-$choice')));
+    await tester.pumpAndSettle();
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getInt('type_foundry.turnTimer'), choice);
+    Future<Settings> load() => Settings.load(SaveStore(),
+        defaultTheme: assets.theme.id,
+        themes: assets.themes.keys,
+        timer: timer);
+    expect((await load()).turnTimer, choice);
+
+    // A saved limit that is no longer offered falls back to the default.
+    await prefs.setInt('type_foundry.turnTimer', 7);
+    expect((await load()).turnTimer, timer.defaultSeconds);
+  });
+
+  testWidgets('settings scroll on a short screen, by finger and by mouse',
+      (tester) async {
+    tester.view.physicalSize = const Size(900, 420);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+        LexiCastApp(assets: _testAssets(), store: SaveStore()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(Strings.settings));
+    await tester.pumpAndSettle();
+
+    final scroll = tester.state<ScrollableState>(find.descendant(
+        of: find.byType(SettingsScreen), matching: find.byType(Scrollable)));
+    expect(scroll.position.maxScrollExtent, greaterThan(0));
+    expect(scroll.position.pixels, 0);
+
+    await tester.drag(find.byType(SettingsScreen), const Offset(0, -150));
+    await tester.pumpAndSettle();
+    final byFinger = scroll.position.pixels;
+    expect(byFinger, greaterThan(0));
+
+    await tester.drag(find.byType(SettingsScreen), const Offset(0, -150),
+        kind: PointerDeviceKind.mouse);
+    await tester.pumpAndSettle();
+    expect(scroll.position.pixels, greaterThan(byFinger));
+
+    // The last button can be reached.
+    scroll.position.jumpTo(scroll.position.maxScrollExtent);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(Strings.back));
+    await tester.pumpAndSettle();
+    expect(find.byType(SettingsScreen), findsNothing);
+  });
+
+  testWidgets('turn timer: plays a valid word when time runs out, else passes',
+      (tester) async {
+    _landscape(tester);
+    final assets = _testAssets();
+    final t = assets.tuning;
+    final limit = assets.turnTimer.optionsSeconds.firstWhere((s) => s > 0);
+    final e = _engine(assets);
+    e.beginTurn();
+    e.endShop();
+    // The first player holds T, E, A and letters that spell nothing else.
+    final p = e.state.activePlayer;
+    Tile tile(String letter) => Tile(
+        id: e.state.nextTileId++,
+        letter: letter,
+        kind: TileKind.shop,
+        rarity: t.rarityIndexOf(letter));
+    final tea = [tile('T'), tile('E'), tile('A')];
+    p.discard.addAll(p.hand);
+    p.hand
+      ..clear()
+      ..addAll(tea);
+    await SaveStore().saveGame(e.state);
+
+    final store = SaveStore();
+    final settings =
+        Settings(store: store, theme: assets.theme.id, turnTimer: limit);
+    addTearDown(settings.dispose);
+    await tester.pumpWidget(
+        LexiCastApp(assets: assets, store: store, settings: settings));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(Strings.continueGame));
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining("I'm "));
+    await tester.pumpAndSettle();
+    final c = tester.widget<GameScreen>(find.byType(GameScreen)).controller;
+    final first = c.state.active;
+    expect(c.state.phase, Phase.spell);
+    expect(find.byType(TurnCountdown), findsOneWidget);
+    expect(find.text(Strings.timeLeft(limit)), findsOneWidget);
+
+    // Spell TEA, open the Pass dialog and let the time run out: the dialog
+    // closes and TEA is played.
+    for (final x in tea) {
+      await tester.tap(find.byKey(ValueKey('hand-${x.id}')));
+      await tester.pump(const Duration(milliseconds: 300));
+    }
+    expect(c.check.isOk, isTrue);
+    await tester.tap(find.text(Strings.pass));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text(Strings.passConfirmTitle), findsOneWidget);
+    for (var s = 0; s < limit; s++) {
+      await tester.pump(const Duration(seconds: 1));
+    }
+    await tester.pumpAndSettle();
+    expect(find.text(Strings.passConfirmTitle), findsNothing);
+    expect(c.state.players[first].submission?.word, 'TEA');
+    expect(c.state.active, isNot(first));
+
+    // The second player spells nothing: when the time runs out, they pass
+    // and the showdown begins.
+    await tester.tap(find.textContaining("I'm "));
+    await tester.pumpAndSettle();
+    c.endShop();
+    await tester.pumpAndSettle();
+    expect(c.state.phase, Phase.spell);
+    expect(find.text(Strings.timeLeft(limit)), findsOneWidget);
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text(Strings.timeLeft(limit - 1)), findsOneWidget);
+    for (var s = 1; s < limit; s++) {
+      await tester.pump(const Duration(seconds: 1));
+    }
+    await tester.pump();
+    expect(c.state.phase, Phase.showdown);
+    expect(c.state.lastResult!.scores[first].word, 'TEA');
+    expect(c.state.lastResult!.scores[1 - first].word, isEmpty);
   });
 
   testWidgets('showdown: tiles score one at a time, then damage; tap skips',
@@ -908,7 +1060,14 @@ void main() {
     _landscape(tester);
     final assets = _testAssets();
     final store = SaveStore();
-    await tester.pumpWidget(LexiCastApp(assets: assets, store: store));
+    // A turn timer is set: the tutorial must not use it.
+    final settings = Settings(
+        store: store,
+        theme: assets.theme.id,
+        turnTimer: assets.turnTimer.optionsSeconds.firstWhere((s) => s > 0));
+    addTearDown(settings.dispose);
+    await tester.pumpWidget(
+        LexiCastApp(assets: assets, store: store, settings: settings));
     await tester.pumpAndSettle();
     await tester.tap(find.text(Strings.howToPlay));
     await tester.pumpAndSettle();
@@ -1005,6 +1164,7 @@ void main() {
     await tapStep('buySecond', TutorialIds.shopSlot(2));
     await tapStep('draw', TutorialIds.shopDraw);
     await spell('spell', 'SLATE');
+    expect(find.byType(TurnCountdown), findsNothing);
     await next('spellButtons');
     await tapStep('play', TutorialIds.spellPlay);
     await tapL('tapTile');

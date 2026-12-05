@@ -441,6 +441,17 @@ class GameController extends ChangeNotifier {
     }
   }
 
+  /// The turn timer ran out while spelling: plays the word as it stands if
+  /// it is a valid word, else passes.
+  void timeUp() {
+    if (state.phase != Phase.spell || isBotTurn) return;
+    if (check.isOk) {
+      submitWord();
+    } else {
+      pass();
+    }
+  }
+
   void continueFromShowdown() {
     if (_engine.continueFromShowdown() == null) {
       draftChoice = null;
