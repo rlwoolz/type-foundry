@@ -346,6 +346,11 @@ class ShopScreen extends StatelessWidget {
       null when p.shopLocked => (Strings.lockedHint, theme.textMuted),
       null when anyMatch => (Strings.forgeHint, theme.highlight),
       null when p.bagRefilled => (Strings.bagRefilled, theme.textMuted),
+      // Items added more tiles than a player can draw (very rare).
+      null when e.extraDrawLost(p) > 0 => (
+          Strings.drawLimit(t.maxDraw, e.extraDrawLost(p)),
+          theme.textMuted
+        ),
       // The computer picked last in the draft, after the draft screen.
       null when botPick != null => (
           Strings.draftTook(c.state.players[botPick.$1].name,
@@ -447,8 +452,7 @@ class ShopScreen extends StatelessWidget {
                             id: TutorialIds.shopDraw,
                             child: GameButton(
                               width: buttonWidth,
-                              label: Strings.drawCount(e.handSizeOf(p) +
-                                  p.extraDraw.clamp(0, t.maxExtraDraw)),
+                              label: Strings.drawCount(e.drawCountOf(p)),
                               onPressed: c.endShop,
                             ),
                           ),

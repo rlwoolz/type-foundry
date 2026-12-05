@@ -61,8 +61,7 @@ class TutorialDirector extends ChangeNotifier {
       items: c.assets.itemBook,
       word: round?.word,
       preview: check?.preview,
-      drawCount: c.engine.handSizeOf(_me) +
-          _me.extraDraw.clamp(0, c.state.tuning.maxExtraDraw),
+      drawCount: c.engine.drawCountOf(_me),
     );
   }
 

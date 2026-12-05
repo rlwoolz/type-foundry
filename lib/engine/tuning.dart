@@ -124,6 +124,7 @@ class Tuning {
     required this.marginMinDifference,
     required this.lengthMultipliers,
     required this.maxExtraDraw,
+    required this.maxDraw,
     required this.sellRefundSameTurn,
     required this.sellRefund,
     required this.draftRounds,
@@ -178,7 +179,12 @@ class Tuning {
   final int marginMinDifference;
 
   final List<LengthMultiplier> lengthMultipliers;
+
+  /// The most extra tiles items can add to one turn's draw (each Magnet
+  /// played adds its own), and the most tiles a player draws in a turn,
+  /// extra tiles included: [maxDraw]. No word in the list is longer.
   final int maxExtraDraw;
+  final int maxDraw;
 
   /// The share of its price a sold tile pays back: [sellRefundSameTurn]
   /// for a tile bought this turn (until the player draws), else
@@ -269,8 +275,10 @@ class Tuning {
       {'minLength': 7, 'multiplier': 1.75},
       {'minLength': 8, 'multiplier': 2.0},
       {'minLength': 9, 'multiplier': 2.5},
+      {'minLength': 10, 'multiplier': 3.0},
     ],
-    'maxExtraDraw': 1,
+    'maxExtraDraw': 5,
+    'maxDraw': 10,
     'sellRefundSameTurn': 1.0,
     'sellRefund': 0.5,
     'draftRounds': [3, 6, 9, 12],
@@ -352,6 +360,7 @@ class Tuning {
           maps('lengthMultipliers').map(LengthMultiplier.fromJson).toList()
             ..sort((a, b) => a.minLength.compareTo(b.minLength)),
       maxExtraDraw: i('maxExtraDraw'),
+      maxDraw: i('maxDraw'),
       sellRefundSameTurn: d('sellRefundSameTurn'),
       sellRefund: d('sellRefund'),
       draftRounds: ints('draftRounds'),
@@ -397,6 +406,7 @@ class Tuning {
         'marginMinDifference': marginMinDifference,
         'lengthMultipliers': lengthMultipliers.map((e) => e.toJson()).toList(),
         'maxExtraDraw': maxExtraDraw,
+        'maxDraw': maxDraw,
         'sellRefundSameTurn': sellRefundSameTurn,
         'sellRefund': sellRefund,
         'draftRounds': draftRounds,
@@ -423,6 +433,8 @@ class Tuning {
 
     check(handSize > 0, 'handSize must be positive');
     check(maxHandSize >= handSize, 'maxHandSize must be at least handSize');
+    check(maxDraw >= maxHandSize, 'maxDraw must be at least maxHandSize');
+    check(maxExtraDraw >= 0, 'maxExtraDraw must not be negative');
     check(handSizePerUpgradedLetter >= 0,
         'handSizePerUpgradedLetter must not be negative');
     check(stars.isNotEmpty, 'stars must not be empty');
@@ -486,8 +498,16 @@ class Tuning {
       (handSize + handSizePerUpgradedLetter * upgradedLetters)
           .clamp(handSize, maxHandSize);
 
-  /// The most tiles a hand can hold: the largest hand plus any extra draw.
-  int get maxTilesInHand => maxHandSize + maxExtraDraw;
+  /// Tiles drawn in a turn by a player whose tile draw is [tileDraw] and
+  /// whose items add [extra] tiles: the extra tiles count up to
+  /// [maxExtraDraw], and the whole draw up to [maxDraw].
+  int drawCountFor(int tileDraw, int extra) {
+    final want = tileDraw + extra.clamp(0, maxExtraDraw);
+    return want > maxDraw ? maxDraw : want;
+  }
+
+  /// The most tiles a hand can hold.
+  int get maxTilesInHand => maxDraw;
 
   /// Word multiplier for a word of [length] letters.
   double lengthMultiplierFor(int length) {

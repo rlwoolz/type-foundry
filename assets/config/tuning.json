@@ -32,9 +32,11 @@
     { "minLength": 6, "multiplier": 1.5 },
     { "minLength": 7, "multiplier": 1.75 },
     { "minLength": 8, "multiplier": 2.0 },
-    { "minLength": 9, "multiplier": 2.5 }
+    { "minLength": 9, "multiplier": 2.5 },
+    { "minLength": 10, "multiplier": 3.0 }
   ],
-  "maxExtraDraw": 1,
+  "maxExtraDraw": 5,
+  "maxDraw": 10,
 
   "sellRefundSameTurn": 1.0,
   "sellRefund": 0.5,

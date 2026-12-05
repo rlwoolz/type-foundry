@@ -480,8 +480,10 @@ void main() {
       toSpell(e);
       e.pass();
       expect(p.freeRerolls, book['spinner']!.number('count'));
-      // Two Magnets, but extra draws are capped.
-      expect(p.extraDraw, t.maxExtraDraw);
+      // Two Magnets: each adds its own tile.
+      expect(p.extraDraw, 2 * book['magnet']!.number('count'));
+      expect(e.drawCountOf(p), t.handSize + 2);
+      expect(e.extraDrawLost(p), 0);
       expect(p.swaps, book['blotter']!.number('count'));
     });
 
@@ -498,13 +500,35 @@ void main() {
       expect(p.freeRerolls, 0);
     });
 
-    test('an extra draw adds one tile to the next hand, once', () {
+    test('extra draws add tiles to the next hand, once', () {
       final e = newEngine(items: loadItems());
       e.beginTurn();
       final p = e.state.activePlayer;
-      p.extraDraw = 5;
+      p.extraDraw = 2;
       e.endShop();
-      expect(p.hand.length, t.handSize + t.maxExtraDraw);
+      expect(p.hand.length, t.handSize + 2);
+      expect(p.extraDraw, 0);
+    });
+
+    test('a player never draws more than the most tiles allowed', () {
+      // Tile draw and extra tiles together stop at maxDraw.
+      expect(t.drawCountFor(t.handSize, 0), t.handSize);
+      expect(t.drawCountFor(t.maxHandSize, 1), t.maxHandSize + 1);
+      expect(t.drawCountFor(t.maxHandSize, 3), t.maxDraw);
+      expect(t.drawCountFor(t.handSize, 99), t.maxDraw);
+
+      final e = newEngine(items: loadItems());
+      e.beginTurn();
+      final p = e.state.activePlayer;
+      // Plenty of tiles to draw, and more extra tiles than fit.
+      for (var i = 0; i < t.maxDraw; i++) {
+        p.bag.add(_tile('E', t));
+      }
+      p.extraDraw = t.maxDraw;
+      expect(e.drawCountOf(p), t.maxDraw);
+      expect(e.extraDrawLost(p), t.maxDraw - (t.maxDraw - e.handSizeOf(p)));
+      e.endShop();
+      expect(p.hand.length, t.maxDraw);
       expect(p.extraDraw, 0);
     });
 

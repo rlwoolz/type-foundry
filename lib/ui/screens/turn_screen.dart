@@ -55,8 +55,10 @@ class TurnScreen extends StatelessWidget {
     VoidCallback tapFor(Tile x, VoidCallback normal) =>
         pickedItem != null ? () => attachPickedItemTo(context, c, x) : normal;
 
-    // As many places as this player's hand can hold this turn.
-    final maxWord = c.engine.handSizeOf(p) + tuning.maxExtraDraw;
+    // One place more than this player's tile draw, or as many as they hold
+    // if items added more tiles than that.
+    final spare = c.engine.handSizeOf(p) + 1;
+    final maxWord = p.hand.length > spare ? p.hand.length : spare;
     final wordRow = TileRow(children: [
       for (var i = 0; i < maxWord; i++)
         if ((i < c.word.length ? c.handTile(c.word[i]) : null)

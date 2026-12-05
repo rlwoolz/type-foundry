@@ -279,7 +279,7 @@ abstract final class Strings {
   static const cancel = 'Cancel';
 
   // -------------------------------------------------------------- showdown
-  static String showdownHeading(int round) => 'Round $round showdown';
+  static String showdownHeading(int round) => 'Round $round Showdown';
   static const passed = 'passed';
   static String multiplier(num m) => '×${_trim(m)}';
   static String plus(num n) => '+${_trim(n)}';
@@ -432,7 +432,9 @@ abstract final class Strings {
               'own as a $silver or $gold tile, you draw $extraTiles each '
               'turn, up to ${t.maxHandSize} tiles. A second $silver tile of '
               'the same letter does not add another. '
-              'If you sell the tile, your tile draw goes down again.',
+              'If you sell the tile, your tile draw goes down again. '
+              'An item can add extra tiles for one turn. You never draw '
+              'more than ${t.maxDraw} tiles in a turn.',
         ),
       (
         heading: 'Selling tiles',
@@ -794,8 +796,17 @@ abstract final class Strings {
   static String coinsFromItems(int n) => '+${coinCount(n)} from items';
   static String freeRerollsNext(int n) =>
       '$n free ${plural(n, 'reroll', 'rerolls')} next shop';
-  static String extraDrawNext(int n) =>
-      '$n extra ${plural(n, 'tile', 'tiles')} next turn';
+  /// [most] is given when the player's items added more tiles than they can
+  /// draw: the most tiles a player draws in a turn.
+  static String extraDrawNext(int n, {int? most}) =>
+      '${n == 0 ? 'no' : n} extra ${plural(n, 'tile', 'tiles')} next turn'
+      '${most == null ? '' : ' (you can draw $most tiles at most)'}';
+
+  /// In the shop, when items added more tiles than the player can draw.
+  static String drawLimit(int most, int lost) =>
+      'You can draw $most tiles at most, so $lost extra '
+      '${plural(lost, 'tile', 'tiles')} from your items '
+      '${plural(lost, 'is', 'are')} lost';
   static String swapsNext(int n) => '$n ${plural(n, 'swap', 'swaps')} next turn';
   static const noteSeparator = ' · ';
 

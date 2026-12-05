@@ -962,6 +962,54 @@ void main() {
     }
   });
 
+  testWidgets('the shop says when items add more tiles than can be drawn',
+      (tester) async {
+    _landscape(tester);
+    final assets = _testAssets();
+    final t = assets.tuning;
+    final e = _engine(assets);
+    e.beginTurn();
+    final p = e.state.activePlayer;
+    // Two extra tiles fit: no message, and the button counts them.
+    p.extraDraw = 2;
+    await SaveStore().saveGame(e.state);
+    await tester.pumpWidget(LexiCastApp(assets: assets, store: SaveStore()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(Strings.continueGame));
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining("I'm "));
+    await tester.pumpAndSettle();
+    expect(find.text(Strings.drawCount(t.handSize + 2)), findsOneWidget);
+    expect(find.textContaining('at most'), findsNothing);
+
+    // The showdown's note: all the extra tiles, or the ones that fit and
+    // the limit.
+    expect(Strings.extraDrawNext(2), '2 extra tiles next turn');
+    expect(Strings.extraDrawNext(1, most: t.maxDraw),
+        '1 extra tile next turn (you can draw ${t.maxDraw} tiles at most)');
+  });
+
+  testWidgets('the shop counts the draw up to the most tiles allowed',
+      (tester) async {
+    _landscape(tester);
+    final assets = _testAssets();
+    final t = assets.tuning;
+    final e = _engine(assets);
+    e.beginTurn();
+    final p = e.state.activePlayer;
+    final lost = 2;
+    p.extraDraw = t.maxDraw - t.handSize + lost;
+    await SaveStore().saveGame(e.state);
+    await tester.pumpWidget(LexiCastApp(assets: assets, store: SaveStore()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(Strings.continueGame));
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining("I'm "));
+    await tester.pumpAndSettle();
+    expect(find.text(Strings.drawCount(t.maxDraw)), findsOneWidget);
+    expect(find.text(Strings.drawLimit(t.maxDraw, lost)), findsOneWidget);
+  });
+
   testWidgets('a Silver or Gold tile has a metal face, not its rarity colour',
       (tester) async {
     final assets = _testAssets();

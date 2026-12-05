@@ -386,10 +386,21 @@ class GameEngine {
   /// [Tuning.handSizeFor]).
   int handSizeOf(PlayerState p) => t.handSizeFor(p.lettersAtStar(1).length);
 
-  /// Fills the hand to hand size (plus any extra draw). Tiles kept in hand
-  /// from last turn count.
+  /// Tiles [p] draws this turn: their tile draw plus the extra tiles their
+  /// items added last round, up to the most a player can draw
+  /// ([Tuning.maxDraw]).
+  int drawCountOf(PlayerState p) =>
+      t.drawCountFor(handSizeOf(p), p.extraDraw);
+
+  /// Extra tiles from items that [p] will not draw this turn, because the
+  /// draw is already as large as it can be.
+  int extraDrawLost(PlayerState p) =>
+      p.extraDraw - (drawCountOf(p) - handSizeOf(p));
+
+  /// Fills the hand to this turn's draw. Tiles kept in hand from last turn
+  /// count.
   void _drawHand(PlayerState p) {
-    final size = handSizeOf(p) + p.extraDraw.clamp(0, t.maxExtraDraw);
+    final size = drawCountOf(p);
     while (p.hand.length < size) {
       if (!_drawOne(p)) break;
     }

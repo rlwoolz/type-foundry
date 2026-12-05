@@ -158,6 +158,8 @@ class _ShowdownScreenState extends State<ShowdownScreen> {
         ..add(_WordRow(
           name: state.players[p].name,
           tuning: state.tuning,
+          tileDraw: state.tuning
+              .handSizeFor(state.players[p].lettersAtStar(1).length),
           columnTiles: [
             state.tuning.handSize,
             for (final s in r.scores) s.tiles.length,
@@ -380,6 +382,7 @@ class _WordRow extends StatelessWidget {
   const _WordRow({
     required this.name,
     required this.tuning,
+    required this.tileDraw,
     required this.columnTiles,
     required this.breakdown,
     required this.shownSteps,
@@ -390,6 +393,10 @@ class _WordRow extends StatelessWidget {
 
   final String name;
   final Tuning tuning;
+
+  /// The player's tile draw, to say how many of the extra tiles their
+  /// items add they can draw next turn.
+  final int tileDraw;
 
   /// Tiles the word column has room for: the longer word of the two, so
   /// both rows line up.
@@ -458,8 +465,10 @@ class _WordRow extends StatelessWidget {
       if (e.coins > 0) notes.add(Strings.coinsFromItems(e.coins));
       if (e.freeRerolls > 0) notes.add(Strings.freeRerollsNext(e.freeRerolls));
       if (e.extraDraw > 0) {
-        notes.add(Strings.extraDrawNext(
-            e.extraDraw.clamp(0, tuning.maxExtraDraw)));
+        // Each Magnet adds a tile, up to the most a player can draw.
+        final drawn = tuning.drawCountFor(tileDraw, e.extraDraw) - tileDraw;
+        notes.add(Strings.extraDrawNext(drawn,
+            most: drawn < e.extraDraw ? tuning.maxDraw : null));
       }
       if (e.swaps > 0) notes.add(Strings.swapsNext(e.swaps));
     }

@@ -68,11 +68,13 @@ void main() {
     expect(t.lengthMultiplierFor(7), 1.75);
     expect(t.lengthMultiplierFor(8), 2.0);
     expect(t.lengthMultiplierFor(9), 2.5);
-    expect(t.lengthMultiplierFor(10), 2.5);
+    expect(t.lengthMultiplierFor(10), 3.0);
+    expect(t.lengthMultiplierFor(11), 3.0);
     expect(t.handSizeFor(0), 5);
     expect(t.handSizeFor(2), 7);
     expect(t.handSizeFor(9), 9);
     expect(t.maxTilesInHand, 10);
+    expect(t.maxDraw, 10);
     expect(t.shopWeightsForRound(1), [75, 25, 0, 0]);
     expect(t.shopWeightsForRound(4), [60, 30, 10, 0]);
     expect(t.shopWeightsForRound(20), [20, 30, 32, 18]);
