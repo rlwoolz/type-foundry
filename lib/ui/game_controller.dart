@@ -210,6 +210,9 @@ class GameController extends ChangeNotifier {
 
   void reroll() => _act(_engine.reroll, Sfx.reroll);
 
+  /// Buys the item the shop offers (it goes to the item tray).
+  void buyItem() => _act(_engine.buyItem, Sfx.buy);
+
   void toggleLock() => _act(_engine.toggleLock, Sfx.lock);
 
   /// Picks (or un-picks) one of the player's own shop tiles.

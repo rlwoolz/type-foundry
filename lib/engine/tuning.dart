@@ -128,6 +128,8 @@ class Tuning {
     required this.draftRounds,
     required this.draftSize,
     required this.oneOfEachItemPerTile,
+    required this.shopItemFromRound,
+    required this.shopItemCost,
     required this.copiesToFuse,
     required this.stars,
     required this.rarities,
@@ -178,6 +180,16 @@ class Tuning {
   /// True: a tile can't hold two of the same item. A match 3 sends a
   /// repeat back to the tray.
   final bool oneOfEachItemPerTile;
+
+  /// From this round on, each shop also offers one random item for
+  /// [shopItemCost] coins (it changes with the letters on a reroll and stays
+  /// with them when locked). 0: the shop never sells items.
+  final int shopItemFromRound;
+  final int shopItemCost;
+
+  /// True if the shop sells an item in [round].
+  bool sellsItemsIn(int round) =>
+      shopItemFromRound > 0 && round >= shopItemFromRound;
 
   /// `copiesToFuse[i]`: identical tiles of star i that fuse into one tile of
   /// star i + 1 (Lead → Silver, Silver → Gold). Use [fuseCount].
@@ -246,6 +258,8 @@ class Tuning {
     'draftRounds': [3, 6, 9, 12],
     'draftSize': 4,
     'oneOfEachItemPerTile': true,
+    'shopItemFromRound': 0,
+    'shopItemCost': 6,
     'copiesToFuse': [3, 2],
     'ownedLetterWeight': 1.5,
     'favourFromNextTurn': true,
@@ -323,6 +337,8 @@ class Tuning {
       draftRounds: ints('draftRounds'),
       draftSize: i('draftSize'),
       oneOfEachItemPerTile: v('oneOfEachItemPerTile') as bool,
+      shopItemFromRound: i('shopItemFromRound'),
+      shopItemCost: i('shopItemCost'),
       copiesToFuse: copiesToFuse,
       stars: stars,
       rarities: maps('rarities').map(RarityDef.fromJson).toList(),
@@ -364,6 +380,8 @@ class Tuning {
         'draftRounds': draftRounds,
         'draftSize': draftSize,
         'oneOfEachItemPerTile': oneOfEachItemPerTile,
+        'shopItemFromRound': shopItemFromRound,
+        'shopItemCost': shopItemCost,
         'copiesToFuse': copiesToFuse,
         'stars': stars.map((e) => e.toJson()).toList(),
         'rarities': rarities.map((e) => e.toJson()).toList(),

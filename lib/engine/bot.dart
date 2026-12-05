@@ -191,6 +191,9 @@ class BotStats {
   /// showdown).
   final List<(String, int)> itemsDrafted = [];
 
+  /// Items bought in the shop, with the round.
+  final List<(String, int)> itemsBought = [];
+
   /// Each turn's round and hand size (without extra draws).
   final List<(int, int)> hands = [];
 
@@ -316,6 +319,9 @@ class Bot {
         }
       }
       if (boughtAny) continue;
+      // The item for sale comes before a reroll (which would change it),
+      // except for a bot chasing one letter.
+      if (!focus && _buyShopItem(e, reserve)) continue;
       final canReroll = p.freeRerolls > 0 || p.coins - t.rerollCost >= reserve;
       if (rerolls < maxRerolls && canReroll && e.reroll() == null) {
         rerolls++;
@@ -324,6 +330,7 @@ class Bot {
       }
       break;
     }
+    _buyShopItem(e, reserve);
 
     while (p.starterRemovals > 0) {
       final starter = _starterToRemove(e, p);
@@ -337,6 +344,20 @@ class Bot {
     if (wantLock != p.shopLocked) e.toggleLock();
 
     attachItems(e);
+  }
+
+  /// Buys the item the shop offers if that leaves [reserve] coins and some
+  /// tile can take it (counting items already waiting in the tray).
+  bool _buyShopItem(GameEngine e, int reserve) {
+    final p = e.state.activePlayer;
+    final item = p.shopItem;
+    if (item == null || p.coins - e.t.shopItemCost < reserve) return false;
+    final room = p.ownedTiles.where((x) => e.attachRefusal(item, x) == null);
+    final freeSlots = room.fold<int>(
+        0, (n, x) => n + x.itemSlots(e.t) - x.items.length);
+    if (freeSlots <= p.itemTray.length || e.buyItem() != null) return false;
+    stats.itemsBought.add((item, e.state.round));
+    return true;
   }
 
   /// Attaches every tray item to the most valuable tile that can take it,

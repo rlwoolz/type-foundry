@@ -97,10 +97,11 @@ class DraftScreen extends StatelessWidget {
                       switch (choice == null ? null : c.itemDef(choice)) {
                         final ItemDef def => Strings.itemSummary(
                             Strings.itemName(def.id), Strings.itemText(def)),
-                        null => '',
+                        null => botPicking ? '' : Strings.draftChoose,
                       },
                       textAlign: TextAlign.center,
-                      style: layout.textStyle('bodyText', theme.text)),
+                      style: layout.textStyle('bodyText',
+                          choice == null ? theme.textMuted : theme.text)),
                   SizedBox(height: layout.px('tileGap')),
                   Text(Strings.draftNote,
                       style: layout.textStyle('smallText', theme.textMuted)),
@@ -111,20 +112,24 @@ class DraftScreen extends StatelessWidget {
                   SizedBox(height: layout.px('sectionGap')),
                   if (botPicking)
                     BotThinking(durationKey: 'botPick', onDone: c.playBotDraft)
-                  else ...[
-                    GameButton(
-                      label: choice == null
-                          ? Strings.draftChoose
-                          : Strings.takeItem(Strings.itemName(choice)),
-                      onPressed: choice == null ? null : c.takeDraftItem,
+                  else
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        GameButton(
+                          kind: GameButtonKind.secondary,
+                          label: Strings.seeMyTiles,
+                          onPressed: c.toggleDraftTiles,
+                        ),
+                        SizedBox(width: layout.px('padding')),
+                        GameButton(
+                          label: choice == null
+                              ? Strings.take
+                              : Strings.takeItem(Strings.itemName(choice)),
+                          onPressed: choice == null ? null : c.takeDraftItem,
+                        ),
+                      ],
                     ),
-                    SizedBox(height: layout.px('tileGap')),
-                    GameButton(
-                      kind: GameButtonKind.secondary,
-                      label: Strings.seeMyTiles,
-                      onPressed: c.toggleDraftTiles,
-                    ),
-                  ],
                 ],
               ),
             ),

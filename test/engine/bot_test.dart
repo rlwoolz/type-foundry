@@ -284,6 +284,31 @@ void main() {
     expect(p.itemTray, isEmpty);
   });
 
+  test('a bot buys the item for sale if it has coins to spare and room', () {
+    final t = Tuning.fromJson(
+        {...loadTuning().toJson(), 'shopItemFromRound': 1, 'shopItemCost': 6});
+    final e = newEngine(tuning: t, items: loadItems());
+    e.beginTurn();
+    final p = e.state.activePlayer;
+    final k = shopTile(900, 'K', t);
+    p.bag.add(k);
+    final id = p.shopItem!;
+    // No letters on offer, so only the item is in question.
+    p.shop.fillRange(0, p.shop.length, null);
+    // Saver keeps its interest reserve: not enough to spare.
+    p.coins = t.interestStep * t.interestCap + t.shopItemCost - 1;
+    final saver = Bot(policy: shopPolicyNamed('saver'))..shop(e);
+    expect(saver.stats.itemsBought, isEmpty);
+
+    // With more coins it buys the item first, and attaches it.
+    p.shop.fillRange(0, p.shop.length, null);
+    p.shopItem = id;
+    p.coins = t.interestStep * t.interestCap + t.shopItemCost;
+    final rich = Bot(policy: shopPolicyNamed('saver'))..shop(e);
+    expect(rich.stats.itemsBought.map((x) => x.$1), contains(id));
+    expect(p.itemTray, isEmpty);
+  });
+
   test('a bot puts Arrow on a cheap tile and never two of an item on one', () {
     final e = newEngine(items: loadItems());
     e.beginTurn();

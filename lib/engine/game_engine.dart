@@ -183,6 +183,32 @@ class GameEngine {
     p.shop
       ..clear()
       ..addAll([for (final l in letters) _newShopTile(l)]);
+    p.shopItem = _rollShopItem(avoid: avoidRepeat ? p.shopItem : null);
+  }
+
+  /// A random item for the shop to sell, other than [avoid] if there is
+  /// another; null before [Tuning.shopItemFromRound] (no randomness used).
+  String? _rollShopItem({String? avoid}) {
+    if (!t.sellsItemsIn(state.round) || items.isEmpty) return null;
+    final others = [
+      for (final d in items)
+        if (d.id != avoid) d.id
+    ];
+    final from = others.isEmpty ? [for (final d in items) d.id] : others;
+    return from[rng.nextInt(from.length)];
+  }
+
+  /// Buys the item the shop offers; it goes to the item tray.
+  Failure? buyItem() {
+    if (state.phase != Phase.shop) return Failure.wrongPhase;
+    final p = state.activePlayer;
+    final id = p.shopItem;
+    if (id == null) return Failure.emptySlot;
+    if (p.coins < t.shopItemCost) return Failure.notEnoughCoins;
+    p.coins -= t.shopItemCost;
+    p.itemTray.add(id);
+    p.shopItem = null;
+    return null;
   }
 
   Tile _newShopTile(String letter) => Tile(

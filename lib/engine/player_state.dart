@@ -34,6 +34,7 @@ class PlayerState {
     List<String>? wordsPlayed,
     List<Tile?>? shop,
     this.shopLocked = false,
+    this.shopItem,
     this.freeRerolls = 0,
     this.extraDraw = 0,
     this.swaps = 0,
@@ -69,6 +70,10 @@ class PlayerState {
 
   /// A locked shop is not refilled at the start of the next shop phase.
   bool shopLocked;
+
+  /// The item id this player's shop offers for sale, or null (none yet, or
+  /// bought). See `Tuning.shopItemFromRound`.
+  String? shopItem;
 
   /// Shop letters this player had in play when their latest turn began:
   /// the letters their shop favours this turn when
@@ -117,6 +122,7 @@ class PlayerState {
         'wordsPlayed': wordsPlayed,
         'shop': [for (final t in shop) t?.toJson()],
         'shopLocked': shopLocked,
+        if (shopItem != null) 'shopItem': shopItem,
         'freeRerolls': freeRerolls,
         'extraDraw': extraDraw,
         'swaps': swaps,
@@ -169,6 +175,7 @@ class PlayerState {
             e == null ? null : Tile.fromJson(Map<String, dynamic>.from(e as Map)),
         ],
         shopLocked: j['shopLocked'] as bool,
+        shopItem: j['shopItem'] as String?,
         freeRerolls: j['freeRerolls'] as int,
         extraDraw: (j['extraDraw'] ?? 0) as int,
         swaps: (j['swaps'] ?? 0) as int,

@@ -262,6 +262,46 @@ void main() {
     expect(find.textContaining('Pass to'), findsOneWidget);
   });
 
+  testWidgets('an item for sale: tap, read what it does, buy; into the tray',
+      (tester) async {
+    _landscape(tester);
+    final assets = _testAssets();
+    final selling =
+        Tuning.fromJson({...assets.tuning.toJson(), 'shopItemFromRound': 1});
+    final e = GameEngine(
+        GameEngine.newGame(tuning: selling, seed: 3, names: ['Ann', 'Bob']),
+        dictionary: assets.dictionary,
+        items: assets.items);
+    e.beginTurn();
+    final p = e.state.activePlayer;
+    p.coins = 20;
+    final id = p.shopItem!;
+    await SaveStore().saveGame(e.state);
+
+    await tester.pumpWidget(TypeFoundryApp(assets: assets, store: SaveStore()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(Strings.continueGame));
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining("I'm "));
+    await tester.pumpAndSettle();
+
+    const offer = ValueKey('shop-item');
+    expect(find.byKey(offer), findsOneWidget);
+    expect(_keyed('tray-'), findsNothing);
+    await tester.tap(find.byKey(offer));
+    await tester.pumpAndSettle();
+    final name = Strings.itemName(id);
+    expect(find.text(Strings.buyItemTitle(name, selling.shopItemCost)),
+        findsOneWidget);
+    await tester.tap(find.text(Strings.buy));
+    await tester.pumpAndSettle();
+    expect(find.byKey(offer), findsNothing);
+    expect(_keyed('tray-'), findsOneWidget);
+    final c = tester.widget<GameScreen>(find.byType(GameScreen)).controller;
+    expect(c.state.activePlayer.coins, 20 - selling.shopItemCost);
+    expect(c.state.activePlayer.itemTray, [id]);
+  });
+
   testWidgets('attach an item in the shop; hover or hold shows what it does',
       (tester) async {
     _landscape(tester);

@@ -94,10 +94,13 @@ Length multiplier (Robert, December 2026: a straight line, +0.25 per letter afte
 - Starting HP 35 (Robert: 34 in M4, up from the placeholder 26; 35 in December 2026 as a rounder number). Simulation (3.11): HP 26 gave a median of 11 rounds; HP 34 and 35 give 13.
 
 ### 3.8 Items
-From drafts only. Attach during your own turn to any of your shop tiles with a free slot, in any zone. Locked once placed. No combining.
+From drafts (and, if switched on, one item for sale in each shop: 3.15). Attach during your own turn to any of your shop tiles with a free slot, in any zone. Locked once placed. No combining.
+- **One of each item per tile** (Robert, December 2026; `oneOfEachItemPerTile`): a tile can't hold two of the same item, so no ×4 from two Double Strikes. Attaching a repeat is refused with "That tile already has Lucky. A tile can't hold two of the same item." A match 3 keeps the first copy and sends a repeat back to the tray (like items beyond the slots). The draft screen and How to play say so.
+- **Draft screen, See my tiles** (Robert, December 2026): shows the picking player's tiles (in play and bench) over the draft screen, each with its slot marks; hover or hold a tile to read its items. On the shared screen the other player sees them too.
 
 How each kind resolves (M3):
 - Score items follow 3.6: Serif's bonus lands on each neighbour before that tile's own multipliers; Long Tail adds to the word before the length multiplier; Capital multiplies the word after it.
+- Arrow (December 2026, Robert's "the tile to its right ×2"; effect `nextTileMultiplier`): multiplies the next letter in the word, after that tile's own multipliers (Double Strike then Arrow: ×4 on that tile). On the last letter it does nothing. The showdown's tile explanation lists it on the tile it multiplied. The computer puts it on its cheapest tile, so a big tile can follow it; its word search tries tile orders, so it uses the Arrow when it can.
 - Lucky is rolled at the showdown with the game's RNG. The spelling preview ignores it and says "maybe more if Lucky".
 - "When played" items resolve at the showdown: coins (Full Stop, Gilded) are added to that showdown's income; Spinner's free rerolls are for the next shop only (unused ones expire when it ends); Magnet's extra tile is drawn with the next hand (total extra capped by `maxExtraDraw`); Blotter gives swaps for the next spelling phase (a swap draws the new tile first, then discards the old one, so it is never the same tile; unused swaps expire).
 - Chameleon: when the tile is placed in the word, a picker asks which letter (its own or a vowel). It scores its own value; the showdown shows the letter played.
@@ -110,6 +113,7 @@ How each kind resolves (M3):
 | double_strike | Double Strike | This tile ×2 | tile multiplier |
 | lucky | Lucky | 1-in-3 chance this tile ×3 (rolled at showdown) | tile multiplier |
 | serif | Serif | Tiles on either side +2 | flat on neighbours |
+| arrow | Arrow | The tile to its right ×2 | multiplier on the next tile |
 | long_tail | Long Tail | +1 per letter beyond the 4th | flat on word |
 | capital | Capital | If first letter: word ×1.5 | word multiplier |
 | full_stop | Full Stop | If last letter: +3 coins | coins at showdown |
@@ -234,6 +238,29 @@ Reading: no single style dominates any more. The best is the opportunist, which 
 
 **Adopted (Robert, December 2026): Gold ×7 + remove a starter** (3.4): the same strength as ×9, but it adds a choice at a rare, earned moment. With it on, a 1000-game run with skill gaps: median 13 rounds; strong beats casual 63%, casual beats weak 63%, perfect beats casual 71%.
 
+### 3.15 Items for sale in the shop (December 2026)
+Robert asked for items to buy in the shop. Built as one extra slot after the five letters: from round `shopItemFromRound` each shop also offers one random item (any enabled item, all equally likely) for `shopItemCost` coins, with its price sticker like a letter's. Tapping it opens a dialog that says what it does (Cancel / Buy); a bought item goes to the tray and leaves an empty slot. A reroll shows a different item; a locked shop keeps its item. `shopItemFromRound` 0 means no item for sale (the default until Robert picks the numbers). Before that round the shop uses no extra randomness, so early games are unchanged.
+
+Computer players buy the item when that still leaves their coin reserve and some tile has a free slot for it (counting items waiting in the tray). They buy it before rerolling, because a reroll would change it. A bot chasing one letter buys it only with what is left after rerolling.
+
+Simulation (4000 games per line, casual v casual, all six shop styles; Arrow and one of each item per tile in every line; win %):
+
+| Item for sale | Bought per player | Saver | Balanced | Roller | Opportunist | Chaser | Collector | Silvers per player | Golds per game |
+|---|---|---|---|---|---|---|---|---|---|
+| none | 0 | 40 | 54 | 42 | 64 | 53 | 47 | 4.2 | 0.88 |
+| from round 3, 5 coins | 1.1 | 46 | 55 | 40 | 62 | 52 | 45 | 4.0 | 0.71 |
+| from round 3, 6 coins | 0.8 | 45 | 55 | 41 | 63 | 52 | 45 | 3.9 | 0.73 |
+| from round 3, 8 coins | 0.5 | 39 | 57 | 40 | 65 | 52 | 46 | 4.0 | 0.76 |
+| from round 1, 6 coins | 0.8 | 45 | 54 | 40 | 63 | 53 | 45 | 3.9 | 0.75 |
+| from round 5, 6 coins | 0.8 | 42 | 57 | 40 | 61 | 53 | 47 | 4.0 | 0.74 |
+
+- Median game 13 rounds in every line; scores by stage within 1 point of each other.
+- Coins spent on items come out of Golds (0.88 → about 0.73 per game) and a little out of Silvers.
+- The saver gains most (40 → 45): it is the style with coins to spare.
+- Against the line before these item changes (3.14, ×7 + remove): one of each item per tile and Arrow moved the chaser from 55% to 53% (no more stacking repeats on its Gold) and the collector from 44% to 47%.
+- Item win rates (drafted or bought): Chameleon and Double Strike still lead (54-58%); Arrow sits mid-table (47-51%); Anchor is last (43-45%).
+- The computer buys few items: it only spends what is above its interest reserve. People will likely buy more, so these lines show the direction, not the size, of the effect.
+
 ## 4. Parameterization
 
 **Rule: no gameplay number, content list, colour, size, duration or user-facing string is a literal in logic or widget code.**
@@ -241,7 +268,7 @@ Reading: no single style dominates any more. The best is the opportunist, which 
 ### 4.1 Gameplay: `assets/config/tuning.json` → `Tuning`
 - `Tuning.fromJson` with a default for every key; the engine takes a `Tuning` object and does no file IO.
 - App loads it with `rootBundle`; tools load it with `dart:io` and accept `--tuning <path>` and `--set key=value` overrides.
-- Contains: hand size (starting size, growth per Silver letter, maximum), bench size, shop size, min word length, no-repeat flag, starters, starting coins, reroll cost, stipend schedule, interest step and cap, loser bonus, starting HP, damage schedule, margin thresholds, length multipliers, max extra draw, sell refund rates, draft rounds and size, star table (value multiplier, slots), copies to fuse per star, rarity table (cost, base value, pool copies, letters), odds-by-round table, owned-letter weight, two shop switches: `favourFromNextTurn` and `topStarLeavesShop` (3.4), and `topStarRemovesStarter` (3.4, 3.14).
+- Contains: hand size (starting size, growth per Silver letter, maximum), bench size, shop size, min word length, no-repeat flag, starters, starting coins, reroll cost, stipend schedule, interest step and cap, loser bonus, starting HP, damage schedule, margin thresholds, length multipliers, max extra draw, sell refund rates, draft rounds and size, star table (value multiplier, slots), copies to fuse per star, rarity table (cost, base value, pool copies, letters), odds-by-round table, owned-letter weight, two shop switches: `favourFromNextTurn` and `topStarLeavesShop` (3.4), and `topStarRemovesStarter` (3.4, 3.14); `oneOfEachItemPerTile` (3.8); the item for sale, `shopItemFromRound` (0 = none) and `shopItemCost` (3.15).
 
 ### 4.2 Content: `assets/config/items.json`
 Each item: `id`, `effect` (one of a fixed set of effect kinds implemented in code), `params` (its numbers), `enabled`. New items of an existing kind need only JSON; a new kind needs code plus one registry entry.

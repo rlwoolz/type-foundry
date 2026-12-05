@@ -227,6 +227,65 @@ void main() {
     });
   });
 
+  group('items for sale in the shop', () {
+    Tuning selling(int from) => Tuning.fromJson(
+        {...t.toJson(), 'shopItemFromRound': from, 'shopItemCost': 6});
+
+    test('none when off, and none before the round; the shop is unchanged',
+        () {
+      final off = newEngine(seed: 5, items: loadItems());
+      final later = newEngine(seed: 5, tuning: selling(3), items: loadItems());
+      off.beginTurn();
+      later.beginTurn();
+      expect(off.state.activePlayer.shopItem, isNull);
+      expect(later.state.activePlayer.shopItem, isNull);
+      expect([for (final x in later.state.activePlayer.shop) x!.letter],
+          [for (final x in off.state.activePlayer.shop) x!.letter]);
+      expect(later.buyItem(), Failure.emptySlot);
+    });
+
+    test('buy one: coins down, into the tray; a reroll shows another', () {
+      final e = newEngine(tuning: selling(1), items: loadItems());
+      e.beginTurn();
+      final p = e.state.activePlayer;
+      final first = p.shopItem!;
+      expect(e.reroll(), isNull);
+      expect(p.shopItem, isNot(first));
+
+      final id = p.shopItem!;
+      p.coins = 5;
+      expect(e.buyItem(), Failure.notEnoughCoins);
+      p.coins = 10;
+      expect(e.buyItem(), isNull);
+      expect(p.coins, 4);
+      expect(p.itemTray, [id]);
+      expect(p.shopItem, isNull);
+      expect(e.buyItem(), Failure.emptySlot);
+    });
+
+    test('a locked shop keeps its item; saved with the game', () {
+      final e = newEngine(tuning: selling(1), items: loadItems());
+      e.beginTurn();
+      final p = e.state.activePlayer;
+      final id = p.shopItem;
+      e.toggleLock();
+      final back = GameState.fromJson(Map<String, dynamic>.from(
+          jsonDecode(jsonEncode(e.state.toJson())) as Map));
+      expect(back.players[e.state.active].shopItem, id);
+      toSpell(e);
+      e.pass();
+      toSpell(e);
+      e.pass();
+      e.continueFromShowdown();
+      while (e.state.activePlayer != p) {
+        toSpell(e);
+        e.pass();
+      }
+      e.beginTurn();
+      expect(p.shopItem, id);
+    });
+  });
+
   group('when-played items', () {
     test('Full Stop and Gilded pay coins at the showdown', () {
       final e = _spelling((t) => [

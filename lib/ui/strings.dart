@@ -133,6 +133,11 @@ abstract final class Strings {
       'this turn. It cannot go back to the bench.';
   static String sellTitle(String tile, int coins) =>
       'Sell $tile for $coins ${coins == 1 ? 'coin' : 'coins'}?';
+  static String buyItemTitle(String item, int coins) =>
+      'Buy $item for ${coinCount(coins)}?';
+  static String buyItemBody(String item, String text) =>
+      '$item: $text. It goes to your item tray.';
+  static const buy = 'Buy';
   static const sellBenchBody =
       'From the bench you get back everything you paid for it.';
   static const sellInPlayBody = 'Tiles in play sell for half price.';
@@ -280,7 +285,10 @@ abstract final class Strings {
           '${t.loserBonus} more. Your shop shows what you got last round.',
       'Items: after rounds ${listAnd(t.draftRounds)} there is an item draft. '
           '${t.draftSize} items are put face up. The player with less HP '
-          'takes one first, then the other player takes one of the rest.',
+          'takes one first, then the other player takes one of the rest.'
+          '${t.shopItemFromRound > 0 ? ' From round ${t.shopItemFromRound} '
+              'your shop also sells one item, for ${coinCount(t.shopItemCost)}. '
+              'A reroll changes it too.' : ''}',
       'To use an item, attach it to one of your bought tiles: in your shop or '
           'while spelling, tap the item, then the tile. '
           '${listAnd([
@@ -403,6 +411,7 @@ abstract final class Strings {
   static String draftTook(String name, String item) => '$name took $item.';
   static String draftNow(String name) => '$name, pick one';
   static const draftChoose = 'Tap an item to see what it does';
+  static const take = 'Take';
   static String takeItem(String item) => 'Take $item';
   static const draftNote =
       'Items go to your item tray. Attach them in your shop.';

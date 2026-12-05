@@ -368,6 +368,12 @@ void report(Tuning t, List<GameRecord> recs, String label) {
     }
   }
   print(hands);
+  final drafted = mean(players.map(
+      (p) => p.$1.itemsDrafted.where((x) => x.$2 < p.$2).length));
+  final boughtItems = mean(players.map(
+      (p) => p.$1.itemsBought.where((x) => x.$2 <= p.$2).length));
+  print('  Items per player: drafted ${drafted.toStringAsFixed(1)}, '
+      'bought ${boughtItems.toStringAsFixed(1)}');
 
   // Win rates.
   final wins = <String, (int, int)>{};
@@ -384,6 +390,9 @@ void report(Tuning t, List<GameRecord> recs, String label) {
       count('policy ${recs[i].policies[p].name}', won);
       for (final (id, round) in recs[i].stats[p].itemsDrafted) {
         if (round < end.$1) count('item $id', won);
+      }
+      for (final (id, round) in recs[i].stats[p].itemsBought) {
+        if (round <= end.$1) count('item $id', won);
       }
     }
   }
@@ -440,7 +449,8 @@ void report(Tuning t, List<GameRecord> recs, String label) {
   print('    (each letter bought in at least $fewest player-games)');
 
   print('');
-  print('  Win rate of players who drafted an item (before the game ended):');
+  print('  Win rate of players who drafted or bought an item '
+      '(before the game ended):');
   final itemIds = [for (final d in items) d.id]
     ..sort((a, b) => winShare(wins['item $b'] ?? (0, 1))
         .compareTo(winShare(wins['item $a'] ?? (0, 1))));

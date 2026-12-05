@@ -114,10 +114,49 @@ class ShopScreen extends StatelessWidget {
       return Appear(key: ValueKey('in-$zone-${x.id}'), enabled: started, child: tile);
     }
 
-    final shopRow = TileRow(children: [
+    // The item for sale, after the letters: tap to buy, once a dialog has
+    // said what it does. An empty slot once bought.
+    final itemSize = layout.px('itemTile');
+    Widget itemOffer() {
+      final id = p.shopItem;
+      if (id == null) return TileSlot(size: itemSize);
+      final cost = t.shopItemCost;
+      Widget tile = ItemTile(
+          key: const ValueKey('shop-item'),
+          itemId: id,
+          onTap: () => _confirmBuyItem(context, id));
+      if (p.coins < cost) {
+        tile = Opacity(opacity: theme.size('dimmedOpacity'), child: tile);
+      }
+      return Appear(
+        // A reroll always shows a different item, so it turns over too.
+        key: ValueKey('roll-item-$id'),
+        entrance: Entrance.flip,
+        order: t.shopSize,
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            tile,
+            Positioned(
+              left: -badge / 2,
+              top: -badge / 2,
+              child: CoinBadge(amount: cost),
+            ),
+          ],
+        ),
+      );
+    }
+
+    final letterRow = TileRow(children: [
       for (var i = 0; i < t.shopSize; i++)
         if (i < p.shop.length) offer(i) else const TileSlot(),
     ]);
+    final shopRow = t.sellsItemsIn(c.state.round)
+        ? Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [letterRow, SizedBox(width: pad), itemOffer()],
+          )
+        : letterRow;
 
     final benchRow = TileRow(children: [
       for (var i = 0; i < t.benchSize; i++)
@@ -386,6 +425,23 @@ class ShopScreen extends StatelessWidget {
         body: Strings.putIntoPlayBody,
         confirmLabel: Strings.putIntoPlay)) {
       controller.putSelectedIntoPlay();
+    }
+  }
+
+  Future<void> _confirmBuyItem(BuildContext context, String id) async {
+    final c = controller;
+    final cost = c.state.tuning.shopItemCost;
+    final def = c.itemDef(id);
+    // Too few coins: the shop says so, no need to ask.
+    if (c.state.activePlayer.coins < cost || def == null) {
+      c.buyItem();
+      return;
+    }
+    if (await confirmAction(context,
+        title: Strings.buyItemTitle(Strings.itemName(id), cost),
+        body: Strings.buyItemBody(Strings.itemName(id), Strings.itemText(def)),
+        confirmLabel: Strings.buy)) {
+      c.buyItem();
     }
   }
 
