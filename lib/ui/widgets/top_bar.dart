@@ -4,6 +4,7 @@ import '../../engine/game_state.dart';
 import '../strings.dart';
 import '../theme/game_layout.dart';
 import '../theme/game_theme.dart';
+import '../tutorial/tutorial_layer.dart';
 import 'game_button.dart';
 import 'hp_bar.dart';
 
@@ -57,18 +58,26 @@ class TopBar extends StatelessWidget {
             )
           else
             const Spacer(),
-          for (var i = 0; i < state.players.length; i++) ...[
-            gap,
-            HpBar(
-              name: state.players[i].name,
-              hp: state.players[i].hp,
-              maxHp: state.tuning.startingHp,
-              highlighted: i == state.active &&
-                  (state.phase == Phase.handoff ||
-                      state.phase == Phase.shop ||
-                      state.phase == Phase.spell),
+          TutorialTarget(
+            id: TutorialIds.topBarHp,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (var i = 0; i < state.players.length; i++) ...[
+                  gap,
+                  HpBar(
+                    name: state.players[i].name,
+                    hp: state.players[i].hp,
+                    maxHp: state.tuning.startingHp,
+                    highlighted: i == state.active &&
+                        (state.phase == Phase.handoff ||
+                            state.phase == Phase.shop ||
+                            state.phase == Phase.spell),
+                  ),
+                ],
+              ],
             ),
-          ],
+          ),
         ],
       ),
     );

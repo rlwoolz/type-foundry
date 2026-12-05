@@ -78,6 +78,33 @@ enum EffectKind {
   returnWhenPlayed,
 }
 
+/// Where an effect acts in `scoreWord`'s order: adds on a tile, multiplies
+/// a tile, adds on the word, multiplies the word.
+enum ScoreLevel { tileAdd, tileMultiply, wordAdd, wordMultiply }
+
+extension EffectScoreLevel on EffectKind {
+  /// Null for effects that do not change a score, and for Mirror
+  /// ([EffectKind.copyBestNeighbour]), which sets a tile's starting value.
+  ScoreLevel? get scoreLevel => switch (this) {
+        EffectKind.neighbourFlat || EffectKind.pairFlat => ScoreLevel.tileAdd,
+        EffectKind.tileMultiplier ||
+        EffectKind.chanceTileMultiplier ||
+        EffectKind.nextTileMultiplier ||
+        EffectKind.pairTileMultiplier ||
+        EffectKind.betweenVowelsMultiplier =>
+          ScoreLevel.tileMultiply,
+        EffectKind.perLetterBeyond ||
+        EffectKind.perVowel ||
+        EffectKind.perConsonant =>
+          ScoreLevel.wordAdd,
+        EffectKind.positionWordMultiplier ||
+        EffectKind.pairWordMultiplier ||
+        EffectKind.shortWordMultiplier =>
+          ScoreLevel.wordMultiply,
+        _ => null,
+      };
+}
+
 class ItemDef {
   const ItemDef({
     required this.id,

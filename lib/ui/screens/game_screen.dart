@@ -2,7 +2,12 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../engine/game_state.dart';
 import '../game_controller.dart';
+import '../strings.dart';
 import '../theme/game_theme.dart';
+import '../tutorial/tutorial.dart';
+import '../tutorial/tutorial_director.dart';
+import '../tutorial/tutorial_layer.dart';
+import '../widgets/confirm_dialog.dart';
 import '../widgets/motion.dart';
 import 'bot_turn_screen.dart';
 import 'curtain_screen.dart';
@@ -14,20 +19,89 @@ import 'turn_screen.dart';
 
 /// Hosts a game: shows the right screen for the current phase.
 /// "Menu" returns to the title screen; the game is already saved.
+///
+/// With a [tutorial], its steps run over the game (see [TutorialDirector]).
 class GameScreen extends StatefulWidget {
-  const GameScreen({super.key, required this.controller});
+  const GameScreen({
+    super.key,
+    required this.controller,
+    this.tutorial,
+    this.hasSavedGame = false,
+  });
 
   final GameController controller;
+  final Tutorial? tutorial;
+
+  /// Keeping the tutorial's game replaces a saved game: ask first.
+  final bool hasSavedGame;
 
   @override
   State<GameScreen> createState() => _GameScreenState();
 }
 
 class _GameScreenState extends State<GameScreen> {
+  TutorialDirector? _director;
+  TutorialLayerState? _layer;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.tutorial case final Tutorial t) {
+      _director = TutorialDirector(
+        tutorial: t,
+        controller: widget.controller,
+        onLeave: _leave,
+        onKeepPlaying: _keep,
+      )..addListener(_tutorialChanged);
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final d = _director;
+    if (d == null || _layer != null) return;
+    _layer = TutorialLayer.of(context);
+    // Shown once this screen has been built, so the layer is not rebuilt
+    // while the app is building.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && d.step != null) _layer?.attach(d);
+    });
+  }
+
   @override
   void dispose() {
+    final d = _director;
+    if (d != null) {
+      // Not while the tree is being torn down: after this frame.
+      final layer = _layer;
+      WidgetsBinding.instance.addPostFrameCallback((_) => layer?.detach(d));
+      d.dispose();
+    }
     widget.controller.dispose();
     super.dispose();
+  }
+
+  /// The tutorial is over: stop showing it.
+  void _tutorialChanged() {
+    final d = _director;
+    if (d != null && d.step == null) _layer?.detach(d);
+  }
+
+  void _leave() {
+    if (mounted) Navigator.of(context).pop();
+  }
+
+  Future<bool> _keep() async {
+    if (widget.hasSavedGame &&
+        !await confirmAction(context,
+            title: Strings.keepGameTitle,
+            body: Strings.keepGameBody,
+            confirmLabel: Strings.keepPlaying)) {
+      return false;
+    }
+    widget.controller.keepGame();
+    return true;
   }
 
   @override

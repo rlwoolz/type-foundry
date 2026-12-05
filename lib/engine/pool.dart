@@ -27,6 +27,13 @@ class Pool {
   void put(String letter, int copies) =>
       counts[letter] = count(letter) + copies;
 
+  /// Takes one copy of [letter], if any is left.
+  bool take(String letter) {
+    if (count(letter) <= 0) return false;
+    counts[letter] = count(letter) - 1;
+    return true;
+  }
+
   /// Takes one copy of a letter of [rarity], weighted by copies remaining;
   /// letters in [favoured] weigh [Tuning.ownedLetterWeight] times as much and
   /// letters in [excluded] are never taken. Returns null if that rarity has

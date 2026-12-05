@@ -27,6 +27,16 @@ class NewGameScreen extends StatefulWidget {
   final SaveStore store;
   final bool hasSavedGame;
 
+  /// "AI " and a random name that is not the person's.
+  static String computerName(String person) {
+    String key(String s) => s.trim().toLowerCase();
+    final options = [
+      for (final n in Strings.aiNames)
+        if (key(n) != key(person) && key(Strings.aiName(n)) != key(person)) n,
+    ];
+    return Strings.aiName(options[Random().nextInt(options.length)]);
+  }
+
   @override
   State<NewGameScreen> createState() => _NewGameScreenState();
 }
@@ -80,23 +90,15 @@ class _NewGameScreenState extends State<NewGameScreen> {
     final controller = GameController.newGame(
       assets: widget.assets,
       store: widget.store,
-      names: _vsComputer ? [names.first, _computerName(names.first)] : names,
+      names: _vsComputer
+          ? [names.first, NewGameScreen.computerName(names.first)]
+          : names,
       botLevels: _vsComputer ? [null, _level] : const [],
       sounds: AppScope.soundsOf(context),
     );
     await Navigator.of(context).pushReplacement(
       MaterialPageRoute(builder: (_) => GameScreen(controller: controller)),
     );
-  }
-
-  /// "AI " and a random name that is not the person's.
-  static String _computerName(String person) {
-    String key(String s) => s.trim().toLowerCase();
-    final options = [
-      for (final n in Strings.aiNames)
-        if (key(n) != key(person) && key(Strings.aiName(n)) != key(person)) n,
-    ];
-    return Strings.aiName(options[Random().nextInt(options.length)]);
   }
 
   @override

@@ -1,0 +1,102 @@
+{
+  "seed": 20261204,
+  "computerLevel": 1,
+
+  "rounds": [
+    {
+      "round": 1,
+      "shop": ["L", "H", "L", "U", "B"],
+      "draw": ["S", "L", "A", "T", "E"],
+      "word": "SLATE",
+      "computer": { "shop": ["P", "E", "G", "N", "A"], "buy": ["P"], "draw": ["P", "A", "R", "T", "S"], "word": "PARTS" }
+    },
+    {
+      "round": 2,
+      "computer": { "shop": ["O", "M", "C", "I", "R"], "buy": [], "draw": ["R", "A", "I", "N", "E"], "word": "RAIN" },
+      "shop": ["D", "L", "G", "O", "C"],
+      "draw": ["S", "T", "O", "L", "E", "N"],
+      "word": "STOLEN"
+    },
+    {
+      "round": 3,
+      "shop": ["D", "G", "U", "B", "O"],
+      "shopItem": "capital",
+      "rerollShop": ["K", "A", "E", "D", "I"],
+      "rerollItem": "double_strike",
+      "draw": ["T", "O", "N", "S", "I", "L"],
+      "word": "TONSIL",
+      "computer": { "shop": ["C", "H", "M", "Y", "E"], "buy": ["C", "H", "M"], "draw": ["C", "H", "A", "M", "P"], "word": "CHAMP" },
+      "draftOffers": ["serif", "capital", "short_hand", "full_stop"],
+      "computerPick": "serif"
+    },
+    {
+      "round": 4,
+      "draw": ["K", "L", "I", "N", "E", "S"]
+    }
+  ],
+
+  "steps": [
+    { "id": "welcome", "until": "next" },
+    { "id": "hp", "targets": ["topBar.hp"], "until": "next" },
+    { "id": "shop", "targets": ["shop.letters"], "until": "next" },
+    { "id": "buyFirst", "targets": ["shop.slot.0"], "until": "onBench", "letter": "L" },
+    { "id": "bench", "targets": ["shop.bench"], "until": "next" },
+    { "id": "putIntoPlay", "targets": ["shop.bench", "shop.putIntoPlay", "dialog.confirm"], "until": "inPlay", "letter": "L" },
+    { "id": "inPlay", "targets": ["shop.inPlay"], "until": "next" },
+    { "id": "buySecond", "targets": ["shop.slot.2"], "until": "owns", "letter": "L", "count": 2 },
+    { "id": "draw", "targets": ["shop.draw"], "until": "spelling" },
+    { "id": "spell", "targets": ["spell.area"], "until": "word" },
+    { "id": "spellButtons", "targets": ["spell.buttons"], "until": "next" },
+    { "id": "play", "targets": ["spell.play"], "until": "submitted" },
+    { "id": "watch", "hidden": true, "until": "showdownDone" },
+    { "id": "tapTile", "targets": ["showdown.words"], "until": "tileExplained" },
+    { "id": "result", "targets": ["showdown.result", "showdown.hp"], "until": "next" },
+    { "id": "income", "targets": ["showdown.result"], "until": "next" },
+    { "id": "nextRound", "targets": ["showdown.next"], "until": "round", "round": 2 },
+
+    { "id": "computerFirst", "hidden": true, "until": "myShop" },
+    { "id": "income2", "targets": ["shop.income"], "until": "next" },
+    { "id": "match", "targets": ["shop.slot.1"], "until": "star", "letter": "L", "star": 1 },
+    { "id": "reveal", "hidden": true, "until": "revealDone" },
+    { "id": "silver", "targets": ["shop.inPlay"], "until": "next" },
+    { "id": "handGrows", "targets": ["shop.draw"], "until": "next" },
+    { "id": "gold", "until": "next" },
+    { "id": "interest", "targets": ["shop.coins"], "until": "next" },
+    { "id": "draw2", "targets": ["shop.draw"], "until": "spelling" },
+    { "id": "spell2", "targets": ["spell.area"], "until": "word" },
+    { "id": "play2", "targets": ["spell.play"], "until": "submitted" },
+    { "id": "watch2", "hidden": true, "until": "showdownDone" },
+    { "id": "result2", "targets": ["showdown.result", "showdown.hp"], "until": "next" },
+    { "id": "nextRound2", "targets": ["showdown.next"], "until": "round", "round": 3 },
+
+    { "id": "income3", "targets": ["shop.income"], "until": "next" },
+    { "id": "reroll", "targets": ["shop.reroll"], "until": "rerolled" },
+    { "id": "buyItem", "targets": ["shop.item", "dialog.confirm"], "until": "itemInTray", "item": "double_strike" },
+    { "id": "attach", "targets": ["shop.tray", "shop.inPlay", "dialog.confirm"], "until": "attached", "count": 1 },
+    { "id": "lock", "targets": ["shop.lock"], "until": "locked" },
+    { "id": "draw3", "targets": ["shop.draw"], "until": "spelling" },
+    { "id": "spell3", "targets": ["spell.area"], "until": "word" },
+    { "id": "play3", "targets": ["spell.play"], "until": "submitted" },
+    { "id": "watch3", "hidden": true, "until": "showdownDone" },
+    { "id": "tapTile3", "targets": ["showdown.words"], "until": "tileExplained" },
+    { "id": "result3", "targets": ["showdown.result", "showdown.hp"], "until": "next" },
+    { "id": "toDraft", "targets": ["showdown.next"], "until": "drafting" },
+
+    { "id": "draftWait", "hidden": true, "until": "myDraftPick" },
+    { "id": "draft", "targets": ["draft.items"], "until": "next" },
+    { "id": "draftChoose", "targets": ["draft.items"], "until": "draftChosen" },
+    { "id": "draftTake", "targets": ["draft.items", "draft.take"], "until": "draftTaken" },
+
+    { "id": "computerFirst4", "hidden": true, "until": "myShop" },
+    { "id": "locked", "targets": ["shop.letters"], "until": "next" },
+    { "id": "buyK", "targets": ["shop.slot.0"], "until": "onBench", "letter": "K" },
+    { "id": "putIntoPlay4", "targets": ["shop.bench", "shop.putIntoPlay", "dialog.confirm"], "until": "inPlay", "letter": "K" },
+    { "id": "attach4", "targets": ["shop.tray", "shop.bench", "shop.inPlay", "dialog.confirm"], "until": "attached", "count": 2 },
+    { "id": "sell", "targets": ["shop.sell"], "until": "next" },
+    { "id": "draw4", "targets": ["shop.draw"], "until": "spelling" },
+    { "id": "spell4", "targets": ["spell.area", "spell.buttons", "dialog.confirm", "dialog.cancel"], "until": "submitted" },
+    { "id": "watch4", "hidden": true, "until": "showdownDone" },
+    { "id": "result4", "targets": ["showdown.result", "showdown.hp"], "until": "next" },
+    { "id": "end", "until": "end" }
+  ]
+}

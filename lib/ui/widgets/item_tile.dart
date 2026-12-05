@@ -196,6 +196,9 @@ class ItemPeekCard extends StatelessWidget {
             ),
           ],
         ),
+      if (items.any((id) => book[id]?.effect.scoreLevel != null))
+        Text(Strings.scoreRuleShort,
+            style: layout.textStyle('smallText', theme.textMuted)),
       if (freeSlots > 0)
         Text(Strings.freeSlots(freeSlots),
             style: layout.textStyle('smallText', theme.textMuted)),

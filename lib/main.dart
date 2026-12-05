@@ -10,6 +10,7 @@ import 'ui/sound/sound_board.dart';
 import 'ui/sound/sounds.dart';
 import 'ui/strings.dart';
 import 'ui/theme/game_theme.dart';
+import 'ui/tutorial/tutorial_layer.dart';
 import 'ui/widgets/orientation_gate.dart';
 
 Future<void> main() async {
@@ -111,7 +112,7 @@ class _TypeFoundryAppState extends State<TypeFoundryApp> {
               child: Listener(
                 behavior: HitTestBehavior.translucent,
                 onPointerDown: (_) => widget.sounds.unlock(),
-                child: OrientationGate(child: child!),
+                child: OrientationGate(child: TutorialLayer(child: child!)),
               ),
             ),
           ),

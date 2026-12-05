@@ -5,6 +5,7 @@ import '../game_controller.dart';
 import '../strings.dart';
 import '../theme/game_layout.dart';
 import '../theme/game_theme.dart';
+import '../tutorial/tutorial_layer.dart';
 import '../widgets/bot_thinking.dart';
 import '../widgets/game_button.dart';
 import '../widgets/item_tile.dart';
@@ -58,7 +59,9 @@ class DraftScreen extends StatelessWidget {
                       style: layout.textStyle('bodyText', theme.highlight,
                           weight: FontWeight.bold)),
                   gap,
-                  Wrap(
+                  TutorialTarget(
+                    id: TutorialIds.draftItems,
+                    child: Wrap(
                     runSpacing: layout.px('tileGap'),
                     alignment: WrapAlignment.center,
                     children: [
@@ -91,6 +94,7 @@ class DraftScreen extends StatelessWidget {
                         ),
                     ],
                   ),
+                  ),
                   gap,
                   // What the chosen item does, so nobody has to hover.
                   Text(
@@ -122,11 +126,14 @@ class DraftScreen extends StatelessWidget {
                           onPressed: c.toggleDraftTiles,
                         ),
                         SizedBox(width: layout.px('padding')),
-                        GameButton(
-                          label: choice == null
-                              ? Strings.take
-                              : Strings.takeItem(Strings.itemName(choice)),
-                          onPressed: choice == null ? null : c.takeDraftItem,
+                        TutorialTarget(
+                          id: TutorialIds.draftTake,
+                          child: GameButton(
+                            label: choice == null
+                                ? Strings.take
+                                : Strings.takeItem(Strings.itemName(choice)),
+                            onPressed: choice == null ? null : c.takeDraftItem,
+                          ),
                         ),
                       ],
                     ),

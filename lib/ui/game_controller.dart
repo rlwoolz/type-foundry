@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 
 import '../engine/bot.dart';
 import '../engine/game_engine.dart';
+import '../engine/game_script.dart';
 import '../engine/game_state.dart';
 import '../engine/item.dart';
 import '../engine/tile.dart';
@@ -24,6 +25,8 @@ class GameController extends ChangeNotifier {
     required GameState state,
     bool resumed = false,
     this.sounds = Sounds.silent,
+    this.script,
+    this.saves = true,
   }) : _engine = _makeEngine(assets, state) {
     // A game resumed mid-turn must not show that player's tiles until the
     // right person has the device. Against the computer there is only one.
@@ -57,10 +60,53 @@ class GameController extends ChangeNotifier {
     return c;
   }
 
+  /// The tutorial's game against the computer, set up by [script]. It is
+  /// not saved unless the player keeps it (see [keepGame]).
+  factory GameController.tutorial({
+    required GameAssets assets,
+    required SaveStore store,
+    required TutorialScript script,
+    required List<String> names,
+    Sounds sounds = Sounds.silent,
+  }) {
+    final state = GameEngine.newGame(
+      tuning: assets.tuning,
+      seed: script.seed,
+      names: names,
+      botLevels: [
+        for (var i = 0; i < names.length; i++)
+          i == TutorialScript.computer ? script.computerLevel : null,
+      ],
+      startingPlayer: TutorialScript.person,
+    );
+    return GameController(
+        assets: assets,
+        store: store,
+        state: state,
+        sounds: sounds,
+        script: script,
+        saves: false);
+  }
+
   final GameAssets assets;
   final SaveStore store;
   final Sounds sounds;
   GameEngine _engine;
+
+  /// Sets up parts of the game by hand (the tutorial), or null.
+  GameScript? script;
+
+  /// False while the game is not to be saved (the tutorial).
+  bool saves;
+
+  /// Successful rerolls in this game, so a tutorial can tell one happened.
+  int rerolls = 0;
+
+  /// Saves this game from now on, replacing any saved game.
+  void keepGame() {
+    saves = true;
+    _persist();
+  }
 
   /// Counts hand shuffles, so the hand can deal itself again.
   int shuffles = 0;
@@ -198,7 +244,7 @@ class GameController extends ChangeNotifier {
   /// The player on the curtain screen tapped "ready".
   void startTurn() {
     resumeCurtain = false;
-    if (state.phase == Phase.handoff) _engine.beginTurn();
+    if (state.phase == Phase.handoff) _beginTurn();
     _resetTurnUi();
     sounds.play(Sfx.turnStart);
     _changed();
@@ -208,7 +254,14 @@ class GameController extends ChangeNotifier {
 
   void buy(int slot) => _act(() => _engine.buy(slot), Sfx.buy, isBuy: true);
 
-  void reroll() => _act(_engine.reroll, Sfx.reroll);
+  void reroll() => _act(() {
+        final failed = _engine.reroll();
+        if (failed == null) {
+          rerolls++;
+          script?.afterReroll(_engine);
+        }
+        return failed;
+      }, Sfx.reroll);
 
   /// Buys the item the shop offers (it goes to the item tray).
   void buyItem() => _act(_engine.buyItem, Sfx.buy);
@@ -271,6 +324,7 @@ class GameController extends ChangeNotifier {
 
   /// Done shopping: draw the hand and start spelling.
   void endShop() {
+    if (state.phase == Phase.shop) script?.beforeDraw(_engine);
     if (_engine.endShop() == null) {
       _resetTurnUi();
       sounds.play(Sfx.draw);
@@ -390,6 +444,7 @@ class GameController extends ChangeNotifier {
   void continueFromShowdown() {
     if (_engine.continueFromShowdown() == null) {
       draftChoice = null;
+      if (state.phase == Phase.draft) script?.draftStarted(_engine);
       if (state.phase == Phase.gameOver) sounds.play(Sfx.gameOver);
       _changed();
     }
@@ -437,6 +492,8 @@ class GameController extends ChangeNotifier {
     );
     _bots.clear();
     botDrafted = null;
+    // A tutorial game set up only its own first rounds.
+    script = null;
     resumeCurtain = false;
     _resetTurnUi();
     _changed();
@@ -448,6 +505,12 @@ class GameController extends ChangeNotifier {
   /// shown; the showdown reveals its word like anyone's.
   Future<void> playBotTurn() async {
     if (_botBusy || !isBotTurn) return;
+    if (script?.playComputerTurn(_engine) ?? false) {
+      _resetTurnUi();
+      sounds.play(Sfx.submit);
+      _changed();
+      return;
+    }
     _botBusy = true;
     final finder = await assets.wordFinder();
     _botBusy = false;
@@ -473,7 +536,7 @@ class GameController extends ChangeNotifier {
     final p = state.players[picker];
     final bot = _bots[picker] ??
         assets.bots.botFor(p.botLevel!, seed: p.botSeed + round);
-    final id = bot.pickDraft(_engine);
+    final id = script?.computerDraftPick(_engine) ?? bot.pickDraft(_engine);
     if (_engine.draftPick(id) != null) return;
     // Picked last: the draft screen is gone, so the next screen says it.
     botDrafted = state.phase == Phase.draft ? null : (round, picker, id);
@@ -506,8 +569,13 @@ class GameController extends ChangeNotifier {
         state.activePlayer.isBot) {
       return false;
     }
-    _engine.beginTurn();
+    _beginTurn();
     return true;
+  }
+
+  /// Opens the active player's shop (see [GameScript.turnStarted]).
+  void _beginTurn() {
+    if (_engine.beginTurn() == null) script?.turnStarted(_engine);
   }
 
   @override
@@ -570,6 +638,7 @@ class GameController extends ChangeNotifier {
   }
 
   void _persist() {
+    if (!saves) return;
     if (state.phase == Phase.gameOver) {
       store.clearGame();
     } else {

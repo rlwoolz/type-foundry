@@ -33,6 +33,8 @@
     "peek": "#0A0F1C",
     "peekEdge": "#6C5CE7",
     "scrim": "#C0060912",
+    "tutorialScrim": "#A0060912",
+    "tutorialRing": "#FFC857",
     "tileText": "#1B2133",
     "tileGlow": "#667FA8FF",
     "starterTile": "#FFFFFF",
@@ -150,7 +152,14 @@
     "upgradeTile": 2.4,
     "upgradeGlow": 1.4,
     "overlayPanelWidth": 9.2,
-    "panelTile": 0.7
+    "panelTile": 0.7,
+
+    "tutorialBubbleWidth": 5.6,
+    "tutorialHolePad": 0.16,
+    "tutorialRing": 0.04,
+    "tutorialRadius": 0.14,
+    "tutorialGap": 0.2,
+    "tutorialMargin": 0.15
   },
 
   "durationsMs": {

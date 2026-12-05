@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../strings.dart';
 import '../theme/game_layout.dart';
 import '../theme/game_theme.dart';
+import '../tutorial/tutorial_layer.dart';
 import 'game_button.dart';
 
 /// Asks before an action that cannot be undone. Returns true if the player
@@ -19,18 +20,30 @@ Future<bool> confirmAction(
     context: context,
     builder: (ctx) => AlertDialog(
       backgroundColor: theme.panel,
-      title: Text(title, style: layout.textStyle('headingText', theme.text)),
-      content:
-          Text(body, style: layout.textStyle('bodyText', theme.textMuted)),
+      title: TutorialTarget(
+        id: TutorialIds.dialogTitle,
+        child: Text(title, style: layout.textStyle('headingText', theme.text)),
+      ),
+      content: TutorialTarget(
+        id: TutorialIds.dialogBody,
+        child:
+            Text(body, style: layout.textStyle('bodyText', theme.textMuted)),
+      ),
       actions: [
-        GameButton(
-          label: Strings.cancel,
-          kind: GameButtonKind.secondary,
-          onPressed: () => Navigator.of(ctx).pop(false),
+        TutorialTarget(
+          id: TutorialIds.dialogCancel,
+          child: GameButton(
+            label: Strings.cancel,
+            kind: GameButtonKind.secondary,
+            onPressed: () => Navigator.of(ctx).pop(false),
+          ),
         ),
-        GameButton(
-          label: confirmLabel,
-          onPressed: () => Navigator.of(ctx).pop(true),
+        TutorialTarget(
+          id: TutorialIds.dialogConfirm,
+          child: GameButton(
+            label: confirmLabel,
+            onPressed: () => Navigator.of(ctx).pop(true),
+          ),
         ),
       ],
     ),

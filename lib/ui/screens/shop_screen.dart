@@ -6,6 +6,7 @@ import '../game_controller.dart';
 import '../strings.dart';
 import '../theme/game_layout.dart';
 import '../theme/game_theme.dart';
+import '../tutorial/tutorial_layer.dart';
 import '../widgets/attach_flow.dart';
 import '../widgets/coin_badge.dart';
 import '../widgets/confirm_dialog.dart';
@@ -55,7 +56,9 @@ class ShopScreen extends StatelessWidget {
     Widget offer(int slot) {
       final x = p.shop[slot];
       if (x == null) return const TileSlot();
-      return Appear(
+      return TutorialTarget(
+        id: TutorialIds.shopSlot(slot),
+        child: Appear(
         key: ValueKey('roll-${x.id}'),
         entrance: Entrance.flip,
         order: slot,
@@ -84,6 +87,7 @@ class ShopScreen extends StatelessWidget {
               child: OwnedBadge(size: layout.px('ownedBadge')),
             ),
         ],
+      ),
       ),
       );
     }
@@ -128,7 +132,9 @@ class ShopScreen extends StatelessWidget {
       if (p.coins < cost) {
         tile = Opacity(opacity: theme.size('dimmedOpacity'), child: tile);
       }
-      return Appear(
+      return TutorialTarget(
+        id: TutorialIds.shopItem,
+        child: Appear(
         // A reroll always shows a different item, so it turns over too.
         key: ValueKey('roll-item-$id'),
         entrance: Entrance.flip,
@@ -144,13 +150,17 @@ class ShopScreen extends StatelessWidget {
             ),
           ],
         ),
+      ),
       );
     }
 
-    final letterRow = TileRow(children: [
-      for (var i = 0; i < t.shopSize; i++)
-        if (i < p.shop.length) offer(i) else const TileSlot(),
-    ]);
+    final letterRow = TutorialTarget(
+      id: TutorialIds.shopLetters,
+      child: TileRow(children: [
+        for (var i = 0; i < t.shopSize; i++)
+          if (i < p.shop.length) offer(i) else const TileSlot(),
+      ]),
+    );
     final shopRow = t.sellsItemsIn(c.state.round)
         ? Row(
             mainAxisSize: MainAxisSize.min,
@@ -158,25 +168,31 @@ class ShopScreen extends StatelessWidget {
           )
         : letterRow;
 
-    final benchRow = TileRow(children: [
-      for (var i = 0; i < t.benchSize; i++)
-        if (i < p.bench.length) own(p.bench[i], 'bench') else const TileSlot(),
-    ]);
+    final benchRow = TutorialTarget(
+      id: TutorialIds.shopBench,
+      child: TileRow(children: [
+        for (var i = 0; i < t.benchSize; i++)
+          if (i < p.bench.length) own(p.bench[i], 'bench') else const TileSlot(),
+      ]),
+    );
 
     // Everything you draw from, starters included.
     final inPlay = showOrder(p.deck);
     final rowWidth = t.shopSize * layout.unit + (t.shopSize - 1) * tileGap;
     final small = layout.px('inPlayTile');
-    final inPlayRow = SizedBox(
-      width: rowWidth,
-      child: inPlay.isEmpty
-          ? Text(Strings.noneInPlay,
-              style: layout.textStyle('bodyText', theme.textMuted))
-          : Wrap(
-              spacing: tileGap,
-              runSpacing: tileGap,
-              children: [for (final x in inPlay) own(x, 'deck', size: small)],
-            ),
+    final inPlayRow = TutorialTarget(
+      id: TutorialIds.shopInPlay,
+      child: SizedBox(
+        width: rowWidth,
+        child: inPlay.isEmpty
+            ? Text(Strings.noneInPlay,
+                style: layout.textStyle('bodyText', theme.textMuted))
+            : Wrap(
+                spacing: tileGap,
+                runSpacing: tileGap,
+                children: [for (final x in inPlay) own(x, 'deck', size: small)],
+              ),
+      ),
     );
 
     Widget labelled(String label, Widget row,
@@ -216,65 +232,84 @@ class ShopScreen extends StatelessWidget {
     final buttons = Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Bump(
-              trigger: p.coins,
-              child: CoinBadge(amount: p.coins, size: layout.px('coinBadgeLarge')),
-            ),
-            SizedBox(width: tileGap),
-            Text(Strings.coins,
-                style: layout.textStyle('bodyText', theme.text,
-                    weight: FontWeight.bold)),
-          ],
+        TutorialTarget(
+          id: TutorialIds.shopCoins,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Bump(
+                trigger: p.coins,
+                child:
+                    CoinBadge(amount: p.coins, size: layout.px('coinBadgeLarge')),
+              ),
+              SizedBox(width: tileGap),
+              Text(Strings.coins,
+                  style: layout.textStyle('bodyText', theme.text,
+                      weight: FontWeight.bold)),
+            ],
+          ),
         ),
         SizedBox(height: tileGap),
-        GameButton(
-          width: buttonWidth,
-          kind: GameButtonKind.secondary,
-          label: p.freeRerolls > 0
-              ? Strings.rerollFree
-              : Strings.reroll(t.rerollCost),
-          onPressed: c.reroll,
+        TutorialTarget(
+          id: TutorialIds.shopReroll,
+          child: GameButton(
+            width: buttonWidth,
+            kind: GameButtonKind.secondary,
+            label: p.freeRerolls > 0
+                ? Strings.rerollFree
+                : Strings.reroll(t.rerollCost),
+            onPressed: c.reroll,
+          ),
         ),
         SizedBox(height: tileGap),
-        GameButton(
-          width: buttonWidth,
-          kind: GameButtonKind.secondary,
-          label: p.shopLocked ? Strings.unlockShop : Strings.lockShop,
-          onPressed: c.toggleLock,
+        TutorialTarget(
+          id: TutorialIds.shopLock,
+          child: GameButton(
+            width: buttonWidth,
+            kind: GameButtonKind.secondary,
+            label: p.shopLocked ? Strings.unlockShop : Strings.lockShop,
+            onPressed: c.toggleLock,
+          ),
         ),
         SizedBox(height: tileGap),
-        GameButton(
-          width: buttonWidth,
-          kind: GameButtonKind.secondary,
-          label: Strings.putIntoPlay,
-          onPressed: onBench && selected != null
-              ? () => _confirmPutIntoPlay(context, selected)
-              : null,
+        TutorialTarget(
+          id: TutorialIds.shopPutIntoPlay,
+          child: GameButton(
+            width: buttonWidth,
+            kind: GameButtonKind.secondary,
+            label: Strings.putIntoPlay,
+            onPressed: onBench && selected != null
+                ? () => _confirmPutIntoPlay(context, selected)
+                : null,
+          ),
         ),
         SizedBox(height: tileGap),
-        GameButton(
-          width: buttonWidth,
-          kind: GameButtonKind.secondary,
-          label: selected == null
-              ? Strings.sell
-              : Strings.sellFor(e.sellValue(selected, onBench: onBench)),
-          onPressed: selected == null
-              ? null
-              : () => _confirmSell(context, selected, onBench: onBench),
+        TutorialTarget(
+          id: TutorialIds.shopSell,
+          child: GameButton(
+            width: buttonWidth,
+            kind: GameButtonKind.secondary,
+            label: selected == null
+                ? Strings.sell
+                : Strings.sellFor(e.sellValue(selected, onBench: onBench)),
+            onPressed: selected == null
+                ? null
+                : () => _confirmSell(context, selected, onBench: onBench),
+          ),
         ),
       ],
     );
 
     // ------------------------------------------------------------ items
-    final trayRow = ItemTray(
-      items: p.itemTray,
-      width: rowWidth,
-      selected: c.selectedItemIndex,
-      onTap: c.selectItem,
-      emptyText: Strings.noItemsYet(t.draftRounds),
+    final trayRow = TutorialTarget(
+      id: TutorialIds.shopTray,
+      child: ItemTray(
+        items: p.itemTray,
+        width: rowWidth,
+        selected: c.selectedItemIndex,
+        onTap: c.selectItem,
+        emptyText: Strings.noItemsYet(t.draftRounds),
+      ),
     );
 
     // ---------------------------------------------------------- message
@@ -338,10 +373,14 @@ class ShopScreen extends StatelessWidget {
                           weight: FontWeight.bold)),
                   // What the last showdown paid, part by part.
                   if (income != null)
-                    Text(Strings.incomeLine(income),
-                        key: const ValueKey('income'),
-                        textAlign: TextAlign.center,
-                        style: layout.textStyle('smallText', theme.textMuted)),
+                    TutorialTarget(
+                      id: TutorialIds.shopIncome,
+                      child: Text(Strings.incomeLine(income),
+                          key: const ValueKey('income'),
+                          textAlign: TextAlign.center,
+                          style:
+                              layout.textStyle('smallText', theme.textMuted)),
+                    ),
                   SizedBox(height: pad),
                   Row(
                     mainAxisSize: MainAxisSize.min,
@@ -367,11 +406,14 @@ class ShopScreen extends StatelessWidget {
                         children: [
                           buttons,
                           SizedBox(height: layout.px('sectionGap')),
-                          GameButton(
-                            width: buttonWidth,
-                            label: Strings.drawCount(e.handSizeOf(p) +
-                                p.extraDraw.clamp(0, t.maxExtraDraw)),
-                            onPressed: c.endShop,
+                          TutorialTarget(
+                            id: TutorialIds.shopDraw,
+                            child: GameButton(
+                              width: buttonWidth,
+                              label: Strings.drawCount(e.handSizeOf(p) +
+                                  p.extraDraw.clamp(0, t.maxExtraDraw)),
+                              onPressed: c.endShop,
+                            ),
                           ),
                         ],
                       ),

@@ -80,12 +80,14 @@ class GameEngine {
   // ------------------------------------------------------------- new game
 
   /// [botLevels] gives, per player, the computer's difficulty if the
-  /// computer plays them (null or missing: a person).
+  /// computer plays them (null or missing: a person). [startingPlayer]
+  /// fixes who goes first (else a coin toss).
   static GameState newGame({
     required Tuning tuning,
     required int seed,
     required List<String> names,
     List<int?> botLevels = const [],
+    int? startingPlayer,
   }) {
     final rng = Rng(seed);
     var nextId = 0;
@@ -107,14 +109,14 @@ class GameEngine {
         botSeed: (seed * 31 + i) & 0x3FFFFFFF,
       ));
     }
-    final startingPlayer = rng.nextInt(players.length);
+    final first = startingPlayer ?? rng.nextInt(players.length);
     return GameState(
       tuning: tuning,
       rng: rng,
       round: 1,
-      startingPlayer: startingPlayer,
+      startingPlayer: first,
       phase: Phase.handoff,
-      active: startingPlayer,
+      active: first,
       players: players,
       nextTileId: nextId,
       pool: Pool.full(tuning),
@@ -726,5 +728,75 @@ class GameEngine {
       _nextRound();
     }
     return null;
+  }
+
+  // ------------------------------------------------- set up by script
+
+  // A scripted game (the tutorial) sets these up by hand instead of by
+  // chance. Every tile still comes from the pool and goes back to it.
+
+  /// Shows [letters] in [p]'s shop (a letter the pool has run out of is
+  /// left out) and [item] for sale. The old offers go back to the pool.
+  void stageShop(PlayerState p, List<String> letters, {String? item}) {
+    for (final x in p.shop.whereType<Tile>()) {
+      pool.put(x.letter, 1);
+    }
+    p.shop
+      ..clear()
+      ..addAll([
+        for (final l in letters)
+          if (pool.take(l)) _newShopTile(l),
+      ]);
+    p.shopItem = item != null && itemDefs.containsKey(item) ? item : null;
+  }
+
+  /// Puts tiles of [letters] on top of [p]'s bag, in that order, so they
+  /// are drawn next. Each comes from the bag or the discard, the most
+  /// valuable tile of that letter first; a letter [p] has no tile of left
+  /// in either is skipped.
+  void stageDraw(PlayerState p, List<String> letters) {
+    final top = <Tile>[];
+    for (final l in letters) {
+      final candidates = [...p.bag, ...p.discard]
+          .where((x) => x.letter == l && !top.contains(x))
+          .toList()
+        ..sort((a, b) => b.baseValue(t).compareTo(a.baseValue(t)));
+      if (candidates.isEmpty) continue;
+      final x = candidates.first;
+      p.bag.remove(x);
+      p.discard.remove(x);
+      top.add(x);
+    }
+    p.bag.insertAll(0, top);
+  }
+
+  /// Puts [offers] face up in the current draft instead of random items
+  /// (ids that are not enabled items are left out).
+  void stageDraft(List<String> offers) {
+    final d = state.draft;
+    if (d == null || d.taken.isNotEmpty) return;
+    final ids = [
+      for (final id in offers)
+        if (itemDefs.containsKey(id)) id
+    ];
+    if (ids.isEmpty) return;
+    d.offers
+      ..clear()
+      ..addAll(ids);
+  }
+
+  /// The active player spells [word] with tiles from their hand (each tile
+  /// used once, the most valuable of a letter first) and locks it in.
+  Failure? submitLetters(String word) {
+    if (state.phase != Phase.spell) return Failure.wrongPhase;
+    final hand = List.of(state.activePlayer.hand)
+      ..sort((a, b) => b.baseValue(t).compareTo(a.baseValue(t)));
+    final ids = <int>[];
+    for (final l in word.toUpperCase().split('')) {
+      final i = hand.indexWhere((x) => x.letter == l);
+      if (i < 0) return Failure.tileNotInHand;
+      ids.add(hand.removeAt(i).id);
+    }
+    return submitWord(ids);
   }
 }

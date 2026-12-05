@@ -14,6 +14,8 @@ import '../sound/sounds.dart';
 import '../strings.dart';
 import '../theme/game_layout.dart';
 import '../theme/game_theme.dart';
+import '../tutorial/tutorial_director.dart';
+import '../tutorial/tutorial_layer.dart';
 import '../widgets/game_button.dart';
 import '../widgets/hp_bar.dart';
 import '../widgets/motion.dart';
@@ -100,9 +102,12 @@ class _ShowdownScreenState extends State<ShowdownScreen> {
       if (!mounted) return;
       setState(() => _revealed++);
       _sound(_revealed - 1);
+      if (_done) _tellTutorial(TutorialEvents.showdownDone);
       _scheduleNext();
     });
   }
+
+  void _tellTutorial(String event) => TutorialLayer.signal(context, event);
 
   void _sound(int beat) {
     final sounds = AppScope.soundsOf(context);
@@ -130,6 +135,7 @@ class _ShowdownScreenState extends State<ShowdownScreen> {
     _timer?.cancel();
     setState(() => _revealed = _beats.length);
     _sound(_beats.length - 1);
+    _tellTutorial(TutorialEvents.showdownDone);
   }
 
   @override
@@ -160,7 +166,12 @@ class _ShowdownScreenState extends State<ShowdownScreen> {
           shownSteps: shown,
           isWinner: _done && r.winner == p,
           picked: _picked == null ? null : (_picked!.$1 == p ? _picked!.$2 : -1),
-          onPick: _done ? (i) => setState(() => _picked = (p, i)) : null,
+          onPick: _done
+              ? (i) {
+                  setState(() => _picked = (p, i));
+                  _tellTutorial(TutorialEvents.tileExplained);
+                }
+              : null,
         ))
         ..add(gap);
     }
@@ -217,8 +228,13 @@ class _ShowdownScreenState extends State<ShowdownScreen> {
                   style: layout.textStyle('headingText', theme.text,
                       weight: FontWeight.bold)),
               SizedBox(height: layout.px('sectionGap')),
-              ...rows,
-              Opacity(
+              TutorialTarget(
+                id: TutorialIds.showdownWords,
+                child: Column(mainAxisSize: MainAxisSize.min, children: rows),
+              ),
+              TutorialTarget(
+                id: TutorialIds.showdownResult,
+                child: Opacity(
                 opacity: _done ? 1 : 0,
                 child: Column(
                   children: [
@@ -254,23 +270,30 @@ class _ShowdownScreenState extends State<ShowdownScreen> {
                   ],
                 ),
               ),
+              ),
               gap,
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  for (var i = 0; i < state.players.length; i++) ...[
-                    if (i > 0) SizedBox(width: layout.px('sectionGap')),
-                    hpBar(i),
+              TutorialTarget(
+                id: TutorialIds.showdownHp,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    for (var i = 0; i < state.players.length; i++) ...[
+                      if (i > 0) SizedBox(width: layout.px('sectionGap')),
+                      hpBar(i),
+                    ],
                   ],
-                ],
+                ),
               ),
               SizedBox(height: layout.px('sectionGap')),
               if (_done)
-                GameButton(
-                  label: state.winner != null
-                      ? Strings.seeResult
-                      : Strings.nextRound,
-                  onPressed: widget.controller.continueFromShowdown,
+                TutorialTarget(
+                  id: TutorialIds.showdownNext,
+                  child: GameButton(
+                    label: state.winner != null
+                        ? Strings.seeResult
+                        : Strings.nextRound,
+                    onPressed: widget.controller.continueFromShowdown,
+                  ),
                 )
               else
                 SizedBox(

@@ -27,6 +27,8 @@ import 'package:type_foundry/ui/settings.dart';
 import 'package:type_foundry/ui/sound/sounds.dart';
 import 'package:type_foundry/ui/strings.dart';
 import 'package:type_foundry/ui/theme/game_theme.dart';
+import 'package:type_foundry/ui/tutorial/tutorial.dart';
+import 'package:type_foundry/ui/tutorial/tutorial_layer.dart';
 import 'package:type_foundry/ui/widgets/item_tile.dart';
 import 'package:type_foundry/ui/widgets/tile_view.dart';
 
@@ -63,6 +65,8 @@ GameAssets _testAssets({bool allItems = false}) {
         Map<String, dynamic>.from(json('assets/config/bots.json') as Map)),
     // Built once for every test, ready at once.
     wordFinder: _finder ??= WordFinder.fromList(words),
+    tutorial: Tutorial.fromJson(Map<String, dynamic>.from(
+        json('assets/config/tutorial.json') as Map)),
   );
 }
 
@@ -897,5 +901,191 @@ void main() {
     expect(resumed.state.round, 1);
     c.dispose();
     resumed.dispose();
+  });
+
+  testWidgets('the tutorial plays through, lighting each step, then is kept',
+      (tester) async {
+    _landscape(tester);
+    final assets = _testAssets();
+    final store = SaveStore();
+    await tester.pumpWidget(TypeFoundryApp(assets: assets, store: store));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(Strings.howToPlay));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(Strings.tutorial).first);
+    await tester.pumpAndSettle();
+
+    final layer = tester.state<TutorialLayerState>(find.byType(TutorialLayer));
+    final c = tester.widget<GameScreen>(find.byType(GameScreen)).controller;
+    final me = c.state.players[0];
+    TutorialStep? step() => layer.director.value?.step;
+    final reached = <String>{};
+
+    // Waits for step [id] (the game and the computer play on meanwhile),
+    // then checks it has text and that what it points at is on screen.
+    Future<void> reach(String id) async {
+      for (var i = 0; i < 600 && step()?.id != id; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      await tester.pumpAndSettle();
+      expect(step()?.id, id);
+      reached.add(id);
+      final text = layer.director.value!.text;
+      expect(text, isNotEmpty, reason: id);
+      expect(text, isNot(contains('null')), reason: id);
+      final targets = step()!.targets;
+      if (targets.isNotEmpty) {
+        expect(targets.any((t) => layer.rectOf(t) != null), isTrue,
+            reason: '$id points at $targets');
+      }
+    }
+
+    Finder target(String id) => find
+        .byWidgetPredicate((w) => w is TutorialTarget && w.id == id)
+        .last;
+    Future<void> tap(Finder f) async {
+      await tester.tap(f);
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> next(String id) async {
+      await reach(id);
+      await tap(find.text(Strings.tutorialNext));
+    }
+
+    Future<void> tapStep(String id, String targetId) async {
+      await reach(id);
+      await tap(target(targetId));
+    }
+
+    Future<void> spell(String id, String word) async {
+      await reach(id);
+      final used = <int>{};
+      for (final letter in word.split('')) {
+        final x = me.hand
+            .firstWhere((x) => x.letter == letter && !used.contains(x.id));
+        used.add(x.id);
+        await tap(find.byKey(ValueKey('hand-${x.id}')));
+      }
+    }
+
+    // The player's L in the showdown, as the text asks in round 3.
+    Future<void> tapL(String id) async {
+      await reach(id);
+      final l = c.state.lastResult!.scores[0].tiles
+          .firstWhere((x) => x.letter == 'L');
+      await tap(find.byKey(ValueKey('showdown-tile-${l.id}')));
+    }
+
+    Future<void> intoPlay(String id) async {
+      await reach(id);
+      await tap(_keyed('bench-'));
+      await tap(target(TutorialIds.shopPutIntoPlay));
+      await tap(target(TutorialIds.dialogConfirm));
+    }
+
+    Future<void> attach(String id, String letter) async {
+      await reach(id);
+      final x = me.ownedTiles
+          .firstWhere((x) => x.letter == letter && !x.isStarter);
+      final zone = me.bench.contains(x) ? 'bench' : 'deck';
+      await tap(_keyed('tray-'));
+      await tap(find.byKey(ValueKey('$zone-${x.id}')));
+      await tap(target(TutorialIds.dialogConfirm));
+    }
+
+    // Round 1: buy, put into play, buy a second L, spell, showdown.
+    await next('welcome');
+    await next('hp');
+    await next('shop');
+    await tapStep('buyFirst', TutorialIds.shopSlot(0));
+    await next('bench');
+    await intoPlay('putIntoPlay');
+    await next('inPlay');
+    await tapStep('buySecond', TutorialIds.shopSlot(2));
+    await tapStep('draw', TutorialIds.shopDraw);
+    await spell('spell', 'SLATE');
+    await next('spellButtons');
+    await tapStep('play', TutorialIds.spellPlay);
+    await tapL('tapTile');
+    await next('result');
+    await next('income');
+    await tapStep('nextRound', TutorialIds.showdownNext);
+
+    // Round 2: the computer goes first; a match 3 makes a Silver.
+    await next('income2');
+    await tapStep('match', TutorialIds.shopSlot(1));
+    expect(me.ownedTiles.where((x) => x.letter == 'L' && x.star == 1),
+        hasLength(1));
+    await next('silver');
+    await next('handGrows');
+    await next('gold');
+    await next('interest');
+    await tapStep('draw2', TutorialIds.shopDraw);
+    await spell('spell2', 'STOLEN');
+    await tapStep('play2', TutorialIds.spellPlay);
+    await next('result2');
+    await tapStep('nextRound2', TutorialIds.showdownNext);
+
+    // Round 3: reroll, buy an item, attach it, lock the shop; then a draft.
+    await next('income3');
+    await tapStep('reroll', TutorialIds.shopReroll);
+    await tapStep('buyItem', TutorialIds.shopItem);
+    await tap(target(TutorialIds.dialogConfirm));
+    await attach('attach', 'L');
+    await tapStep('lock', TutorialIds.shopLock);
+    await tapStep('draw3', TutorialIds.shopDraw);
+    await spell('spell3', 'TONSIL');
+    await tapStep('play3', TutorialIds.spellPlay);
+    await tapL('tapTile3');
+    expect(find.byKey(const ValueKey('tile-detail')), findsOneWidget);
+    await next('result3');
+    await tapStep('toDraft', TutorialIds.showdownNext);
+    await next('draft');
+    await reach('draftChoose');
+    await tap(_keyed('draft-').first);
+    await tapStep('draftTake', TutorialIds.draftTake);
+
+    // Round 4: the locked shop kept the K; a word of the player's own.
+    await next('locked');
+    await tapStep('buyK', TutorialIds.shopSlot(0));
+    await intoPlay('putIntoPlay4');
+    await attach('attach4', 'K');
+    await next('sell');
+    await tapStep('draw4', TutorialIds.shopDraw);
+    expect(assets.dictionary.contains('LINKS'), isTrue);
+    await spell('spell4', 'LINKS');
+    await tap(target(TutorialIds.spellPlay));
+    await next('result4');
+    await reach('end');
+
+    // Every step that shows was seen; nothing was saved until now.
+    expect(reached,
+        {for (final s in assets.tutorial!.steps) if (!s.hidden) s.id});
+    expect(await store.loadGame(), isNull);
+    await tap(find.text(Strings.keepPlaying));
+    expect(layer.director.value, isNull);
+    final kept = await store.loadGame();
+    expect(kept?.round, c.state.round);
+  });
+
+  testWidgets('End tutorial goes back to the title and saves nothing',
+      (tester) async {
+    _landscape(tester);
+    final store = SaveStore();
+    await tester.pumpWidget(TypeFoundryApp(assets: _testAssets(), store: store));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(Strings.howToPlay));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(Strings.tutorial).first);
+    await tester.pumpAndSettle();
+    expect(find.text(Strings.tutorialNext), findsOneWidget);
+
+    await tester.tap(find.text(Strings.endTutorial));
+    await tester.pumpAndSettle();
+    expect(find.text(Strings.newGame), findsOneWidget);
+    expect(find.text(Strings.continueGame), findsNothing);
+    expect(find.text(Strings.tutorialNext), findsNothing);
+    expect(await store.loadGame(), isNull);
   });
 }

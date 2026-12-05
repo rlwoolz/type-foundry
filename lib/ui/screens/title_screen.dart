@@ -94,7 +94,33 @@ class _TitleScreenState extends State<TitleScreen> with RouteAware {
         hasSavedGame: _saved != null,
       ));
 
-  void _howToPlay() => _open(HowToPlayScreen(tuning: widget.assets.tuning));
+  /// Starts the tutorial in place of the How to play screen, so leaving it
+  /// comes back here.
+  Future<void> _tutorial() async {
+    final tutorial = widget.assets.tutorial;
+    if (tutorial == null) return;
+    final names = await widget.store.loadNames();
+    if (!mounted) return;
+    final saved = names == null || names.isEmpty ? '' : names.first.trim();
+    final me = saved.isEmpty ? Strings.defaultNames.first : saved;
+    final controller = GameController.tutorial(
+      assets: widget.assets,
+      store: widget.store,
+      script: tutorial.script,
+      names: [me, NewGameScreen.computerName(me)],
+      sounds: AppScope.soundsOf(context),
+    );
+    await Navigator.of(context).pushReplacement(MaterialPageRoute(
+        builder: (_) => GameScreen(
+            controller: controller,
+            tutorial: tutorial,
+            hasSavedGame: _saved != null)));
+  }
+
+  void _howToPlay() => _open(HowToPlayScreen(
+      tuning: widget.assets.tuning,
+      items: widget.assets.items,
+      onTutorial: widget.assets.tutorial == null ? null : _tutorial));
 
   void _settings() => _open(SettingsScreen(assets: widget.assets));
 

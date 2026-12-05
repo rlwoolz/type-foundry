@@ -8,6 +8,7 @@ import '../item_book.dart';
 import '../strings.dart';
 import '../theme/game_layout.dart';
 import '../theme/game_theme.dart';
+import '../tutorial/tutorial_layer.dart';
 import '../widgets/attach_flow.dart';
 import '../widgets/confirm_dialog.dart';
 import '../widgets/game_button.dart';
@@ -126,13 +127,21 @@ class TurnScreen extends StatelessWidget {
                   Text('${p.name}: ${Strings.yourTurn}',
                       style: layout.textStyle('bodyText', theme.textMuted)),
                   gap,
-                  wordRow,
-                  gap,
-                  Text(message,
-                      style: layout.textStyle('bodyText', color,
-                          weight: FontWeight.bold)),
-                  gap,
-                  handRow,
+                  TutorialTarget(
+                    id: TutorialIds.spellArea,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        wordRow,
+                        gap,
+                        Text(message,
+                            style: layout.textStyle('bodyText', color,
+                                weight: FontWeight.bold)),
+                        gap,
+                        handRow,
+                      ],
+                    ),
+                  ),
                   if (p.itemTray.isNotEmpty) ...[
                     gap,
                     ItemTray(
@@ -143,7 +152,9 @@ class TurnScreen extends StatelessWidget {
                     ),
                   ],
                   SizedBox(height: layout.px('sectionGap')),
-                  ButtonRow(children: [
+                  TutorialTarget(
+                    id: TutorialIds.spellButtons,
+                    child: ButtonRow(children: [
                     GameButton(
                       label: Strings.clear,
                       kind: GameButtonKind.secondary,
@@ -167,11 +178,15 @@ class TurnScreen extends StatelessWidget {
                       kind: GameButtonKind.secondary,
                       onPressed: () => _confirmPass(context),
                     ),
-                    GameButton(
-                      label: Strings.playWord,
-                      onPressed: check.isOk ? c.submitWord : null,
+                    TutorialTarget(
+                      id: TutorialIds.spellPlay,
+                      child: GameButton(
+                        label: Strings.playWord,
+                        onPressed: check.isOk ? c.submitWord : null,
+                      ),
                     ),
                   ]),
+                  ),
                 ],
               ),
             ),

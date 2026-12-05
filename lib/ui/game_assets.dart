@@ -10,6 +10,7 @@ import '../engine/word_finder.dart';
 import '../engine/word_list.dart';
 import 'sound/sounds.dart';
 import 'theme/game_theme.dart';
+import 'tutorial/tutorial.dart';
 
 /// Loads all data files from the app bundle. The engine never does IO;
 /// the app loads here and hands the parsed objects to the engine.
@@ -24,6 +25,7 @@ class GameAssets {
     this.sounds = SoundConfig.empty,
     BotConfig? bots,
     WordFinder? wordFinder,
+    this.tutorial,
   })  : itemBook = itemsById(items),
         themes = themes ?? {theme.id: theme},
         bots = bots ?? const BotConfig(levels: []),
@@ -54,6 +56,9 @@ class GameAssets {
 
   /// The computer opponent's difficulty levels (bots.json).
   final BotConfig bots;
+
+  /// The tutorial (tutorial.json), or null if there is none.
+  final Tutorial? tutorial;
 
   Future<WordFinder>? _finder;
 
@@ -94,6 +99,8 @@ class GameAssets {
         Map<String, dynamic>.from(await json('${soundsDir}sounds.json') as Map),
         dir: soundsDir);
     final wordList = WordList.parse(await rootBundle.loadString(wordListPath));
+    final tutorial = Tutorial.fromJson(Map<String, dynamic>.from(
+        await json('${configDir}tutorial.json') as Map));
 
     return GameAssets(
         tuning: tuning,
@@ -103,6 +110,7 @@ class GameAssets {
         dictionary: Dictionary(wordList.words),
         wordList: wordList,
         sounds: sounds,
-        bots: bots);
+        bots: bots,
+        tutorial: tutorial);
   }
 }

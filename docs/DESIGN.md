@@ -88,6 +88,8 @@ rounds 1–2: 75/25/0/0 · 3–4: 60/30/10/0 · 5–6: 45/35/17/3 · 7–8: 35/3
 
 Length multiplier (Robert, December 2026: a straight line, +0.25 per letter after 4, with a little extra for the longest words): 3–4 letters ×1 · 5 ×1.25 · 6 ×1.5 · 7 ×1.75 · 8 ×2 · 9+ ×2.5. Before: 7 ×2, 8+ ×3 (8 was only reachable with Magnet).
 
+**Saying it in the game** (Robert, December 2026: it was not clear whether Double Strike also doubles a Twin or Lucky bonus). How to play has a "How a score adds up" paragraph built from the items that are on, naming the items at each step: a tile's + bonuses first (Serif), then every × on it (Double Strike, Lucky, Arrow, Twin, Bridge). The ×s multiply each other and the + bonuses too: Double Strike ×2 and Twin ×4 on one tile make ×8, and a Serif beside a Double Strike tile adds +4, not +2. Then the tiles are added, the word's + bonuses (Consonance), then the length bonus and every word × (Capital, Full Stop, Short Hand). Mirror copies only the number shown on its neighbour. Every item card ends with "+ counts first, then all × multiply together." Which step an effect acts at is `EffectKind.scoreLevel` (`lib/engine/item.dart`), so a new item lands in the right list.
+
 ### 3.7 Damage
 - Loser takes damage by round: 2 (rounds 1–3), 3 (4–6), 4 (7–9), 5 (10–12), then +1 each round.
 - Margin bonus: +1 if winner's score ≥ 1.5× loser's, +2 if ≥ 2×. Tie: no damage, no loser coin.
@@ -130,7 +132,7 @@ The 13 items in play (Robert, December 2026):
 | twin | Twin | If its letter is in the word twice: this tile ×4 | tile multiplier |
 | bridge | Bridge | Between two vowels: this tile ×3 | tile multiplier |
 | short_hand | Short Hand | Words of 4 letters or fewer: word ×1.5 | word multiplier |
-| mirror | Mirror | Worth as much as the best tile beside it | value of the tile |
+| mirror | Mirror | Takes the number shown on the best tile beside it, not its items | value of the tile |
 | bookmark | Bookmark | When played, goes back on top of your bag | next turn |
 | consonance | Consonance | +1 per consonant in the word | flat on word |
 
@@ -367,6 +369,16 @@ The old 13 in the same conditions: Chameleon 56, Double Strike 55, Magnet 51, Lu
 
 **Adopted (Robert, December 2026):** the proposed 13 with Short Hand ×1.5 and Twin ×4. Long Tail, Pair, Ditto and Umlaut are switched off. The computer's draft order follows the tuned win rates: Double Strike, Bookmark, Short Hand, Full Stop, Magnet, Capital, Serif, Arrow, Bridge, Twin, Consonance, Lucky, Mirror. Open watch items: the chaser (56-57%) and fewer 7+ letter words late.
 
+### 3.19 Tutorial (December 2026)
+Robert: How to play is a lot to read; a short, set-up game against the computer that points at each part of the screen and waits for the player to do it. "Play the tutorial" is on the How to play screen (top and bottom), not on the title.
+- Four rounds against the computer (level 1), the person first. Rounds 1 to 3 are scripted: the person's shop (and its item for sale, and what a reroll brings), the letters they draw and the word they are asked for, the computer's whole turn, the draft's items and the computer's pick. In round 4 the computer plays for itself and the person spells what they like.
+- Round 1: HP; the shop and its prices; buy an L, the bench, Put into play (with its confirm), the In play row; buy a second L (the ✓ mark) and keep it on the bench; draw; spell SLATE; Clear, Shuffle and Pass; the score preview (the tiles' sum × the length bonus, and the rounding); the showdown; tap a tile to see how it scored; the result and damage; income.
+- Round 2 (the computer goes first): last round's income; the highlighted L completes a match 3 and the reveal plays; the Silver (worth ×3, 2 item slots, on top of the bag); the hand grows to 6; Golds in words only (2 Silvers of a letter, so 6 copies, worth ×7, 3 items, and removing a starter); interest (keep the 6 coins). STOLEN beats the computer's RAIN.
+- Round 3: income with interest; reroll, which brings the K and Double Strike for sale; buy it and attach it to the Silver L; lock the shop (the K costs 4, the player has 3); TONSIL; tap the L to see Double Strike's ×2; the draft, where the computer picks first because it has less HP.
+- Round 4: the locked shop kept its letters, so the K is affordable; buy it, put it into play, attach the drafted item; Sell in words; a word of the player's own; the result. Then Title screen, or Keep playing to finish the game against the same computer.
+- End tutorial leaves at any step. The tutorial's game is not saved unless the player keeps playing; if that would replace a saved game, it asks first.
+- Content: `assets/config/tutorial.json` holds the script (seed, computer level, rounds) and the steps (id, the parts they point at, what ends them). Each step's text is `Strings.tutorialText(id, …)`, with numbers from the tuning and the game so far. `test/engine/tutorial_script_test.dart` plays the script in the engine and checks every number the texts rely on (scores, HP, coins, the Silver, the hand size, the locked K); a widget test plays the whole tutorial through the screens.
+
 ## 4. Parameterization
 
 **Rule: no gameplay number, content list, colour, size, duration or user-facing string is a literal in logic or widget code.**
@@ -378,6 +390,8 @@ The old 13 in the same conditions: Chameleon 56, Double Strike 55, Magnet 51, Lu
 
 ### 4.2 Content: `assets/config/items.json`
 Each item: `id`, `effect` (one of a fixed set of effect kinds implemented in code), `params` (its numbers), `enabled`. New items of an existing kind need only JSON; a new kind needs code plus one registry entry.
+
+Tutorial: `assets/config/tutorial.json` → `Tutorial` (`lib/ui/tutorial/tutorial.dart`) and its game script, `TutorialScript` (`lib/engine/game_script.dart`); see 3.19.
 
 Computer opponent: `assets/config/bots.json` → `BotConfig` (`lib/engine/bot.dart`): the difficulty levels (3.12), the default level and the draft preference order. The level names and one-line notes shown on the New game screen are in `Strings.botLevelNames` / `botLevelNotes` (one per level), the "AI" names in `Strings.aiNames`.
 
@@ -404,6 +418,7 @@ Game title, star names, item names and text, button labels, the How to play text
 - **Engine mutates in place.** `GameEngine` actions check everything first and return a `Failure` without touching state if refused, or null after updating `state` in place. Simpler and faster for the simulator than returning new states.
 - **Screens:** title menu (Continue / New game / How to play / Settings), new game (Two players or Against the computer; two names, or your name and a difficulty 1–5 with its one-line note; all remembered), settings, curtain ("Pass to …"), turn, the computer's turn, showdown, game over (round-by-round table, Rematch). `GameScreen` picks the screen from the phase.
 - **Computer opponent** (3.12): `PlayerState.botLevel` marks the computer's player (null for a person) and `botSeed` fixes its shop style and known words, so a saved game resumes against the same opponent (older saves load as two people). `GameController` plays it: on its turn the screen shows "AI …'s turn" with a bar that fills over the theme duration `botThink`, then `playBotTurn` runs its shop, draw and spell in one go and the game moves on (to the person's shop or the showdown). In a draft it picks after `botPick`, with the offers in view; if it picks last, the next screen says what it took. With only one person there is no "Pass to …" screen: the person's turn starts at once, also on resume. Rematch keeps the opponent and level. The computer spells with an anagram index of the word list (`WordFinder`), built in slices when the game starts so the screen keeps moving (about a second on a desktop browser).
+- **Tutorial** (3.19). Engine: a `GameScript` (`lib/engine/game_script.dart`) is told when the shop opens, before the draw, after a reroll and when a draft is shown, and may play the computer's turn and draft pick; it sets things up with `GameEngine.stageShop`, `stageDraw`, `stageDraft` and `submitLetters`, which take tiles from the pool or the player's own and never create any. `GameController.tutorial` starts the game with the person first and unsaved (`saves: false`; `keepGame()` saves it from then on). UI: `TutorialLayer` sits in `MaterialApp.builder`, above the navigator, so it can point into dialogs too. It holds the running `TutorialDirector`, which moves through the steps as the game changes (and on the showdown's `showdownDone` and `tileExplained` events). Screens mark the parts a step can point at with `TutorialTarget(id)` (ids in `TutorialIds`). `TutorialOverlay` dims the rest, rings the targets and lets taps reach them (unless the step waits for its Next button; taps elsewhere stop), and puts the text box next to them, or where it covers least of them. It measures again after each frame the app draws anyway, so it draws no frames of its own. While a dialog is open the dialog dims the screen itself: the overlay only rings its buttons and keeps the text box off it. Theme keys: sizes `tutorialBubbleWidth`, `tutorialHolePad`, `tutorialRing`, `tutorialRadius`, `tutorialGap`, `tutorialMargin`; colours `tutorialScrim`, `tutorialRing`.
 - **Settings** (M5): the look (each theme shown as a small sample of itself) and sound On / Off. Saved on the device (`shared_preferences` keys `type_foundry.theme`, `type_foundry.soundOn`) and applied at once. `Settings` (a ChangeNotifier) and the sound player reach every screen through `AppScope` (`lib/ui/settings.dart`).
 - **Resume safety:** a game resumed in the middle of a turn shows the "Pass to …" curtain first, so the other player never sees a hand.
 - **Tiles respond on touch-down** (`Listener.onPointerDown`), not on tap: instant, and fast tapping never drops a tile.
