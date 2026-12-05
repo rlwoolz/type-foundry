@@ -230,25 +230,26 @@ void main() {
       expect(e.submitWord([hand[0].id, hand[1].id, 9999]), Failure.tileNotInHand);
     });
 
-    test('a word cannot be repeated by the same player', () {
-      final e = newEngine();
-      final me = e.state.active;
-      final first = playAny(e, _words);
-      expect(first, isNotEmpty);
-      playAny(e, _words);
-      e.continueFromShowdown();
-
-      // Find my next turn and try the same word if I hold the letters.
-      while (e.state.active != me) {
-        playAny(e, _words);
+    test('a word may be played again, unless noRepeatWords is on', () {
+      // The game's own setting: words may be repeated (Robert, December
+      // 2026).
+      expect(loadTuning().noRepeatWords, isFalse);
+      for (final rule in [false, true]) {
+        final e = newEngine(
+            tuning: Tuning.fromJson(
+                loadTuning().toJson()..['noRepeatWords'] = rule));
+        toSpell(e);
+        // A word this hand can spell, played earlier in the game.
+        final word = _words.firstWhere((w) => idsFor(e, w) != null);
+        final p = e.state.activePlayer;
+        p.wordsPlayed.add(word.toLowerCase());
+        final ids = idsFor(e, word)!;
+        expect(e.checkWord(ids).status,
+            rule ? WordStatus.alreadyPlayed : WordStatus.ok);
+        expect(e.submitWord(ids), rule ? Failure.alreadyPlayed : isNull);
+        expect(p.wordsPlayed.where((w) => w == word.toLowerCase()),
+            hasLength(rule ? 1 : 2));
       }
-      toSpell(e);
-      final ids = idsFor(e, first);
-      if (ids != null) {
-        expect(e.checkWord(ids).status, WordStatus.alreadyPlayed);
-        expect(e.submitWord(ids), Failure.alreadyPlayed);
-      }
-      expect(e.state.players[me].wordsPlayed, contains(first));
     });
 
     test('actions in the wrong phase are refused', () {

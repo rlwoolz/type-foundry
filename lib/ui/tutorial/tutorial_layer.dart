@@ -65,6 +65,16 @@ class TutorialLayer extends StatefulWidget {
       .value
       ?.step;
 
+  /// Whether a key may act on the parts [ids] name: always outside a
+  /// tutorial. In one, only where a tap would reach them: the step points
+  /// at one of them and does not wait for Next, or the step is hidden.
+  static bool keyAllowed(BuildContext context, List<String> ids) {
+    final step = stepOf(context);
+    return step == null ||
+        step.hidden ||
+        (!step.waitsForButton && ids.any(step.targets.contains));
+  }
+
   /// Tells a running tutorial that [event] happened (see [TutorialEvents]).
   static void signal(BuildContext context, String event) => context
       .getInheritedWidgetOfExactType<_LayerScope>()

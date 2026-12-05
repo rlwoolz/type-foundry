@@ -15,6 +15,7 @@ import '../widgets/attach_flow.dart';
 import '../widgets/confirm_dialog.dart';
 import '../widgets/game_button.dart';
 import '../widgets/item_tile.dart';
+import '../widgets/keys.dart';
 import '../widgets/motion.dart';
 import '../widgets/tile_view.dart';
 import '../widgets/top_bar.dart';
@@ -247,24 +248,18 @@ class TurnScreen extends StatelessWidget {
   /// Backspace takes back the last one, Enter plays a valid word. Keys with
   /// Ctrl, Alt or Cmd are left to the browser.
   KeyEventResult _onKey(BuildContext context, KeyEvent event) {
-    final keys = HardwareKeyboard.instance;
-    if (event is KeyUpEvent ||
-        keys.isControlPressed ||
-        keys.isAltPressed ||
-        keys.isMetaPressed) {
-      return KeyEventResult.ignored;
-    }
+    if (event is KeyUpEvent || modifierHeld()) return KeyEventResult.ignored;
     final c = controller;
     final key = event.logicalKey;
     final bool done;
     if (key == LogicalKeyboardKey.enter ||
         key == LogicalKeyboardKey.numpadEnter) {
-      // Once, even if held.
-      done = event is KeyDownEvent &&
-          _tutorialAllows(
+      done = isEnterPress(event) &&
+          TutorialLayer.keyAllowed(
               context, const [TutorialIds.spellPlay, TutorialIds.spellButtons]) &&
           c.playIfValid();
-    } else if (!_tutorialAllows(context, const [TutorialIds.spellArea])) {
+    } else if (!TutorialLayer.keyAllowed(
+        context, const [TutorialIds.spellArea])) {
       done = false;
     } else if (key == LogicalKeyboardKey.backspace) {
       done = c.takeBackLast();
@@ -275,15 +270,6 @@ class TurnScreen extends StatelessWidget {
           c.typeLetter(event.character!.toUpperCase());
     }
     return done ? KeyEventResult.handled : KeyEventResult.ignored;
-  }
-
-  /// In the tutorial, a key acts only where a tap would: the step points at
-  /// one of [ids] and does not wait for Next. Outside it, always.
-  static bool _tutorialAllows(BuildContext context, List<String> ids) {
-    final step = TutorialLayer.stepOf(context);
-    return step == null ||
-        step.hidden ||
-        (!step.waitsForButton && ids.any(step.targets.contains));
   }
 
   /// A hand tile was tapped: swap it, or move it into the word (asking

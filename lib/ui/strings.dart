@@ -460,8 +460,9 @@ abstract final class Strings {
             'from your bag. '
             '${growing ? 'The button shows how many tiles you will draw.' : 'You draw ${t.handSize} tiles.'} '
             'Tap tiles to spell a word of at least ${t.minWordLength} '
-            'letters, then tap $playWord. You cannot play the same word '
-            'twice in one game. With a keyboard, you can also type your '
+            'letters, then tap $playWord. '
+            '${t.noRepeatWords ? 'You cannot play the same word twice in one game. ' : ''}'
+            'With a keyboard, you can also type your '
             'word. Backspace takes back the last letter, and Enter plays '
             'the word.',
       ),

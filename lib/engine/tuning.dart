@@ -250,7 +250,7 @@ class Tuning {
     'maxHandSize': 9,
     'shopSize': 5,
     'minWordLength': 3,
-    'noRepeatWords': true,
+    'noRepeatWords': false,
     'starters': ['A', 'E', 'I', 'O', 'R', 'S', 'T', 'N'],
     'starterValue': 1,
     'startingCoins': 6,

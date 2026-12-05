@@ -18,6 +18,7 @@ import '../tutorial/tutorial_director.dart';
 import '../tutorial/tutorial_layer.dart';
 import '../widgets/game_button.dart';
 import '../widgets/hp_bar.dart';
+import '../widgets/keys.dart';
 import '../widgets/motion.dart';
 import '../widgets/tile_view.dart';
 
@@ -218,7 +219,12 @@ class _ShowdownScreenState extends State<ShowdownScreen> {
       );
     }
 
-    return GestureDetector(
+    // With a keyboard, Enter does what the button under the result does,
+    // once it shows (see [_onKey]).
+    return Focus(
+      autofocus: true,
+      onKeyEvent: (node, event) => _onKey(event),
+      child: GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: _skip,
       child: Center(
@@ -312,7 +318,22 @@ class _ShowdownScreenState extends State<ShowdownScreen> {
           ),
         ),
       ),
+      ),
     );
+  }
+
+  /// Enter leaves the showdown, as Next round (or See result) does. It
+  /// does nothing while the words are still being scored, so the Enter
+  /// that played a word cannot skip the reveal. In the tutorial, only when
+  /// the step asks for that button.
+  KeyEventResult _onKey(KeyEvent event) {
+    if (!_done ||
+        !isEnterPress(event) ||
+        !TutorialLayer.keyAllowed(context, const [TutorialIds.showdownNext])) {
+      return KeyEventResult.ignored;
+    }
+    widget.controller.continueFromShowdown();
+    return KeyEventResult.handled;
   }
 }
 

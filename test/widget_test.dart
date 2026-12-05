@@ -914,6 +914,11 @@ void main() {
     expect(find.text(firstPoints), findsOneWidget);
     expect(log.played, contains(Sfx.scoreTile));
     expect(find.text(Strings.nextRound), findsNothing);
+    // Enter does nothing while the words are scored.
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pump();
+    expect(find.text(Strings.nextRound), findsNothing);
+    expect(find.byType(ShowdownScreen), findsOneWidget);
 
     // A tap shows the rest at once: the result, the damage, the button.
     await tester.tap(find.byType(ShowdownScreen));
@@ -944,9 +949,11 @@ void main() {
 
     // The next shop shows what the showdown paid, part by part.
     // (Who played second in round 1 plays first in round 2.)
+    // Enter does what Next round does.
     final next = result.order[1];
-    await tester.tap(find.text(Strings.nextRound));
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.pumpAndSettle();
+    expect(find.byType(ShowdownScreen), findsNothing);
     await tester.tap(find.text(Strings.readyButton(e.state.players[next].name)));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('income')), findsOneWidget);
@@ -1776,8 +1783,17 @@ void main() {
     await tapL('tapTile');
     await next('tileScore');
     await next('result');
+    // While a step waits for Next, Enter does not leave the showdown.
+    await reach('income');
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(c.state.phase, Phase.showdown);
     await next('income');
-    await tapStep('nextRound', TutorialIds.showdownNext);
+    // Where Next round can be tapped, Enter does the same.
+    await reach('nextRound');
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(c.state.phase, isNot(Phase.showdown));
 
     // Round 2: the computer goes first; the Bag row shows what is left; a
     // second and a third L forge a Silver.
