@@ -412,6 +412,14 @@ class GameController extends ChangeNotifier {
     return true;
   }
 
+  /// Plays the word if it is valid, as Play word does (Enter). Returns
+  /// false if it is not valid.
+  bool playIfValid() {
+    if (!check.isOk) return false;
+    submitWord();
+    return true;
+  }
+
   void clearWord() {
     word.clear();
     playAs.clear();

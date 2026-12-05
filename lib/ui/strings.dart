@@ -462,7 +462,8 @@ abstract final class Strings {
             'Tap tiles to spell a word of at least ${t.minWordLength} '
             'letters, then tap $playWord. You cannot play the same word '
             'twice in one game. With a keyboard, you can also type your '
-            'word. Backspace takes back the last letter.',
+            'word. Backspace takes back the last letter, and Enter plays '
+            'the word.',
       ),
       (
         heading: 'Scoring',

@@ -561,7 +561,7 @@ void main() {
   });
 
   testWidgets('a keyboard spells too: letters add tiles, Backspace takes '
-      'the last one back', (tester) async {
+      'the last one back, Enter plays the word', (tester) async {
     _landscape(tester);
     final assets = _testAssets(allItems: true);
     final t = assets.tuning;
@@ -632,6 +632,14 @@ void main() {
     expect(inWord(t2), isTrue);
     await key(LogicalKeyboardKey.backspace);
     expect(inWord(t2), isFalse);
+    // Enter plays a valid word only: TE is not one, TEA is.
+    await key(LogicalKeyboardKey.enter);
+    expect(find.text(Strings.playWord), findsOneWidget);
+    await key(LogicalKeyboardKey.keyA, 'a');
+    await key(LogicalKeyboardKey.enter);
+    expect(find.text(Strings.playWord), findsNothing);
+    final saved = await SaveStore().loadGame();
+    expect(saved!.players[e.state.active].wordsPlayed, ['tea']);
   });
 
   testWidgets('how to play uses tuning numbers', (tester) async {
@@ -1751,14 +1759,20 @@ void main() {
     await tapStep('draw', TutorialIds.shopDraw);
     await spell('spell', 'LEARN');
     expect(find.byType(TurnCountdown), findsNothing);
-    // While a step points elsewhere, keys do not change the word.
+    // While a step points elsewhere, or waits for Next, keys do nothing.
     await reach('spellButtons');
     final spelled = List.of(c.word);
-    await tester.sendKeyEvent(LogicalKeyboardKey.backspace);
-    await tester.pumpAndSettle();
+    for (final k in [LogicalKeyboardKey.backspace, LogicalKeyboardKey.enter]) {
+      await tester.sendKeyEvent(k);
+      await tester.pumpAndSettle();
+    }
     expect(c.word, spelled);
+    expect(c.state.phase, Phase.spell);
     await next('spellButtons');
-    await tapStep('play', TutorialIds.spellPlay);
+    // Where Play word can be tapped, Enter plays the word too.
+    await reach('play');
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
     await tapL('tapTile');
     await next('tileScore');
     await next('result');

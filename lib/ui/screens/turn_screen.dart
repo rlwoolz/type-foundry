@@ -244,28 +244,46 @@ class TurnScreen extends StatelessWidget {
 
   /// Spelling with a keyboard, for anyone who has one (a computer, or an
   /// iPad with a keyboard): a letter key adds a tile showing that letter,
-  /// Backspace takes back the last one. Keys with Ctrl, Alt or Cmd are left
-  /// to the browser. In the tutorial, keys work only while a step lets the
-  /// player tap their tiles.
+  /// Backspace takes back the last one, Enter plays a valid word. Keys with
+  /// Ctrl, Alt or Cmd are left to the browser.
   KeyEventResult _onKey(BuildContext context, KeyEvent event) {
     final keys = HardwareKeyboard.instance;
-    final step = TutorialLayer.stepOf(context);
     if (event is KeyUpEvent ||
         keys.isControlPressed ||
         keys.isAltPressed ||
-        keys.isMetaPressed ||
-        (step != null &&
-            !step.hidden &&
-            !step.targets.contains(TutorialIds.spellArea))) {
+        keys.isMetaPressed) {
       return KeyEventResult.ignored;
     }
-    final done = event.logicalKey == LogicalKeyboardKey.backspace
-        ? controller.takeBackLast()
-        // A held letter key adds its letter once.
-        : event is KeyDownEvent &&
-            event.character != null &&
-            controller.typeLetter(event.character!.toUpperCase());
+    final c = controller;
+    final key = event.logicalKey;
+    final bool done;
+    if (key == LogicalKeyboardKey.enter ||
+        key == LogicalKeyboardKey.numpadEnter) {
+      // Once, even if held.
+      done = event is KeyDownEvent &&
+          _tutorialAllows(
+              context, const [TutorialIds.spellPlay, TutorialIds.spellButtons]) &&
+          c.playIfValid();
+    } else if (!_tutorialAllows(context, const [TutorialIds.spellArea])) {
+      done = false;
+    } else if (key == LogicalKeyboardKey.backspace) {
+      done = c.takeBackLast();
+    } else {
+      // A held letter key adds its letter once.
+      done = event is KeyDownEvent &&
+          event.character != null &&
+          c.typeLetter(event.character!.toUpperCase());
+    }
     return done ? KeyEventResult.handled : KeyEventResult.ignored;
+  }
+
+  /// In the tutorial, a key acts only where a tap would: the step points at
+  /// one of [ids] and does not wait for Next. Outside it, always.
+  static bool _tutorialAllows(BuildContext context, List<String> ids) {
+    final step = TutorialLayer.stepOf(context);
+    return step == null ||
+        step.hidden ||
+        (!step.waitsForButton && ids.any(step.targets.contains));
   }
 
   /// A hand tile was tapped: swap it, or move it into the word (asking
