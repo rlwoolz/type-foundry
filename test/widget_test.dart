@@ -125,6 +125,38 @@ void main() {
     expect(find.text(Strings.newGame), findsNothing);
   });
 
+  testWidgets('turning to portrait and back keeps the tutorial where it was',
+      (tester) async {
+    _landscape(tester);
+    await tester.pumpWidget(
+        LexiCastApp(assets: _testAssets(), store: SaveStore()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(Strings.howToPlay));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(Strings.tutorial).first);
+    await tester.pumpAndSettle();
+    final layer = tester.state<TutorialLayerState>(find.byType(TutorialLayer));
+    final c = tester.widget<GameScreen>(find.byType(GameScreen)).controller;
+    await tester.tap(find.text(Strings.tutorialNext));
+    await tester.pumpAndSettle();
+    final step = layer.director.value!.step!.id;
+
+    tester.view.physicalSize = const Size(820, 1180);
+    await tester.pumpAndSettle();
+    expect(find.text(Strings.rotateDevice), findsOneWidget);
+    expect(find.text(Strings.tutorialNext), findsNothing);
+
+    tester.view.physicalSize = const Size(1180, 820);
+    await tester.pumpAndSettle();
+    expect(find.text(Strings.rotateDevice), findsNothing);
+    expect(tester.state<TutorialLayerState>(find.byType(TutorialLayer)),
+        same(layer));
+    expect(layer.director.value?.step?.id, step);
+    expect(tester.widget<GameScreen>(find.byType(GameScreen)).controller,
+        same(c));
+    expect(find.text(Strings.tutorialNext), findsOneWidget);
+  });
+
   testWidgets('new game → curtain → shop → buy → spell; Continue appears',
       (tester) async {
     _landscape(tester);
@@ -599,6 +631,27 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
     }
     expect(c.check.isOk, isTrue);
+
+    // Turning the device to portrait and back keeps the word, and the
+    // countdown goes on from where it was.
+    final countdown = tester.state(find.byType(TurnCountdown));
+    String shown() => tester
+        .widget<Text>(find.descendant(
+            of: find.byType(TurnCountdown), matching: find.byType(Text)))
+        .data!;
+    final before = shown();
+    tester.view.physicalSize = const Size(820, 1180);
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text(Strings.rotateDevice), findsOneWidget);
+    tester.view.physicalSize = const Size(1180, 820);
+    await tester.pump();
+    expect(find.text(Strings.rotateDevice), findsNothing);
+    expect(c.check.word, 'TEA');
+    expect(tester.state(find.byType(TurnCountdown)), same(countdown));
+    printOnFailure('before $before, after ${shown()}');
+    expect(shown(), isNot(before));
+    expect(shown(), isNot(Strings.timeLeft(limit)));
+
     await tester.tap(find.text(Strings.pass));
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text(Strings.passConfirmTitle), findsOneWidget);
