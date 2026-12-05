@@ -167,7 +167,11 @@
     "tutorialRing": 0.04,
     "tutorialRadius": 0.14,
     "tutorialGap": 0.2,
-    "tutorialMargin": 0.15
+    "tutorialMargin": 0.15,
+
+    "dialogWidth": 5.0,
+    "dialogTitleText": 0.28,
+    "dialogText": 0.23
   },
 
   "durationsMs": {

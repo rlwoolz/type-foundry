@@ -26,9 +26,11 @@ import 'package:type_foundry/ui/screens/showdown_screen.dart';
 import 'package:type_foundry/ui/settings.dart';
 import 'package:type_foundry/ui/sound/sounds.dart';
 import 'package:type_foundry/ui/strings.dart';
+import 'package:type_foundry/ui/theme/game_layout.dart';
 import 'package:type_foundry/ui/theme/game_theme.dart';
 import 'package:type_foundry/ui/tutorial/tutorial.dart';
 import 'package:type_foundry/ui/tutorial/tutorial_layer.dart';
+import 'package:type_foundry/ui/widgets/confirm_dialog.dart';
 import 'package:type_foundry/ui/widgets/item_tile.dart';
 import 'package:type_foundry/ui/widgets/tile_view.dart';
 import 'package:type_foundry/ui/widgets/turn_countdown.dart';
@@ -204,6 +206,14 @@ void main() {
     await tester.tap(find.text(Strings.putIntoPlay));
     await tester.pumpAndSettle();
     expect(find.textContaining('into play?'), findsOneWidget);
+    // The question is a small panel, as wide as the theme says.
+    final panel = find
+        .descendant(of: find.byType(GameDialog), matching: find.byType(Material))
+        .first;
+    final layout = GameLayout.of(tester.element(panel));
+    expect(tester.getSize(panel).width, layout.px('dialogWidth'));
+    expect(tester.getSize(panel).width,
+        lessThan(tester.view.physicalSize.width / tester.view.devicePixelRatio / 2));
     await tester.tap(find.text(Strings.cancel));
     await tester.pumpAndSettle();
     expect(keyed('bench-'), findsOneWidget);

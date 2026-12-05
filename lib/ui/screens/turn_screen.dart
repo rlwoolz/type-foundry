@@ -238,24 +238,29 @@ class TurnScreen extends StatelessWidget {
       context: context,
       builder: (context) {
         final layout = GameLayout.of(context);
-        final theme = context.gameTheme;
         final size = layout.px('pickerTile');
-        return AlertDialog(
-          backgroundColor: theme.panel,
-          title: Text(Strings.playAsTitle(tile.letter),
-              style: layout.textStyle('headingText', theme.text)),
-          content: TileRow(size: size, children: [
-            for (final letter in [tile.letter, ...wild.split('')])
-              TileView.forTile(tile, tuning,
-                  key: ValueKey('as-$letter'),
-                  letter: letter,
-                  size: size,
-                  onTap: () => Navigator.of(context).pop(letter)),
-          ]),
+        final gap = layout.theme.size('tileGap') * size;
+        return GameDialog(
+          title: GameDialog.titleText(
+              context, Strings.playAsTitle(tile.letter)),
+          content: Wrap(
+            alignment: WrapAlignment.center,
+            spacing: gap,
+            runSpacing: gap,
+            children: [
+              for (final letter in [tile.letter, ...wild.split('')])
+                TileView.forTile(tile, tuning,
+                    key: ValueKey('as-$letter'),
+                    letter: letter,
+                    size: size,
+                    onTap: () => Navigator.of(context).pop(letter)),
+            ],
+          ),
           actions: [
             GameButton(
               label: Strings.cancel,
               kind: GameButtonKind.secondary,
+              small: true,
               onPressed: () => Navigator.of(context).pop(),
             ),
           ],

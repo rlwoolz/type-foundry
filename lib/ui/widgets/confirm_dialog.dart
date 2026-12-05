@@ -14,39 +14,103 @@ Future<bool> confirmAction(
   required String body,
   required String confirmLabel,
 }) async {
-  final layout = GameLayout.of(context);
-  final theme = context.gameTheme;
   final ok = await showDialog<bool>(
     context: context,
-    builder: (ctx) => AlertDialog(
-      backgroundColor: theme.panel,
-      title: TutorialTarget(
-        id: TutorialIds.dialogTitle,
-        child: Text(title, style: layout.textStyle('headingText', theme.text)),
-      ),
-      content: TutorialTarget(
-        id: TutorialIds.dialogBody,
-        child:
-            Text(body, style: layout.textStyle('bodyText', theme.textMuted)),
-      ),
-      actions: [
-        TutorialTarget(
-          id: TutorialIds.dialogCancel,
-          child: GameButton(
-            label: Strings.cancel,
-            kind: GameButtonKind.secondary,
-            onPressed: () => Navigator.of(ctx).pop(false),
-          ),
+    builder: (ctx) {
+      final layout = GameLayout.of(ctx);
+      final theme = ctx.gameTheme;
+      return GameDialog(
+        title: TutorialTarget(
+          id: TutorialIds.dialogTitle,
+          child: GameDialog.titleText(ctx, title),
         ),
-        TutorialTarget(
-          id: TutorialIds.dialogConfirm,
-          child: GameButton(
-            label: confirmLabel,
-            onPressed: () => Navigator.of(ctx).pop(true),
-          ),
+        content: TutorialTarget(
+          id: TutorialIds.dialogBody,
+          child: Text(body,
+              style: layout.textStyle('dialogText', theme.textMuted)),
         ),
-      ],
-    ),
+        actions: [
+          TutorialTarget(
+            id: TutorialIds.dialogCancel,
+            child: GameButton(
+              label: Strings.cancel,
+              kind: GameButtonKind.secondary,
+              small: true,
+              onPressed: () => Navigator.of(ctx).pop(false),
+            ),
+          ),
+          TutorialTarget(
+            id: TutorialIds.dialogConfirm,
+            child: GameButton(
+              label: confirmLabel,
+              small: true,
+              onPressed: () => Navigator.of(ctx).pop(true),
+            ),
+          ),
+        ],
+      );
+    },
   );
   return ok == true;
+}
+
+/// The game's dialog: a small panel with a title, its content and buttons
+/// on the right, sized like the tutorial's text box.
+class GameDialog extends StatelessWidget {
+  const GameDialog({
+    super.key,
+    required this.title,
+    required this.content,
+    required this.actions,
+  });
+
+  final Widget title;
+  final Widget content;
+  final List<Widget> actions;
+
+  /// A dialog title in the theme's style.
+  static Widget titleText(BuildContext context, String text) => Text(
+        text,
+        style: GameLayout.of(context).textStyle(
+            'dialogTitleText', context.gameTheme.text,
+            weight: FontWeight.bold),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final layout = GameLayout.of(context);
+    final theme = context.gameTheme;
+    final pad = layout.px('padding');
+    final gap = layout.px('tileGap');
+    return Dialog(
+      backgroundColor: theme.panel,
+      insetPadding: EdgeInsets.all(pad),
+      constraints: const BoxConstraints(),
+      shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(layout.px('panelRadius'))),
+      child: SizedBox(
+        width: layout.px('dialogWidth'),
+        child: Padding(
+          padding: EdgeInsets.all(pad),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              title,
+              SizedBox(height: gap),
+              // Scrolls if the screen is too short for it.
+              Flexible(child: SingleChildScrollView(child: content)),
+              SizedBox(height: pad),
+              Wrap(
+                alignment: WrapAlignment.end,
+                spacing: gap,
+                runSpacing: gap,
+                children: actions,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }
