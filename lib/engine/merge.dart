@@ -12,7 +12,8 @@ import 'tuning.dart';
 /// bench (only when every copy was on the bench).
 ///
 /// Items on the copies move to the fused tile in order; any beyond its slots
-/// go back to the item tray.
+/// go back to the item tray, and so does a repeat of an item it already
+/// holds (with [Tuning.oneOfEachItemPerTile]).
 ///
 /// Returns the fused tiles created, in order (empty if no fuse).
 List<Tile> fuseAll(
@@ -46,17 +47,21 @@ List<Tile> fuseAll(
       zone.removeWhere((x) => taken.any((y) => identical(x, y)));
     }
 
-    final items = [for (final x in taken) ...x.items];
     final slots = t.stars[star + 1].itemSlots;
+    final kept = <String>[];
+    for (final id in [for (final x in taken) ...x.items]) {
+      final fits = kept.length < slots &&
+          !(t.oneOfEachItemPerTile && kept.contains(id));
+      (fits ? kept : p.itemTray).add(id);
+    }
     final fused = Tile(
       id: nextId(),
       letter: letter,
       kind: TileKind.shop,
       rarity: taken.first.rarity,
       star: star + 1,
-      items: items.take(slots).toList(),
+      items: kept,
     );
-    p.itemTray.addAll(items.skip(slots));
 
     if (anyHand) {
       p.hand.add(fused);

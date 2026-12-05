@@ -25,6 +25,7 @@ enum Failure {
   itemNotInTray,
   cannotHoldItems,
   noFreeSlot,
+  sameItemOnTile,
   noSwapsLeft,
   cannotPlayAs,
   notOffered,
@@ -363,6 +364,18 @@ class GameEngine {
   bool hasFreeSlot(Tile tile) =>
       !tile.isStarter && tile.items.length < tile.itemSlots(t);
 
+  /// Why [itemId] can't go on [tile], or null if it can: starters hold no
+  /// items, a tile holds one of each item (with
+  /// [Tuning.oneOfEachItemPerTile]) and only as many as its slots.
+  Failure? attachRefusal(String itemId, Tile tile) {
+    if (tile.isStarter) return Failure.cannotHoldItems;
+    if (t.oneOfEachItemPerTile && tile.items.contains(itemId)) {
+      return Failure.sameItemOnTile;
+    }
+    if (!hasFreeSlot(tile)) return Failure.noFreeSlot;
+    return null;
+  }
+
   /// Attaches an item from the active player's tray to one of their shop
   /// tiles with a free slot, in any zone. Items cannot be moved afterwards.
   Failure? attachItem(String itemId, int tileId) {
@@ -373,8 +386,8 @@ class GameEngine {
     if (!p.itemTray.contains(itemId)) return Failure.itemNotInTray;
     final tile = _ownedTile(p, tileId);
     if (tile == null) return Failure.tileNotFound;
-    if (tile.isStarter) return Failure.cannotHoldItems;
-    if (!hasFreeSlot(tile)) return Failure.noFreeSlot;
+    final refused = attachRefusal(itemId, tile);
+    if (refused != null) return refused;
     p.itemTray.remove(itemId);
     tile.items.add(itemId);
     return null;

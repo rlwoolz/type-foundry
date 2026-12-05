@@ -188,8 +188,10 @@ class GameController extends ChangeNotifier {
   }
 
   /// True if the picked item can go on [tile].
-  bool canAttachTo(Tile tile) =>
-      selectedItemId != null && _engine.hasFreeSlot(tile);
+  bool canAttachTo(Tile tile) {
+    final id = selectedItemId;
+    return id != null && _engine.attachRefusal(id, tile) == null;
+  }
 
   // --------------------------------------------------------------- actions
 
@@ -285,9 +287,11 @@ class GameController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Explains why the picked item cannot go on [tile] (no free slot).
+  /// Explains why the picked item cannot go on [tile].
   void refuseAttach(Tile tile) {
-    failure = tile.isStarter ? Failure.cannotHoldItems : Failure.noFreeSlot;
+    final id = selectedItemId;
+    failure = (id == null ? null : _engine.attachRefusal(id, tile)) ??
+        Failure.noFreeSlot;
     justFused = const [];
     sounds.play(Sfx.refuse);
     notifyListeners();
@@ -389,6 +393,15 @@ class GameController extends ChangeNotifier {
   }
 
   // ----------------------------------------------------------------- draft
+
+  /// True while the draft screen shows the picking player's tiles.
+  bool showingDraftTiles = false;
+
+  void toggleDraftTiles() {
+    showingDraftTiles = !showingDraftTiles;
+    sounds.play(Sfx.tilePick);
+    notifyListeners();
+  }
 
   void chooseDraftItem(String id) {
     draftChoice = draftChoice == id ? null : id;
@@ -538,6 +551,7 @@ class GameController extends ChangeNotifier {
     _selectedItem = null;
     swapMode = false;
     draftChoice = null;
+    showingDraftTiles = false;
     _clearMessages();
     word.clear();
     playAs.clear();

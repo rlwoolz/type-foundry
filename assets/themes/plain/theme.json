@@ -149,7 +149,8 @@
     "floatRise": 0.6,
     "upgradeTile": 2.4,
     "upgradeGlow": 1.2,
-    "starterPickerWidth": 9.2
+    "overlayPanelWidth": 9.2,
+    "panelTile": 0.7
   },
 
   "durationsMs": {

@@ -9,6 +9,7 @@ import '../widgets/bot_thinking.dart';
 import '../widgets/game_button.dart';
 import '../widgets/item_tile.dart';
 import '../widgets/motion.dart';
+import '../widgets/tiles_panel.dart';
 import '../widgets/top_bar.dart';
 
 /// The item draft between rounds, on the shared screen: items face up, each
@@ -40,7 +41,7 @@ class DraftScreen extends StatelessWidget {
           '${botPicking ? Strings.draftBotPicking(picker) : Strings.draftNow(picker)}';
     }
 
-    return Column(
+    final screen = Column(
       children: [
         TopBar(state: state, onMenu: onMenu),
         Expanded(
@@ -103,21 +104,48 @@ class DraftScreen extends StatelessWidget {
                   SizedBox(height: layout.px('tileGap')),
                   Text(Strings.draftNote,
                       style: layout.textStyle('smallText', theme.textMuted)),
+                  if (state.tuning.oneOfEachItemPerTile)
+                    Text(Strings.draftRule,
+                        key: const ValueKey('one-of-each-rule'),
+                        style: layout.textStyle('smallText', theme.textMuted)),
                   SizedBox(height: layout.px('sectionGap')),
                   if (botPicking)
                     BotThinking(durationKey: 'botPick', onDone: c.playBotDraft)
-                  else
+                  else ...[
                     GameButton(
                       label: choice == null
                           ? Strings.draftChoose
                           : Strings.takeItem(Strings.itemName(choice)),
                       onPressed: choice == null ? null : c.takeDraftItem,
                     ),
+                    SizedBox(height: layout.px('tileGap')),
+                    GameButton(
+                      kind: GameButtonKind.secondary,
+                      label: Strings.seeMyTiles,
+                      onPressed: c.toggleDraftTiles,
+                    ),
+                  ],
                 ],
               ),
             ),
           ),
         ),
+      ],
+    );
+
+    return Stack(
+      children: [
+        screen,
+        // The picking player's tiles, to help choose.
+        if (c.showingDraftTiles && !botPicking)
+          Positioned.fill(
+            child: TilesPanel(
+              key: const ValueKey('tiles-panel'),
+              player: state.players[d.picker],
+              tuning: state.tuning,
+              onClose: c.toggleDraftTiles,
+            ),
+          ),
       ],
     );
   }

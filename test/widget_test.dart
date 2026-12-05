@@ -240,6 +240,18 @@ void main() {
 
     expect(find.text(Strings.draftHeading), findsOneWidget);
     expect(_keyed('draft-'), findsNWidgets(assets.tuning.draftSize));
+    expect(find.text(Strings.draftRule), findsOneWidget);
+
+    // The picker may look at their tiles first; Close hides them.
+    final picker = e.state.players[e.state.draft!.picker];
+    await tester.tap(find.text(Strings.seeMyTiles));
+    await tester.pumpAndSettle();
+    expect(find.text(Strings.tilesOf(picker.name)), findsOneWidget);
+    expect(_keyed('panel-'), findsNWidgets(picker.ownedTiles.length));
+    await tester.tap(find.text(Strings.close));
+    await tester.pumpAndSettle();
+    expect(_keyed('panel-'), findsNothing);
+
     for (final id in offers.take(2)) {
       await tester.tap(find.byKey(ValueKey('draft-$id')));
       await tester.pumpAndSettle();

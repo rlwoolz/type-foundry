@@ -90,6 +90,8 @@ class TurnScreen extends StatelessWidget {
     final (String message, Color color) = switch (c.failure) {
       Failure.noFreeSlot => (Strings.noFreeSlot, theme.danger),
       Failure.cannotHoldItems => (Strings.startersNoItems, theme.danger),
+      Failure.sameItemOnTile when pickedItem != null =>
+        (Strings.sameItemOnTile(Strings.itemName(pickedItem)), theme.danger),
       Failure() => (Strings.cannotDoThat, theme.danger),
       null when pickedItem != null => (
           Strings.attachHint(Strings.itemName(pickedItem)),

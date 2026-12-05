@@ -79,7 +79,7 @@ void main() {
   test('items.json parses with known effects', () {
     final items = parseItems(
         jsonDecode(File('assets/config/items.json').readAsStringSync()) as List);
-    expect(items.length, 12);
-    expect(items.map((i) => i.id).toSet().length, 12);
+    expect(items.length, 13);
+    expect(items.map((i) => i.id).toSet().length, 13);
   });
 }

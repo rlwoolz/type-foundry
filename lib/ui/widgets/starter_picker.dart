@@ -38,7 +38,7 @@ class _StarterPickerState extends State<StarterPicker> {
     final layout = GameLayout.of(context);
     final theme = context.gameTheme;
     final pad = layout.px('padding');
-    final width = layout.px('starterPickerWidth');
+    final width = layout.px('overlayPanelWidth');
     final picked = [
       for (final x in widget.starters)
         if (x.id == _picked) x

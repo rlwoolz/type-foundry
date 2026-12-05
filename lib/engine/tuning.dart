@@ -127,6 +127,7 @@ class Tuning {
     required this.sellRefundInPlay,
     required this.draftRounds,
     required this.draftSize,
+    required this.oneOfEachItemPerTile,
     required this.copiesToFuse,
     required this.stars,
     required this.rarities,
@@ -173,6 +174,10 @@ class Tuning {
 
   final List<int> draftRounds;
   final int draftSize;
+
+  /// True: a tile can't hold two of the same item. A match 3 sends a
+  /// repeat back to the tray.
+  final bool oneOfEachItemPerTile;
 
   /// `copiesToFuse[i]`: identical tiles of star i that fuse into one tile of
   /// star i + 1 (Lead → Silver, Silver → Gold). Use [fuseCount].
@@ -240,6 +245,7 @@ class Tuning {
     'sellRefundInPlay': 0.5,
     'draftRounds': [3, 6, 9, 12],
     'draftSize': 4,
+    'oneOfEachItemPerTile': true,
     'copiesToFuse': [3, 2],
     'ownedLetterWeight': 1.5,
     'favourFromNextTurn': true,
@@ -316,6 +322,7 @@ class Tuning {
       sellRefundInPlay: d('sellRefundInPlay'),
       draftRounds: ints('draftRounds'),
       draftSize: i('draftSize'),
+      oneOfEachItemPerTile: v('oneOfEachItemPerTile') as bool,
       copiesToFuse: copiesToFuse,
       stars: stars,
       rarities: maps('rarities').map(RarityDef.fromJson).toList(),
@@ -356,6 +363,7 @@ class Tuning {
         'sellRefundInPlay': sellRefundInPlay,
         'draftRounds': draftRounds,
         'draftSize': draftSize,
+        'oneOfEachItemPerTile': oneOfEachItemPerTile,
         'copiesToFuse': copiesToFuse,
         'stars': stars.map((e) => e.toJson()).toList(),
         'rarities': rarities.map((e) => e.toJson()).toList(),

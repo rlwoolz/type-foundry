@@ -17,6 +17,9 @@ enum EffectKind {
   /// Tiles on either side get +params.amount.
   neighbourFlat,
 
+  /// The tile to its right (the next letter in the word) × params.factor.
+  nextTileMultiplier,
+
   /// Word gets +params.amount per letter beyond params.beyond.
   perLetterBeyond,
 

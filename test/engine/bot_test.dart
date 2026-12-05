@@ -284,6 +284,22 @@ void main() {
     expect(p.itemTray, isEmpty);
   });
 
+  test('a bot puts Arrow on a cheap tile and never two of an item on one', () {
+    final e = newEngine(items: loadItems());
+    e.beginTurn();
+    final t = e.t;
+    final p = e.state.activePlayer;
+    final cheap = shopTile(900, 'E', t);
+    final mid = shopTile(901, 'D', t);
+    final silver = shopTile(902, 'K', t, star: 1);
+    p.bag.addAll([cheap, mid, silver]);
+    p.itemTray.addAll(['arrow', 'lucky', 'lucky']);
+    perfectBot().attachItems(e);
+    expect(cheap.items, ['arrow']);
+    expect(silver.items, ['lucky']);
+    expect(mid.items, ['lucky']);
+  });
+
   test('two bots play a whole game with items, the same way every time', () {
     final words = botGame(5);
     expect(words.where((w) => w.isNotEmpty), isNotEmpty);

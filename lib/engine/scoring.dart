@@ -162,15 +162,21 @@ ScoreBreakdown scoreWord(
             itemId: d.id));
       }
     }
-    // Then the tile's own multipliers.
-    for (final d in defs[i]) {
-      final hit = switch (d.effect) {
-        EffectKind.tileMultiplier => true,
-        EffectKind.chanceTileMultiplier =>
-          rng != null && rng.oneIn(d.number('oneIn').toInt()),
-        _ => false,
-      };
-      if (!hit) continue;
+    // Then the tile's own multipliers, then any from the tile to its left.
+    final multipliers = [
+      for (final d in defs[i])
+        if (switch (d.effect) {
+          EffectKind.tileMultiplier => true,
+          EffectKind.chanceTileMultiplier =>
+            rng != null && rng.oneIn(d.number('oneIn').toInt()),
+          _ => false,
+        })
+          d,
+      if (i > 0)
+        for (final d in defs[i - 1])
+          if (d.effect == EffectKind.nextTileMultiplier) d,
+    ];
+    for (final d in multipliers) {
       final factor = d.number('factor');
       value *= factor;
       steps.add(ScoreStep(

@@ -14,6 +14,7 @@ import '../widgets/item_tile.dart';
 import '../widgets/motion.dart';
 import '../widgets/starter_picker.dart';
 import '../widgets/tile_view.dart';
+import '../widgets/tiles_panel.dart';
 import '../widgets/top_bar.dart';
 import '../widgets/upgrade_reveal.dart';
 
@@ -123,13 +124,8 @@ class ShopScreen extends StatelessWidget {
         if (i < p.bench.length) own(p.bench[i], 'bench') else const TileSlot(),
     ]);
 
-    // Everything you draw from, starters included: A..Z, and within a letter
-    // the strongest first, starters last.
-    int rank(Tile x) => x.isStarter ? -1 : x.star;
-    final inPlay = p.deck.toList()
-      ..sort((a, b) => a.letter == b.letter
-          ? rank(b) - rank(a)
-          : a.letter.compareTo(b.letter));
+    // Everything you draw from, starters included.
+    final inPlay = showOrder(p.deck);
     final rowWidth = t.shopSize * layout.unit + (t.shopSize - 1) * tileGap;
     final small = layout.px('inPlayTile');
     final inPlayRow = SizedBox(
@@ -254,6 +250,8 @@ class ShopScreen extends StatelessWidget {
       Failure.benchFull => (Strings.benchFull, theme.danger),
       Failure.noFreeSlot => (Strings.noFreeSlot, theme.danger),
       Failure.cannotHoldItems => (Strings.startersNoItems, theme.danger),
+      Failure.sameItemOnTile when pickedItem != null =>
+        (Strings.sameItemOnTile(Strings.itemName(pickedItem)), theme.danger),
       Failure() => (Strings.cannotDoThat, theme.danger),
       null when fusedTile != null => (
           Strings.fused(fusedTile.letter, fusedTile.star,

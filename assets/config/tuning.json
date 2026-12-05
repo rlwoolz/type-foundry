@@ -40,6 +40,7 @@
 
   "draftRounds": [3, 6, 9, 12],
   "draftSize": 4,
+  "oneOfEachItemPerTile": true,
 
   "copiesToFuse": [3, 2],
   "ownedLetterWeight": 1.5,

@@ -339,17 +339,23 @@ class Bot {
     attachItems(e);
   }
 
-  /// Attaches every tray item to the most valuable tile with a free slot.
+  /// Attaches every tray item to the most valuable tile that can take it,
+  /// except an item for the next tile: that goes on the least valuable, so
+  /// a big tile can follow it.
   void attachItems(GameEngine e) {
     final p = e.state.activePlayer;
     for (final id in List.of(p.itemTray)) {
+      final sign =
+          e.itemDefs[id]?.effect == EffectKind.nextTileMultiplier ? -1 : 1;
       Tile? best;
       for (final x in p.ownedTiles) {
-        if (!e.hasFreeSlot(x)) continue;
-        if (best == null || x.baseValue(e.t) > best.baseValue(e.t)) best = x;
+        if (e.attachRefusal(id, x) != null) continue;
+        if (best == null ||
+            sign * x.baseValue(e.t) > sign * best.baseValue(e.t)) {
+          best = x;
+        }
       }
-      if (best == null) return;
-      e.attachItem(id, best.id);
+      if (best != null) e.attachItem(id, best.id);
     }
   }
 

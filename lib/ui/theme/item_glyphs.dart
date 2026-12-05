@@ -31,6 +31,7 @@ const Map<String, ItemGlyph> itemGlyphs = {
   'double_strike': IconGlyph(Icons.bolt),
   'lucky': PaintedGlyph(paintClover),
   'serif': IconGlyph(Icons.code),
+  'arrow': IconGlyph(Icons.arrow_forward),
   'long_tail': IconGlyph(Icons.straighten),
   'capital': IconGlyph(Icons.format_size),
   'full_stop': IconGlyph(Icons.circle, scale: 0.45),

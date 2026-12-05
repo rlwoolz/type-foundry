@@ -290,9 +290,14 @@ abstract final class Strings {
                       '${plural(t.stars[i].itemSlots, 'item', 'items')}'
                   : 'a ${starName(i)} ${t.stars[i].itemSlots}',
           ])} (the dots in its corner). Starting tiles cannot hold items.',
-      'An item stays on its tile for good. It moves along when tiles match '
-          '(if the new tile has no room, it goes back to your tray), and comes '
-          'back to you if you sell the tile.',
+      t.oneOfEachItemPerTile
+          ? 'An item stays on its tile for good, and a tile can\'t hold two of '
+              'the same item. Items move along when tiles match (if the new '
+              'tile has no room, or already has that item, it goes back to '
+              'your tray), and come back to you if you sell the tile.'
+          : 'An item stays on its tile for good. It moves along when tiles '
+              'match (if the new tile has no room, it goes back to your tray), '
+              'and comes back to you if you sell the tile.',
       'To see what the items on a tile do, point at the tile with a mouse, '
           'or press and hold it.',
       'Pass the device when the screen tells you to. ${Strings.noPeeking}',
@@ -309,6 +314,7 @@ abstract final class Strings {
     'double_strike': 'Double Strike',
     'lucky': 'Lucky',
     'serif': 'Serif',
+    'arrow': 'Arrow',
     'long_tail': 'Long Tail',
     'capital': 'Capital',
     'full_stop': 'Full Stop',
@@ -334,6 +340,7 @@ abstract final class Strings {
       EffectKind.chanceTileMultiplier =>
         '1-in-${n('oneIn')} chance: this tile ×${n('factor')}',
       EffectKind.neighbourFlat => 'Tiles on either side +${n('amount')}',
+      EffectKind.nextTileMultiplier => 'The tile to its right ×${n('factor')}',
       EffectKind.perLetterBeyond => '+${n('amount')} per letter after the '
           '${ordinal(count('beyond'))}',
       EffectKind.positionWordMultiplier =>
@@ -370,6 +377,9 @@ abstract final class Strings {
       'the tile, the item comes back to you.';
   static const attach = 'Attach';
   static const noFreeSlot = 'That tile has no free item slot';
+  static const oneOfEachItem = "A tile can't hold two of the same item.";
+  static String sameItemOnTile(String item) =>
+      'That tile already has $item. $oneOfEachItem';
   static const startersNoItems = 'Starting tiles cannot hold items';
   static const itemTrayHint =
       'Tap an item, then a tile, to attach it. Hold or hover to read it.';
@@ -396,6 +406,10 @@ abstract final class Strings {
   static String takeItem(String item) => 'Take $item';
   static const draftNote =
       'Items go to your item tray. Attach them in your shop.';
+  static const draftRule = oneOfEachItem;
+  static const seeMyTiles = 'See my tiles';
+  static String tilesOf(String name) => "$name's tiles";
+  static const close = 'Close';
 
   // ------------------------------------------------------ showdown, items
   static String luckyHit(String letter, num factor) =>

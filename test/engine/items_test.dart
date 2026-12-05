@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:type_foundry/engine/game_engine.dart';
 import 'package:type_foundry/engine/game_state.dart';
 import 'package:type_foundry/engine/item.dart';
+import 'package:type_foundry/engine/merge.dart';
 import 'package:type_foundry/engine/player_state.dart';
 import 'package:type_foundry/engine/rng.dart';
 import 'package:type_foundry/engine/scoring.dart';
@@ -72,6 +73,24 @@ void main() {
         ScoreStepKind.tileMultiplier,
         ScoreStepKind.tile,
       ]);
+    });
+
+    test('Arrow multiplies the tile to its right, after that tile\'s own items',
+        () {
+      // A(2) with Arrow, K(5) with Double Strike, T(2) with Arrow (last).
+      final tiles = [
+        _tile('A', t, items: ['arrow']),
+        _tile('K', t, items: ['double_strike']),
+        _tile('T', t, items: ['arrow']),
+      ];
+      final b = scoreWord(tiles, 'AKT', t, items: book);
+      final arrow = book['arrow']!.number('factor');
+      final ds = book['double_strike']!.number('factor');
+      expect(b.tileValues, [2, 5 * ds * arrow, 2]);
+      final kSteps = b.steps.where((s) => s.tileIndex == 1).toList();
+      expect([for (final s in kSteps) s.itemId], ['double_strike', 'arrow', null]);
+      // The Arrow on the last letter has nothing to its right.
+      expect(b.steps.where((s) => s.tileIndex == 2).length, 1);
     });
 
     test('Capital multiplies with the length bonus, only as first letter', () {
@@ -168,6 +187,43 @@ void main() {
       expect(e.attachItem('lucky', k.id), isNull);
       expect(e.attachItem('serif', k.id), isNull);
       expect(e.attachItem('gilded', k.id), Failure.noFreeSlot);
+    });
+
+    test('a tile holds one of each item; a match 3 sends a repeat back', () {
+      final e = _spelling((t) => [shopTile(_nextId++, 'K', t, star: 1)]);
+      final p = e.state.activePlayer;
+      p.itemTray.addAll(['lucky', 'lucky', 'serif']);
+      final k = p.hand.single;
+      expect(e.attachItem('lucky', k.id), isNull);
+      expect(e.attachRefusal('lucky', k), Failure.sameItemOnTile);
+      expect(e.attachItem('lucky', k.id), Failure.sameItemOnTile);
+      expect(e.attachItem('serif', k.id), isNull);
+      expect(p.itemTray, ['lucky']);
+
+      // Three Leads with Lucky, Lucky, Serif make a Silver with Lucky and
+      // Serif; the second Lucky goes back to the tray.
+      final leads = [
+        for (final id in ['lucky', 'lucky', 'serif']) _tile('Z', t, items: [id]),
+      ];
+      p.itemTray.clear();
+      p.bag.addAll(leads);
+      final made = fuseAll(p, t, 'Z', () => _nextId++);
+      expect(made.single.items, ['lucky', 'serif']);
+      expect(p.itemTray, ['lucky']);
+    });
+
+    test('with the rule off, a tile may hold repeats', () {
+      final loose =
+          Tuning.fromJson({...t.toJson(), 'oneOfEachItemPerTile': false});
+      final e = newEngine(tuning: loose, items: loadItems());
+      e.beginTurn();
+      final p = e.state.activePlayer;
+      final k = shopTile(_nextId++, 'K', loose, star: 1);
+      p.bench.add(k);
+      p.itemTray.addAll(['lucky', 'lucky']);
+      expect(e.attachItem('lucky', k.id), isNull);
+      expect(e.attachItem('lucky', k.id), isNull);
+      expect(k.items, ['lucky', 'lucky']);
     });
   });
 
