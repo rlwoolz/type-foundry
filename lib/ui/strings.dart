@@ -141,6 +141,17 @@ abstract final class Strings {
 
   /// Under it, when the match was a letter's first Silver.
   static String handGrows(int n) => 'Your hand grows to $n tiles';
+  // A Gold's reward: removing a starter (after the match-3 reveal).
+  static const removeStarterTitle = 'Remove a starting tile?';
+  static String removeStarterBody(String gold) =>
+      'Your $gold earns it: one starting tile leaves the game for good, so '
+      'you draw your bought tiles more often.';
+  static const keepStarters = 'Keep them all';
+  static const removeStarter = 'Remove';
+  static String removeStarterNamed(String letter) => 'Remove $letter';
+  static String starterRemoved(String letter) =>
+      'Starting tile $letter is out of the game.';
+
   static String fused(String letter, int star,
           {required bool onBench, int returnedItems = 0}) =>
       'Match 3! $letter is now ${starName(star)}. '
@@ -236,7 +247,10 @@ abstract final class Strings {
               'often from your next turn on.' : ' and turn up in your shop '
               'about ${number(t.ownedLetterWeight)} times as often.'}'
           '${t.topStarLeavesShop ? ' Once you have a $gold of a letter, your '
-              'shop stops offering it.' : ''}',
+              'shop stops offering it.' : ''}'
+          '${t.topStarRemovesStarter ? ' Making a $gold also lets you remove '
+              'one of your starting tiles from the game, so you draw your '
+              'bought tiles more often.' : ''}',
       if (growing)
         'Your hand grows: each different letter you own as a $silver or '
             '$gold lets you draw ${t.handSizePerUpgradedLetter} more '
@@ -245,7 +259,8 @@ abstract final class Strings {
             'the same letter adds nothing, and selling the tile takes the '
             'extra away again.',
       'Sell a tile from the bench for what you paid, or from play for half. '
-          'Starting tiles cannot be sold.',
+          'Starting tiles cannot be sold${t.topStarRemovesStarter ? ' (only a '
+              '$gold can remove one)' : ''}.',
       'When you are done shopping, tap ${Strings.drawTiles}: you draw your '
           'hand from your bag${growing ? ' (the button says how many tiles)' : ': ${t.handSize} tiles'}. Tap tiles to spell a word '
           'of at least ${t.minWordLength} letters, then tap ${Strings.playWord}. '

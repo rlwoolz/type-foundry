@@ -243,8 +243,20 @@ class GameEngine {
     lastFused = fuseAll(p, t, tile.letter, () => state.nextTileId++);
     lastReturnedItems = p.itemTray.length - trayBefore;
     if (t.topStarRemovesStarter) {
-      p.starterRemovals += lastFused.where((x) => x.star == t.maxStar).length;
+      final starters = p.ownedTiles.where((x) => x.isStarter).length;
+      p.starterRemovals =
+          (p.starterRemovals + lastFused.where((x) => x.star == t.maxStar).length)
+              .clamp(0, starters);
     }
+    return null;
+  }
+
+  /// Turns down the chance to remove a starter (see [removeStarter]).
+  Failure? keepStarters() {
+    if (state.phase != Phase.shop) return Failure.wrongPhase;
+    final p = state.activePlayer;
+    if (p.starterRemovals <= 0) return Failure.noStarterRemoval;
+    p.starterRemovals = 0;
     return null;
   }
 

@@ -599,6 +599,86 @@ void main() {
     await tester.pumpAndSettle();
   });
 
+  /// A shop where buying the first offer makes a Gold (a Silver and two
+  /// plain copies of its letter on the bench), opened on screen. Returns
+  /// the offer and the player's starter E.
+  Future<(Tile, Tile)> goldShop(
+      WidgetTester tester, GameAssets assets, Sounds sounds) async {
+    _landscape(tester);
+    final e = _engine(assets);
+    e.beginTurn();
+    final p = e.state.activePlayer;
+    final offer = p.shop.first!;
+    for (final star in [1, 0, 0]) {
+      p.bench.add(Tile(
+          id: e.state.nextTileId++,
+          letter: offer.letter,
+          kind: TileKind.shop,
+          rarity: offer.rarity,
+          star: star));
+    }
+    final starterE =
+        p.ownedTiles.firstWhere((x) => x.isStarter && x.letter == 'E');
+    await SaveStore().saveGame(e.state);
+    await tester.pumpWidget(
+        TypeFoundryApp(assets: assets, store: SaveStore(), sounds: sounds));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(Strings.continueGame));
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining("I'm "));
+    await tester.pumpAndSettle();
+    return (offer, starterE);
+  }
+
+  testWidgets('a Gold lets the player remove a starter, after the reveal',
+      (tester) async {
+    final assets = _testAssets();
+    final log = _SoundLog();
+    final (offer, starterE) = await goldShop(tester, assets, log);
+    expect(find.text(Strings.removeStarterTitle), findsNothing);
+
+    await tester.tap(find.byKey(ValueKey('shop-${offer.id}')));
+    await tester.pump();
+    // The reveal comes first; the question waits until it is over.
+    expect(find.text(Strings.upgradeHeading), findsOneWidget);
+    expect(find.text(Strings.removeStarterTitle), findsNothing);
+    await tester.tap(find.text(Strings.upgradeHeading));
+    await tester.pumpAndSettle();
+    expect(find.text(Strings.removeStarterTitle), findsOneWidget);
+
+    // Remove does nothing until a starter is picked.
+    await tester.tap(find.text(Strings.removeStarter));
+    await tester.pump();
+    expect(find.text(Strings.removeStarterTitle), findsOneWidget);
+    await tester.tap(find.byKey(ValueKey('remove-${starterE.id}')));
+    await tester.pump();
+    await tester.tap(find.text(Strings.removeStarterNamed('E')));
+    await tester.pumpAndSettle();
+    expect(find.text(Strings.removeStarterTitle), findsNothing);
+    expect(find.text(Strings.starterRemoved('E')), findsOneWidget);
+    expect(find.byKey(ValueKey('deck-${starterE.id}')), findsNothing);
+    expect(log.played.last, Sfx.sell);
+
+    // Saved: it does not come back.
+    final saved = await SaveStore().loadGame();
+    expect(saved!.activePlayer.starterRemovals, 0);
+    expect(saved.activePlayer.ownedTiles.any((x) => x.id == starterE.id),
+        isFalse);
+  });
+
+  testWidgets('Keep them all keeps every starter', (tester) async {
+    final assets = _testAssets();
+    final (offer, starterE) = await goldShop(tester, assets, _SoundLog());
+    await tester.tap(find.byKey(ValueKey('shop-${offer.id}')));
+    await tester.pump();
+    await tester.tap(find.text(Strings.upgradeHeading));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(Strings.keepStarters));
+    await tester.pumpAndSettle();
+    expect(find.text(Strings.removeStarterTitle), findsNothing);
+    expect(find.byKey(ValueKey('deck-${starterE.id}')), findsOneWidget);
+  });
+
   testWidgets('the controller plays each action\'s sound, or the refusal',
       (tester) async {
     final assets = _testAssets();

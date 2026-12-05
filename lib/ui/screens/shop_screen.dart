@@ -12,6 +12,7 @@ import '../widgets/confirm_dialog.dart';
 import '../widgets/game_button.dart';
 import '../widgets/item_tile.dart';
 import '../widgets/motion.dart';
+import '../widgets/starter_picker.dart';
 import '../widgets/tile_view.dart';
 import '../widgets/top_bar.dart';
 import '../widgets/upgrade_reveal.dart';
@@ -260,6 +261,10 @@ class ShopScreen extends StatelessWidget {
               returnedItems: c.justReturnedItems),
           theme.highlight
         ),
+      null when c.removedStarter != null => (
+          Strings.starterRemoved(c.removedStarter!),
+          theme.highlight
+        ),
       null when pickedItem != null => (
           Strings.attachHint(Strings.itemName(pickedItem)),
           theme.highlight
@@ -360,6 +365,17 @@ class ShopScreen extends StatelessWidget {
                 null => null,
               },
               onDone: c.dismissUpgrade,
+            ),
+          ),
+        // Then a Gold's reward: which starting tile to remove, if any.
+        if (c.offersStarterRemoval)
+          Positioned.fill(
+            child: StarterPicker(
+              key: const ValueKey('starter-picker'),
+              starters: c.starters,
+              tuning: t,
+              onRemove: c.removeStarter,
+              onKeep: c.keepStarters,
             ),
           ),
       ],

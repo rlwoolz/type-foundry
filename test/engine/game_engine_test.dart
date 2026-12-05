@@ -129,9 +129,8 @@ void main() {
       return (e, p);
     }
 
-    test('with the switch on, a Gold earns one removal for this shop', () {
-      final t = Tuning.fromJson(
-          loadTuning().toJson()..['topStarRemovesStarter'] = true);
+    test('a Gold earns one removal for this shop', () {
+      final t = loadTuning();
       final (e, p) = goldReady(t);
       final starters = p.bag.where((x) => x.isStarter).toList();
       expect(e.removeStarter(starters[0].id), Failure.noStarterRemoval);
@@ -145,19 +144,44 @@ void main() {
       expect(e.removeStarter(starters[1].id), Failure.noStarterRemoval);
     });
 
-    test('unused, it expires when the shop ends; off by default', () {
-      final on = Tuning.fromJson(
-          loadTuning().toJson()..['topStarRemovesStarter'] = true);
+    test('unused, it expires when the shop ends; kept, it is gone; off, none',
+        () {
+      final on = loadTuning();
+      expect(on.topStarRemovesStarter, isTrue);
       final (e, p) = goldReady(on);
       e.buy(0);
       e.endShop();
       expect(p.starterRemovals, 0);
       expect(p.ownedTiles.where((x) => x.isStarter).length, on.starters.length);
 
-      final (e2, p2) = goldReady(loadTuning());
+      final (e2, p2) = goldReady(on);
+      expect(e2.keepStarters(), Failure.noStarterRemoval);
       e2.buy(0);
-      expect(e2.lastFused.last.star, e2.t.maxStar);
+      expect(e2.keepStarters(), isNull);
       expect(p2.starterRemovals, 0);
+      expect(p2.ownedTiles.where((x) => x.isStarter).length, on.starters.length);
+
+      final off = Tuning.fromJson(
+          loadTuning().toJson()..['topStarRemovesStarter'] = false);
+      final (e3, p3) = goldReady(off);
+      e3.buy(0);
+      expect(e3.lastFused.last.star, off.maxStar);
+      expect(p3.starterRemovals, 0);
+    });
+
+    test('no more chances than starters left; saved with the game', () {
+      final (e, p) = goldReady(loadTuning());
+      final starters = p.ownedTiles.where((x) => x.isStarter).toList();
+      p.bag.removeWhere((x) => x.isStarter && x != starters.first);
+      p.discard.removeWhere((x) => x.isStarter && x != starters.first);
+      p.starterRemovals = 0;
+      e.buy(0);
+      expect(p.starterRemovals, 1);
+      final back = GameState.fromJson(
+          jsonDecode(jsonEncode(e.state.toJson())) as Map<String, dynamic>);
+      expect(back.activePlayer.starterRemovals, 1);
+      expect(e.removeStarter(starters.first.id), isNull);
+      expect(p.ownedTiles.where((x) => x.isStarter), isEmpty);
     });
   });
 

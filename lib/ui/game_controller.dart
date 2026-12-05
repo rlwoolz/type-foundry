@@ -231,6 +231,39 @@ class GameController extends ChangeNotifier {
     if (id != null) _act(() => _engine.sell(id), Sfx.sell);
   }
 
+  /// The letter of the starter just removed (for the message line).
+  String? removedStarter;
+
+  /// True while the person in the shop may remove a starter, after any
+  /// match-3 reveal: the shop then asks which one.
+  bool get offersStarterRemoval =>
+      state.phase == Phase.shop &&
+      !isBotTurn &&
+      upgrades.isEmpty &&
+      state.activePlayer.starterRemovals > 0;
+
+  /// The active player's starters, A to Z.
+  List<Tile> get starters => [
+        for (final x in state.activePlayer.ownedTiles)
+          if (x.isStarter) x
+      ]..sort((a, b) => a.letter.compareTo(b.letter));
+
+  /// Removes the starter [tileId] from the game (a Gold's reward).
+  void removeStarter(int tileId) {
+    final letter = [
+      for (final x in starters)
+        if (x.id == tileId) x.letter
+    ].firstOrNull;
+    _act(() {
+      final failed = _engine.removeStarter(tileId);
+      if (failed == null) removedStarter = letter;
+      return failed;
+    }, Sfx.sell);
+  }
+
+  /// Keeps every starter, giving up the Gold's reward.
+  void keepStarters() => _act(_engine.keepStarters, Sfx.tileDrop);
+
   /// Done shopping: draw the hand and start spelling.
   void endShop() {
     if (_engine.endShop() == null) {
@@ -473,6 +506,7 @@ class GameController extends ChangeNotifier {
   /// sound if a buy fused tiles), the refusal sound if not.
   void _act(Failure? Function() action, Sfx sound, {bool isBuy = false}) {
     final handBefore = _engine.handSizeOf(state.activePlayer);
+    removedStarter = null;
     final failed = action();
     failure = failed;
     justFused = failed == null && isBuy ? List.of(_engine.lastFused) : const [];
@@ -495,6 +529,7 @@ class GameController extends ChangeNotifier {
   void _clearMessages() {
     failure = null;
     justFused = const [];
+    removedStarter = null;
   }
 
   void _resetTurnUi() {

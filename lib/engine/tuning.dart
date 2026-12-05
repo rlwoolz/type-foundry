@@ -244,7 +244,7 @@ class Tuning {
     'ownedLetterWeight': 1.5,
     'favourFromNextTurn': true,
     'topStarLeavesShop': true,
-    'topStarRemovesStarter': false,
+    'topStarRemovesStarter': true,
     'stars': [
       {'valueMultiplier': 1, 'itemSlots': 1},
       {'valueMultiplier': 3, 'itemSlots': 2},
