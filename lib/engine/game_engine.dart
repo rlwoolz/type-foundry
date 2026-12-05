@@ -296,10 +296,14 @@ class GameEngine {
     return null;
   }
 
+  /// Tiles [p] draws each turn: the starting hand size, plus one for each
+  /// different letter they own at Silver or Gold (see [Tuning.handSizeFor]).
+  int handSizeOf(PlayerState p) => t.handSizeFor(p.lettersAtStar(1).length);
+
   /// Fills the hand to hand size (plus any extra draw). Tiles kept in hand
   /// from last turn count.
   void _drawHand(PlayerState p) {
-    final size = t.handSize + p.extraDraw.clamp(0, t.maxExtraDraw);
+    final size = handSizeOf(p) + p.extraDraw.clamp(0, t.maxExtraDraw);
     while (p.hand.length < size) {
       if (!_drawOne(p)) break;
     }

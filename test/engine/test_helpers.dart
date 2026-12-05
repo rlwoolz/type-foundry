@@ -8,22 +8,26 @@ import 'package:type_foundry/engine/item.dart';
 import 'package:type_foundry/engine/tile.dart';
 import 'package:type_foundry/engine/tuning.dart';
 import 'package:type_foundry/engine/word_finder.dart';
+import 'package:type_foundry/engine/word_list.dart';
 
 Tuning loadTuning() => Tuning.fromJson(
     jsonDecode(File('assets/config/tuning.json').readAsStringSync()));
 
 Dictionary? _dictionary;
-List<String>? _words;
+WordList? _words;
 WordFinder? _finder;
 
-List<String> _wordList() =>
-    _words ??= File('assets/words/enable.txt').readAsLinesSync();
+/// The real word list, grouped by how common the words are (loaded once).
+WordList loadWordList() => _words ??=
+    WordList.parse(File('assets/words/words.txt').readAsStringSync());
 
 /// The real word list (loaded once).
-Dictionary loadDictionary() => _dictionary ??= Dictionary(_wordList());
+Dictionary loadDictionary() =>
+    _dictionary ??= Dictionary(loadWordList().words);
 
 /// An anagram index of the real word list (built once).
-WordFinder loadWordFinder() => _finder ??= WordFinder(_wordList());
+WordFinder loadWordFinder() =>
+    _finder ??= WordFinder.fromList(loadWordList());
 
 /// The enabled items from items.json.
 List<ItemDef> loadItems() => parseItems(

@@ -86,6 +86,31 @@ void main() {
       expect(p.hand.length + p.bag.length + p.discard.length,
           e.t.starters.length);
     });
+
+    test('each different Silver or Gold letter owned adds a tile, up to the cap',
+        () {
+      final e = newEngine();
+      final t = e.t;
+      final p = e.state.activePlayer;
+      final step = t.handSizePerUpgradedLetter;
+      expect(e.handSizeOf(p), t.handSize);
+      // A Silver on the bench counts.
+      p.bench.add(shopTile(900, 'K', t, star: 1));
+      expect(e.handSizeOf(p), t.handSize + step);
+      // A second Silver of the same letter and a Lead tile add nothing.
+      p.bag.addAll([shopTile(901, 'K', t, star: 1), shopTile(902, 'B', t)]);
+      expect(e.handSizeOf(p), t.handSize + step);
+      // A Gold of another letter counts, wherever it is.
+      p.discard.add(shopTile(903, 'Z', t, star: 2));
+      expect(e.handSizeOf(p), t.handSize + 2 * step);
+      toSpell(e);
+      expect(p.hand.length, t.handSize + 2 * step);
+      // Many different Silvers stop at the cap.
+      for (final (i, l) in 'ABCDEFGHIJ'.split('').indexed) {
+        p.bench.add(shopTile(910 + i, l, t, star: 1));
+      }
+      expect(e.handSizeOf(p), t.maxHandSize);
+    });
   });
 
   group('spelling', () {

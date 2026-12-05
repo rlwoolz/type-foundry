@@ -108,10 +108,15 @@ class GameController extends ChangeNotifier {
   /// computer's turn stays private.
   List<Tile> upgrades = const [];
 
+  /// The hand size a match 3 in [upgrades] grew this player's hand to (a
+  /// letter's first Silver), or null if it did not grow.
+  int? upgradeHandSize;
+
   /// The match-3 reveal is over (or was skipped).
   void dismissUpgrade() {
     if (upgrades.isEmpty) return;
     upgrades = const [];
+    upgradeHandSize = null;
     notifyListeners();
   }
 
@@ -467,11 +472,16 @@ class GameController extends ChangeNotifier {
   /// Runs an engine action; plays [sound] if it worked (or the match-3
   /// sound if a buy fused tiles), the refusal sound if not.
   void _act(Failure? Function() action, Sfx sound, {bool isBuy = false}) {
+    final handBefore = _engine.handSizeOf(state.activePlayer);
     final failed = action();
     failure = failed;
     justFused = failed == null && isBuy ? List.of(_engine.lastFused) : const [];
     justReturnedItems = justFused.isEmpty ? 0 : _engine.lastReturnedItems;
-    if (justFused.isNotEmpty) upgrades = justFused;
+    if (justFused.isNotEmpty) {
+      upgrades = justFused;
+      final handAfter = _engine.handSizeOf(state.activePlayer);
+      upgradeHandSize = handAfter > handBefore ? handAfter : null;
+    }
     if (failed == null) {
       if (selectedTile == null) _selectedId = null;
       sounds.play(justFused.isEmpty ? sound : Sfx.fuse);

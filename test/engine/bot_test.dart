@@ -7,6 +7,7 @@ import 'package:type_foundry/engine/game_engine.dart';
 import 'package:type_foundry/engine/game_state.dart';
 import 'package:type_foundry/engine/tile.dart';
 import 'package:type_foundry/engine/word_finder.dart';
+import 'package:type_foundry/engine/word_list.dart';
 
 import 'test_helpers.dart';
 
@@ -71,11 +72,61 @@ void main() {
 
   test('the index built a slice at a time is the same', () async {
     var pauses = 0;
-    final f = await WordFinder.build(['tea', 'eat', 'ate', 'tee'],
+    final f = await WordFinder.build(WordList.plain(['tea', 'eat', 'ate', 'tee']),
         pause: () async => pauses++, slice: 2);
     expect(pauses, 2);
     expect(f.wordsFor('AET'), ['TEA', 'EAT', 'ATE']);
     expect(f.wordsFor('EET'), ['TEE']);
+  });
+
+  test('the word file groups words from most to least common', () {
+    final list = WordList.parse('# a comment\n'
+        '#tier 10\ncat\nhouse\n'
+        '#tier 80\nzax\n\n'
+        '#tier 100\nAIOLI\n');
+    expect(list.groups, [
+      ['cat', 'house'],
+      ['zax'],
+      ['aioli'],
+    ]);
+    final f = WordFinder.fromList(list);
+    expect(f.commonSpan('CAT'), (0.0, 0.5));
+    expect(f.commonSpan('zax'), (0.5, 0.25));
+    expect(f.commonSpan('aioli'), (0.75, 0.25));
+    expect(f.commonSpan('unknown'), (0.0, 1.0));
+
+    // The real list: everyday words come first, odd ones last.
+    final real = loadWordFinder();
+    expect(real.commonSpan('house').$1, lessThan(real.commonSpan('zax').$1));
+    expect(real.commonSpan('zax').$1, lessThan(real.commonSpan('aioli').$1));
+  });
+
+  test('a bot that knows half the words knows the common ones', () {
+    final list = WordList([
+      ['cat', 'act'],
+      ['tac'],
+    ]);
+    final f = WordFinder.fromList(list);
+    for (var seed = 0; seed < 20; seed++) {
+      final b = Bot(
+          policy: shopPolicies.first,
+          finder: f,
+          skill: const SpellingSkill(vocabulary: 0.6),
+          seed: seed);
+      final e = newEngine(seed: seed);
+      toSpell(e);
+      final p = e.state.activePlayer;
+      p.discard.addAll(p.hand);
+      p.hand
+        ..clear()
+        ..addAll([
+          shopTile(e.state.nextTileId++, 'C', e.t),
+          shopTile(e.state.nextTileId++, 'A', e.t),
+          shopTile(e.state.nextTileId++, 'T', e.t),
+        ]);
+      // "TAC" is in the least common third: a 60% vocabulary never has it.
+      expect(b.bestPlay(e)?.word, isNot('TAC'));
+    }
   });
 
   test('a computer player is saved with its level; old saves are people', () {

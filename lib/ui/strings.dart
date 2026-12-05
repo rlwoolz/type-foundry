@@ -106,6 +106,9 @@ abstract final class Strings {
   static String sellFor(int coins) => 'Sell: +$coins';
   static const drawTiles = 'Draw tiles';
 
+  /// The shop's draw button: how many tiles this turn's hand holds.
+  static String drawCount(int n) => 'Draw ${tileCount(n)}';
+
   /// Under the coins in the shop: what the last showdown paid, part by part.
   static String incomeLine(Income i) => 'Last round +${i.total}: ${[
         '${i.perRound} per round',
@@ -135,6 +138,9 @@ abstract final class Strings {
   static const sellInPlayBody = 'Tiles in play sell for half price.';
   /// Over the big tile of the match-3 reveal.
   static const upgradeHeading = 'Match 3!';
+
+  /// Under it, when the match was a letter's first Silver.
+  static String handGrows(int n) => 'Your hand grows to $n tiles';
   static String fused(String letter, int star,
           {required bool onBench, int returnedItems = 0}) =>
       'Match 3! $letter is now ${starName(star)}. '
@@ -201,8 +207,11 @@ abstract final class Strings {
   static List<String> howToPlayParagraphs(Tuning t) {
     final mults = [
       for (final m in t.lengthMultipliers)
-        if (m.multiplier != 1.0) '${m.minLength} letters ${multiplier(m.multiplier)}',
+        if (m.multiplier != 1.0)
+          '${m.minLength}${m == t.lengthMultipliers.last ? ' or more' : ''} '
+              'letters ${multiplier(m.multiplier)}',
     ].join(', ');
+    final growing = t.handSizePerUpgradedLetter > 0 && t.maxHandSize > t.handSize;
     final silver = starName(1), gold = starName(2);
     final cheapest = t.rarities.first.cost, dearest = t.rarities.last.cost;
     return [
@@ -228,10 +237,17 @@ abstract final class Strings {
               'about ${number(t.ownedLetterWeight)} times as often.'}'
           '${t.topStarLeavesShop ? ' Once you have a $gold of a letter, your '
               'shop stops offering it.' : ''}',
+      if (growing)
+        'Your hand grows: each different letter you own as a $silver or '
+            '$gold lets you draw ${t.handSizePerUpgradedLetter} more '
+            '${plural(t.handSizePerUpgradedLetter, 'tile', 'tiles')} each turn, '
+            'from ${t.handSize} up to ${t.maxHandSize}. A second $silver of '
+            'the same letter adds nothing, and selling the tile takes the '
+            'extra away again.',
       'Sell a tile from the bench for what you paid, or from play for half. '
           'Starting tiles cannot be sold.',
-      'When you are done shopping, tap ${Strings.drawTiles}: you draw '
-          '${t.handSize} letter tiles from your bag. Tap tiles to spell a word '
+      'When you are done shopping, tap ${Strings.drawTiles}: you draw your '
+          'hand from your bag${growing ? ' (the button says how many tiles)' : ': ${t.handSize} tiles'}. Tap tiles to spell a word '
           'of at least ${t.minWordLength} letters, then tap ${Strings.playWord}. '
           'You cannot play the same word twice in a game.',
       'Your score is the sum of your tile values, multiplied by a length '

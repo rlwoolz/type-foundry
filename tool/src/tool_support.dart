@@ -5,11 +5,12 @@ import 'dart:io';
 import 'package:type_foundry/engine/bot.dart';
 import 'package:type_foundry/engine/item.dart';
 import 'package:type_foundry/engine/tuning.dart';
+import 'package:type_foundry/engine/word_list.dart';
 
 const defaultTuningPath = 'assets/config/tuning.json';
 const itemsPath = 'assets/config/items.json';
 const botsPath = 'assets/config/bots.json';
-const wordListPath = 'assets/words/enable.txt';
+const wordListPath = 'assets/words/words.txt';
 
 BotConfig loadBots([String path = botsPath]) => BotConfig.fromJson(
     Map<String, dynamic>.from(jsonDecode(File(path).readAsStringSync()) as Map));
@@ -27,7 +28,8 @@ Tuning loadTuning(String path, List<String> sets) {
 List<ItemDef> loadItems() =>
     parseItems(jsonDecode(File(itemsPath).readAsStringSync()) as List);
 
-List<String> loadWords() => File(wordListPath).readAsLinesSync();
+/// The word list, grouped by how common the words are.
+WordList loadWords() => WordList.parse(File(wordListPath).readAsStringSync());
 
 /// Applies `path=value`: a dotted path into the tuning JSON (list indexes
 /// are numbers) and a JSON value.

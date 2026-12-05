@@ -82,7 +82,8 @@ class SpellingSkill {
 
   static const perfect = SpellingSkill();
 
-  /// Share of the word list the bot knows: a fixed random share per bot.
+  /// Share of the word list the bot knows, most common words first: 0.3
+  /// knows only the commonest 30% of words (see [WordFinder.commonSpan]).
   final double vocabulary;
 
   /// Chance of spotting a word it knows, per letter beyond the minimum word
@@ -465,15 +466,20 @@ class Bot {
     );
   }
 
-  /// True if the word is in this bot's share of the word list. The share is
-  /// fixed per bot: a hash of the word and the bot's seed.
+  /// True if the word is in this bot's share of the word list, most common
+  /// words first (see [WordFinder.commonSpan]). Within a group of equally
+  /// common words, which ones it knows is fixed per bot: a hash of the word
+  /// and the bot's seed.
   bool _knows(String word) {
     if (skill.vocabulary >= 1) return true;
+    final (start, share) = finder!.commonSpan(word);
+    if (start >= skill.vocabulary) return false;
+    if (start + share <= skill.vocabulary) return true;
     var h = _vocabularySeed;
     for (final c in word.codeUnits) {
       h = (h * 33 + c) & 0x3FFFFFFF;
     }
-    return Rng(h).nextDouble() < skill.vocabulary;
+    return start + share * Rng(h).nextDouble() < skill.vocabulary;
   }
 
   /// Rolls whether a known word [extra] letters longer than the shortest

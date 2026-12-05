@@ -14,7 +14,8 @@ void main() {
   });
 
   test('tuning.json parses and matches the plan', () {
-    expect(t.handSize, 7);
+    expect(t.handSize, 5);
+    expect(t.maxHandSize, 9);
     expect(t.startingHp, 35);
     expect(t.rarities.map((r) => r.id), ['common', 'uncommon', 'rare', 'epic']);
     expect(t.rarities.expand((r) => r.letters.split('')).toSet().length, 26);
@@ -41,8 +42,14 @@ void main() {
     expect(t.damageForRound(15), 8);
     expect(t.lengthMultiplierFor(3), 1.0);
     expect(t.lengthMultiplierFor(5), 1.25);
-    expect(t.lengthMultiplierFor(7), 2.0);
-    expect(t.lengthMultiplierFor(9), 3.0);
+    expect(t.lengthMultiplierFor(7), 1.75);
+    expect(t.lengthMultiplierFor(8), 2.0);
+    expect(t.lengthMultiplierFor(9), 2.5);
+    expect(t.lengthMultiplierFor(10), 2.5);
+    expect(t.handSizeFor(0), 5);
+    expect(t.handSizeFor(2), 7);
+    expect(t.handSizeFor(9), 9);
+    expect(t.maxTilesInHand, 10);
     expect(t.shopWeightsForRound(1), [75, 25, 0, 0]);
     expect(t.shopWeightsForRound(4), [60, 30, 10, 0]);
     expect(t.shopWeightsForRound(20), [20, 30, 32, 18]);

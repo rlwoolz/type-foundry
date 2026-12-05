@@ -327,7 +327,8 @@ class ShopScreen extends StatelessWidget {
                           SizedBox(height: layout.px('sectionGap')),
                           GameButton(
                             width: buttonWidth,
-                            label: Strings.drawTiles,
+                            label: Strings.drawCount(e.handSizeOf(p) +
+                                p.extraDraw.clamp(0, t.maxExtraDraw)),
                             onPressed: c.endShop,
                           ),
                         ],
@@ -354,6 +355,10 @@ class ShopScreen extends StatelessWidget {
               key: ValueKey('upgrade-${c.upgrades.last.id}'),
               tiles: c.upgrades,
               tuning: t,
+              note: switch (c.upgradeHandSize) {
+                final int n => Strings.handGrows(n),
+                null => null,
+              },
               onDone: c.dismissUpgrade,
             ),
           ),

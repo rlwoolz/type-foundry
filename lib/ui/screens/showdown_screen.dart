@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
@@ -151,6 +152,10 @@ class _ShowdownScreenState extends State<ShowdownScreen> {
         ..add(_WordRow(
           name: state.players[p].name,
           tuning: state.tuning,
+          columnTiles: [
+            state.tuning.handSize,
+            for (final s in r.scores) s.tiles.length,
+          ].reduce(math.max),
           breakdown: b,
           shownSteps: shown,
           isWinner: _done && r.winner == p,
@@ -346,6 +351,7 @@ class _WordRow extends StatelessWidget {
   const _WordRow({
     required this.name,
     required this.tuning,
+    required this.columnTiles,
     required this.breakdown,
     required this.shownSteps,
     required this.isWinner,
@@ -355,6 +361,10 @@ class _WordRow extends StatelessWidget {
 
   final String name;
   final Tuning tuning;
+
+  /// Tiles the word column has room for: the longer word of the two, so
+  /// both rows line up.
+  final int columnTiles;
   final ScoreBreakdown breakdown;
   final int shownSteps;
   final bool isWinner;
@@ -372,8 +382,19 @@ class _WordRow extends StatelessWidget {
     final theme = context.gameTheme;
     final b = breakdown;
     final book = ItemBook.of(context);
-    final tileSize = layout.px('showdownTile');
-    final maxTiles = tuning.handSize + tuning.maxExtraDraw;
+    // Long words get smaller tiles, so the row still fits the screen.
+    final maxTiles = columnTiles;
+    final gapShare = theme.size('tileGap');
+    // The other columns, the gap after the name and a margin each side.
+    final pad = layout.px('padding');
+    final otherColumns = layout.px('nameColumn') +
+        layout.px('multiplierColumn') +
+        layout.px('scoreColumn') +
+        pad + pad + pad;
+    final tileSize = math.min(
+        layout.px('showdownTile'),
+        (layout.screen.width - otherColumns) /
+            (maxTiles + (maxTiles - 1) * gapShare));
     final shown =
         b.steps.where((s) => s.changesTotal).take(shownSteps).toList();
 

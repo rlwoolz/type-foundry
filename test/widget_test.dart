@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:type_foundry/engine/bot.dart';
 import 'package:type_foundry/engine/dictionary.dart';
 import 'package:type_foundry/engine/word_finder.dart';
+import 'package:type_foundry/engine/word_list.dart';
 import 'package:type_foundry/ui/screens/bot_turn_screen.dart';
 import 'package:type_foundry/ui/screens/game_screen.dart';
 import 'package:type_foundry/engine/game_engine.dart';
@@ -29,7 +30,7 @@ import 'package:type_foundry/ui/theme/game_theme.dart';
 import 'package:type_foundry/ui/widgets/item_tile.dart';
 import 'package:type_foundry/ui/widgets/tile_view.dart';
 
-List<String>? _words;
+WordList? _words;
 WordFinder? _finder;
 
 GameAssets _testAssets() {
@@ -42,17 +43,19 @@ GameAssets _testAssets() {
       id as String: GameTheme.fromJson(json('assets/themes/$id/theme.json'),
           basePath: 'assets/themes/$id/'),
   };
-  final words = _words ??= File('assets/words/enable.txt').readAsLinesSync();
+  final words = _words ??=
+      WordList.parse(File('assets/words/words.txt').readAsStringSync());
   return GameAssets(
     tuning: tuning,
     items: items,
     theme: themes[app['theme']]!,
     themes: themes,
-    dictionary: Dictionary(words),
+    dictionary: Dictionary(words.words),
+    wordList: words,
     bots: BotConfig.fromJson(
         Map<String, dynamic>.from(json('assets/config/bots.json') as Map)),
     // Built once for every test, ready at once.
-    wordFinder: _finder ??= WordFinder(words),
+    wordFinder: _finder ??= WordFinder.fromList(words),
   );
 }
 
@@ -165,7 +168,7 @@ void main() {
     expect(keyed('bench-'), findsNothing);
     expect(keyed('deck-'), findsNWidgets(starters + 1));
 
-    await tester.tap(find.text(Strings.drawTiles));
+    await tester.tap(find.text(Strings.drawCount(assets.tuning.handSize)));
     await tester.pumpAndSettle();
     expect(find.text(Strings.tapToSpell), findsOneWidget);
     expect(find.text(Strings.playWord), findsOneWidget);
@@ -671,7 +674,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(c.state.active, 0);
     expect(c.state.phase, Phase.shop);
-    expect(find.text(Strings.drawTiles), findsOneWidget);
+    expect(find.text(Strings.drawCount(assets.tuning.handSize)), findsOneWidget);
 
     // Ann passes; the computer plays (if it has not yet) and the showdown
     // shows its word.

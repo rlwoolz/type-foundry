@@ -7,6 +7,7 @@ import '../engine/dictionary.dart';
 import '../engine/item.dart';
 import '../engine/tuning.dart';
 import '../engine/word_finder.dart';
+import '../engine/word_list.dart';
 import 'sound/sounds.dart';
 import 'theme/game_theme.dart';
 
@@ -19,6 +20,7 @@ class GameAssets {
     required this.theme,
     Map<String, GameTheme>? themes,
     required this.dictionary,
+    this.wordList,
     this.sounds = SoundConfig.empty,
     BotConfig? bots,
     WordFinder? wordFinder,
@@ -30,7 +32,7 @@ class GameAssets {
   static const configDir = 'assets/config/';
   static const themesDir = 'assets/themes/';
   static const soundsDir = 'assets/sounds/';
-  static const wordListPath = 'assets/words/enable.txt';
+  static const wordListPath = 'assets/words/words.txt';
 
   final Tuning tuning;
   final List<ItemDef> items;
@@ -44,6 +46,10 @@ class GameAssets {
   /// Every theme the player can pick, by id, in app.json order.
   final Map<String, GameTheme> themes;
   final Dictionary dictionary;
+
+  /// The words grouped by how common they are (for the computer opponent);
+  /// null treats them all alike.
+  final WordList? wordList;
   final SoundConfig sounds;
 
   /// The computer opponent's difficulty levels (bots.json).
@@ -54,7 +60,7 @@ class GameAssets {
   /// The anagram index the computer opponent spells with. Built on first
   /// use, a slice at a time so the screen keeps animating meanwhile.
   Future<WordFinder> wordFinder() => _finder ??= WordFinder.build(
-      dictionary.words,
+      wordList ?? WordList.plain(dictionary.words),
       pause: () => Future<void>.delayed(Duration.zero));
 
   /// The theme with [id], or the default if there is none.
@@ -87,15 +93,15 @@ class GameAssets {
     final sounds = SoundConfig.fromJson(
         Map<String, dynamic>.from(await json('${soundsDir}sounds.json') as Map),
         dir: soundsDir);
-    final dictionary = Dictionary(
-        const LineSplitter().convert(await rootBundle.loadString(wordListPath)));
+    final wordList = WordList.parse(await rootBundle.loadString(wordListPath));
 
     return GameAssets(
         tuning: tuning,
         items: items,
         theme: themes[defaultId]!,
         themes: themes,
-        dictionary: dictionary,
+        dictionary: Dictionary(wordList.words),
+        wordList: wordList,
         sounds: sounds,
         bots: bots);
   }

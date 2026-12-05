@@ -94,8 +94,8 @@ void main(List<String> args) {
 
   final t = loadTuning(tuningPath, sets);
   final words = loadWords();
-  dictionary = Dictionary(words);
-  finder = WordFinder(words);
+  dictionary = Dictionary(words.words);
+  finder = WordFinder.fromList(words);
   items = loadItems();
   final skill = parseSkill(skillName);
   final watch = Stopwatch()..start();

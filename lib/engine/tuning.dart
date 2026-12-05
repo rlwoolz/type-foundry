@@ -103,6 +103,8 @@ class ShopOdds {
 class Tuning {
   const Tuning({
     required this.handSize,
+    required this.handSizePerUpgradedLetter,
+    required this.maxHandSize,
     required this.benchSize,
     required this.shopSize,
     required this.minWordLength,
@@ -134,7 +136,14 @@ class Tuning {
     required this.topStarLeavesShop,
   });
 
+  /// Tiles drawn each turn at the start of the game. See [handSizeFor].
   final int handSize;
+
+  /// Extra tiles drawn for each different letter the player owns at the
+  /// second star or above (a Silver or Gold letter), up to [maxHandSize].
+  final int handSizePerUpgradedLetter;
+  final int maxHandSize;
+
   final int benchSize;
   final int shopSize;
   final int minWordLength;
@@ -191,7 +200,9 @@ class Tuning {
 
   /// Safety-net defaults. See the library comment.
   static const Map<String, dynamic> defaults = {
-    'handSize': 7,
+    'handSize': 5,
+    'handSizePerUpgradedLetter': 1,
+    'maxHandSize': 9,
     'benchSize': 5,
     'shopSize': 5,
     'minWordLength': 3,
@@ -215,8 +226,9 @@ class Tuning {
       {'minLength': 3, 'multiplier': 1.0},
       {'minLength': 5, 'multiplier': 1.25},
       {'minLength': 6, 'multiplier': 1.5},
-      {'minLength': 7, 'multiplier': 2.0},
-      {'minLength': 8, 'multiplier': 3.0},
+      {'minLength': 7, 'multiplier': 1.75},
+      {'minLength': 8, 'multiplier': 2.0},
+      {'minLength': 9, 'multiplier': 2.5},
     ],
     'maxExtraDraw': 1,
     'sellRefundFromBench': 1.0,
@@ -271,6 +283,8 @@ class Tuning {
 
     final t = Tuning(
       handSize: i('handSize'),
+      handSizePerUpgradedLetter: i('handSizePerUpgradedLetter'),
+      maxHandSize: i('maxHandSize'),
       benchSize: i('benchSize'),
       shopSize: i('shopSize'),
       minWordLength: i('minWordLength'),
@@ -311,6 +325,8 @@ class Tuning {
 
   Map<String, dynamic> toJson() => {
         'handSize': handSize,
+        'handSizePerUpgradedLetter': handSizePerUpgradedLetter,
+        'maxHandSize': maxHandSize,
         'benchSize': benchSize,
         'shopSize': shopSize,
         'minWordLength': minWordLength,
@@ -349,6 +365,9 @@ class Tuning {
     }
 
     check(handSize > 0, 'handSize must be positive');
+    check(maxHandSize >= handSize, 'maxHandSize must be at least handSize');
+    check(handSizePerUpgradedLetter >= 0,
+        'handSizePerUpgradedLetter must not be negative');
     check(stars.isNotEmpty, 'stars must not be empty');
     check(rarities.isNotEmpty, 'rarities must not be empty');
     check(copiesToFuse.length >= stars.length - 1,
@@ -397,6 +416,15 @@ class Tuning {
     }
     return damageForRound(round) + bonus;
   }
+
+  /// Tiles drawn each turn by a player who owns [upgradedLetters] different
+  /// letters at Silver or above.
+  int handSizeFor(int upgradedLetters) =>
+      (handSize + handSizePerUpgradedLetter * upgradedLetters)
+          .clamp(handSize, maxHandSize);
+
+  /// The most tiles a hand can hold: the largest hand plus any extra draw.
+  int get maxTilesInHand => maxHandSize + maxExtraDraw;
 
   /// Word multiplier for a word of [length] letters.
   double lengthMultiplierFor(int length) {
