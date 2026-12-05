@@ -46,6 +46,30 @@ void main() {
           reason: 'pubspec.yaml must list the theme folder');
     });
 
+    test('theme "$id": Silver and Gold tiles have faces of their own', () {
+      final theme = GameTheme.fromJson(_json('assets/themes/$id/theme.json'),
+          basePath: 'assets/themes/$id/');
+      final tuning = Tuning.fromJson(_json('assets/config/tuning.json'));
+      // A plain bought tile shows its rarity colour.
+      expect(theme.starFace(0), isNull);
+      expect(theme.starPips.length, tuning.stars.length);
+      final plain = [theme.starterTile, ...theme.rarityColors.values];
+      for (var star = 1; star < tuning.stars.length; star++) {
+        final face = theme.starFace(star);
+        expect(face, isNotNull, reason: '$id: star $star has no face');
+        // Darker than every plain face, so it cannot be taken for one, and
+        // its pips and edge show on it.
+        for (final c in plain) {
+          expect(face!.last.computeLuminance(), lessThan(c.computeLuminance()),
+              reason: '$id: star $star is as light as a plain tile');
+        }
+        expect(theme.starPip(star).computeLuminance(),
+            lessThan(face!.last.computeLuminance()));
+        // The highlight differs from the tile's own edge.
+        expect(theme.starBorder(star), isNot(theme.highlight));
+      }
+    });
+
     test('theme "$id": HP bars go green, yellow, red as HP runs low', () {
       final theme = GameTheme.fromJson(_json('assets/themes/$id/theme.json'),
           basePath: 'assets/themes/$id/');

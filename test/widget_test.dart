@@ -94,6 +94,11 @@ Finder _keyed(String prefix) => find.byWidgetPredicate((w) =>
     w.key is ValueKey<String> &&
     (w.key! as ValueKey<String>).value.startsWith(prefix));
 
+/// One of the player's own tiles in the shop, in the Bag row or the Drawn
+/// row.
+Finder _ownTile(int id) => find.byWidgetPredicate((w) =>
+    w.key == ValueKey('bag-$id') || w.key == ValueKey('drawn-$id'));
+
 void _landscape(WidgetTester tester) {
   tester.view.physicalSize = const Size(1180, 820);
   tester.view.devicePixelRatio = 1.0;
@@ -205,6 +210,15 @@ void main() {
     // with, all still to draw.
     expect(keyed('bag-'), findsNWidgets(starters));
     expect(find.text(Strings.bagLeft(starters, starters)), findsOneWidget);
+    // Under it, after a line, the Drawn row: nothing was drawn yet.
+    expect(find.text(Strings.drawnRow), findsOneWidget);
+    expect(find.text(Strings.drawnEmpty), findsOneWidget);
+    expect(keyed('drawn-'), findsNothing);
+    final line = find.byKey(const ValueKey('rows-divider'));
+    expect(tester.getCenter(line).dy,
+        greaterThan(tester.getBottomLeft(keyed('bag-').first).dy));
+    expect(tester.getCenter(line).dy,
+        lessThan(tester.getTopLeft(find.text(Strings.drawnRow)).dy));
     // The count sits a little below the row's name, its lines close.
     final note = find.byKey(const ValueKey('row-note'));
     final noteLayout = GameLayout.of(tester.element(note));
@@ -882,18 +896,26 @@ void main() {
     expect(_keyed('bag-'), findsNWidgets(assets.tuning.starters.length + 1));
   });
 
-  testWidgets('the Bag row dims the tiles already drawn and counts the rest',
+  testWidgets('the Drawn row holds the tiles already drawn, none dimmed',
       (tester) async {
     _landscape(tester);
     final assets = _testAssets();
     final e = _engine(assets);
     e.beginTurn();
     final p = e.state.activePlayer;
-    // Three starters were drawn last turn; the bag was refilled then.
+    // Three starters were drawn last turn; the bag was refilled then. A
+    // bought K was drawn too, and an item waits in the tray.
     final drawn = p.bag.sublist(0, 3);
     p.bag.removeRange(0, 3);
+    final k = Tile(
+        id: e.state.nextTileId++,
+        letter: 'K',
+        kind: TileKind.shop,
+        rarity: assets.tuning.rarityIndexOf('K'));
+    drawn.add(k);
     p.discard.addAll(drawn);
     p.bagRefilled = true;
+    p.itemTray.add('double_strike');
     final total = p.ownedTiles.length;
     await SaveStore().saveGame(e.state);
     await tester.pumpWidget(LexiCastApp(assets: assets, store: SaveStore()));
@@ -903,13 +925,72 @@ void main() {
     await tester.tap(find.textContaining("I'm "));
     await tester.pumpAndSettle();
 
-    expect(find.text(Strings.bagLeft(total - 3, total)), findsOneWidget);
+    expect(find.text(Strings.bagLeft(total - 4, total)), findsOneWidget);
     expect(find.text(Strings.bagRefilled), findsOneWidget);
+    expect(find.text(Strings.drawnEmpty), findsNothing);
+    // Each tile is in its row, the Drawn row under the Bag row, and no tile
+    // is dimmed.
+    final lineTop =
+        tester.getTopLeft(find.byKey(const ValueKey('rows-divider'))).dy;
     for (final x in p.ownedTiles) {
-      final view =
-          tester.widget<TileView>(find.byKey(ValueKey('bag-${x.id}')));
-      expect(view.dimmed, drawn.any((d) => d.id == x.id), reason: x.letter);
+      final wasDrawn = drawn.any((d) => d.id == x.id);
+      final tile = find.byKey(ValueKey('${wasDrawn ? 'drawn' : 'bag'}-${x.id}'));
+      expect(tester.widget<TileView>(tile).dimmed, isFalse, reason: x.letter);
+      expect(tester.getTopLeft(tile).dy > lineTop, wasDrawn, reason: x.letter);
     }
+
+    // With an item picked, only the tile that can take it is highlighted,
+    // though it is in the Drawn row.
+    await tester.tap(_keyed('tray-'));
+    await tester.pumpAndSettle();
+    for (final x in p.ownedTiles) {
+      expect(tester.widget<TileView>(_ownTile(x.id)).highlighted, x.id == k.id,
+          reason: x.letter);
+    }
+    // The highlighted tile has a ring around it; the others have none.
+    bool ringed(Tile x) {
+      final box = tester.widget<Container>(find
+          .descendant(of: _ownTile(x.id), matching: find.byType(Container))
+          .first);
+      return (box.decoration! as BoxDecoration)
+          .boxShadow!
+          .any((s) => s.spreadRadius > 0 && s.color == assets.theme.highlight);
+    }
+
+    for (final x in p.ownedTiles) {
+      expect(ringed(x), x.id == k.id, reason: x.letter);
+    }
+  });
+
+  testWidgets('a Silver or Gold tile has a metal face, not its rarity colour',
+      (tester) async {
+    final assets = _testAssets();
+    Future<BoxDecoration> face(int star, {bool starter = false}) async {
+      await tester.pumpWidget(MaterialApp(
+        theme: ThemeData(extensions: [assets.theme]),
+        home: Center(
+          child: TileView(
+              letter: 'K',
+              value: 5,
+              rarityId: starter ? null : assets.tuning.rarities.last.id,
+              star: star),
+        ),
+      ));
+      return tester.widget<Container>(find.byType(Container).first).decoration!
+          as BoxDecoration;
+    }
+
+    final plain = await face(0);
+    expect(plain.color, assets.theme.tileFill(assets.tuning.rarities.last.id));
+    expect(plain.gradient, isNull);
+    for (var star = 1; star < assets.tuning.stars.length; star++) {
+      final metal = await face(star);
+      expect((metal.gradient! as LinearGradient).colors,
+          assets.theme.starFace(star));
+      expect(metal.color, isNull);
+    }
+    // A starter is always the starter colour.
+    expect((await face(1, starter: true)).color, assets.theme.starterTile);
   });
 
   testWidgets('forging a letter\'s first Silver grows the tile draw',
@@ -1394,7 +1475,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(card, findsNothing);
       await tap(_keyed('tray-'));
-      await tap(find.byKey(ValueKey('bag-${x.id}')));
+      await tap(_ownTile(x.id));
       await tap(target(TutorialIds.dialogConfirm));
     }
 

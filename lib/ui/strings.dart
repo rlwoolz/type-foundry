@@ -126,6 +126,13 @@ abstract final class Strings {
   static const shopRow = 'Shop';
   static const bagRow = 'Bag';
 
+  /// The row under the Bag row: the tiles already drawn, which are out of
+  /// the bag until it runs out.
+  static const drawnRow = 'Drawn';
+  static const bagEmpty =
+      'Your bag is empty. The drawn tiles go back into it when you draw.';
+  static const drawnEmpty = 'None yet.';
+
   /// Under the Bag row's name: how many tiles are still to draw before the
   /// bag is refilled. Breaks only before "tiles".
   static String bagLeft(int left, int total) =>
@@ -379,9 +386,10 @@ abstract final class Strings {
             'hand from the top of your bag. A tile you buy goes on top of '
             'your bag, so you draw it this turn. After your turn, the tiles '
             'you drew stay out of your bag, whether you played them or not. '
-            'The $bagRow row shows these tiles dimmed and says how many '
-            'tiles are left to draw. When your bag runs out, the dimmed '
-            'tiles go back into it in a new random order.',
+            'The $drawnRow row shows these tiles. The $bagRow row shows the '
+            'tiles still in your bag and says how many are left to draw. '
+            'When your bag runs out, the drawn tiles go back into it in a '
+            'new random order.',
       ),
       (
         heading: 'Forging $silver and $gold tiles',
@@ -428,7 +436,8 @@ abstract final class Strings {
         ),
       (
         heading: 'Selling tiles',
-        body: 'To sell a bought tile, tap it in the $bagRow row and then tap '
+        body: 'To sell a bought tile, tap it in the $bagRow row or the '
+            '$drawnRow row and then tap '
             '$sell. A tile you bought this turn sells for the full price '
             'you paid, until you draw your tiles. Any other tile sells for '
             'half. You cannot sell starting tiles'
@@ -845,16 +854,16 @@ abstract final class Strings {
           'you for later rounds.',
       'buyFirst' => 'Tap the L to buy it.',
       'bag' => 'You bought the L, so it is now in your bag. The $bagRow row '
-          'shows all your tiles: your ${t.starters.length} starting tiles, '
+          'shows the tiles in your bag: your ${t.starters.length} starting tiles, '
           'which score ${t.starterValue} '
           '${plural(t.starterValue, 'point', 'points')} each, and your new '
           'L. Each turn, you draw your hand from your bag. You always draw '
           'the tiles you bought this turn.',
-      'bagLeft' => 'The dimmed tiles in your $bagRow row are the tiles you '
-          'drew last turn. They stay out of your bag for now. The bright '
-          'tiles are still in your bag: ${me.tilesLeft} of your '
+      'bagLeft' => 'The $drawnRow row shows the tiles you drew last turn. '
+          'They stay out of your bag for now. The $bagRow row shows the '
+          'tiles still in your bag: ${me.tilesLeft} of your '
           '${me.ownedTiles.length} tiles are left. When your bag runs out, '
-          'the dimmed tiles go back into it.',
+          'the drawn tiles go back into it.',
       'buySecond' => 'The $ownedMark on this L shows that you already own an '
           'L. Collect $match copies of the same letter to forge a stronger '
           'tile. Tap this L to buy your second copy.',

@@ -21,9 +21,9 @@ List<Tile> showOrder(Iterable<Tile> tiles) {
 }
 
 /// A look at every tile [player] owns, over the screen it was opened from
-/// (dimmed behind it): their bag. Each tile shows
-/// its item slots; hover or hold one to read its items. Close, or a tap
-/// outside the panel, hides it.
+/// (dimmed behind it): the tiles in their bag and the tiles already drawn,
+/// as in the shop. Each tile shows its item slots; hover or hold one to
+/// read its items. Close, or a tap outside the panel, hides it.
 class TilesPanel extends StatelessWidget {
   const TilesPanel({
     super.key,
@@ -46,7 +46,7 @@ class TilesPanel extends StatelessWidget {
     final label = layout.px('rowLabel');
     final size = layout.px('panelTile');
 
-    Widget row(String name, List<Tile> tiles) => Row(
+    Widget row(String name, List<Tile> tiles, String emptyText) => Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             SizedBox(
@@ -57,15 +57,18 @@ class TilesPanel extends StatelessWidget {
             ),
             SizedBox(
               width: width - label,
-              child: Wrap(
-                spacing: gap,
-                runSpacing: gap,
-                children: [
-                  for (final x in tiles)
-                    TileView.forTile(x, tuning,
-                        key: ValueKey('panel-${x.id}'), size: size),
-                ],
-              ),
+              child: tiles.isEmpty
+                  ? Text(emptyText,
+                      style: layout.textStyle('smallText', theme.textMuted))
+                  : Wrap(
+                      spacing: gap,
+                      runSpacing: gap,
+                      children: [
+                        for (final x in tiles)
+                          TileView.forTile(x, tuning,
+                              key: ValueKey('panel-${x.id}'), size: size),
+                      ],
+                    ),
             ),
           ],
         );
@@ -88,7 +91,17 @@ class TilesPanel extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               SizedBox(height: gap),
-              row(Strings.bagRow, showOrder(player.ownedTiles)),
+              row(Strings.bagRow, showOrder([...player.hand, ...player.bag]),
+                  Strings.bagEmpty),
+              Container(
+                width: width,
+                height: layout.px('dividerLine'),
+                margin:
+                    EdgeInsets.symmetric(vertical: layout.px('dividerGap')),
+                color: theme.color('divider'),
+              ),
+              row(Strings.drawnRow, showOrder(player.discard),
+                  Strings.drawnEmpty),
             ],
           ),
           actions: [

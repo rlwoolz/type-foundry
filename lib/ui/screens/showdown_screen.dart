@@ -482,6 +482,9 @@ class _WordRow extends StatelessWidget {
                 value: lit ? b.tileValues[i] : null,
                 // Once a tile is picked, only it stays highlighted.
                 highlighted: lit && (picked == null || picked == i),
+                // Every scored tile is lit: no ring, or the rings of
+                // neighbours would run together.
+                ring: false,
                 dimmed: !lit,
                 showSlots: false,
                 onTap: pick == null ? null : () => pick(i)),

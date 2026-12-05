@@ -12,7 +12,9 @@ import 'peek.dart';
 ///
 /// Uses the theme's tile-face image when one is set, otherwise draws a
 /// rounded square. Colour comes from rarity (null = starter), border from
-/// star. The face keeps each mark in its own corner:
+/// star; a Silver or Gold tile has the theme's metal face in place of its
+/// rarity colour, so it stands out from plain tiles. The face keeps each
+/// mark in its own corner:
 ///
 ///     ★★          star pips (Silver, Gold)
 ///        K        the letter, a little above centre
@@ -31,6 +33,7 @@ class TileView extends StatelessWidget {
     this.items = const [],
     this.name,
     this.highlighted = false,
+    this.ring = true,
     this.dimmed = false,
     this.showValue = true,
     this.showSlots = true,
@@ -47,6 +50,7 @@ class TileView extends StatelessWidget {
     String? letter,
     num? value,
     bool highlighted = false,
+    bool ring = true,
     bool dimmed = false,
     bool showSlots = true,
     double? size,
@@ -62,6 +66,7 @@ class TileView extends StatelessWidget {
         items: tile.items,
         name: Strings.tileName(tile.letter, tile.star),
         highlighted: highlighted,
+        ring: ring,
         dimmed: dimmed,
         showSlots: showSlots,
         size: size,
@@ -82,6 +87,11 @@ class TileView extends StatelessWidget {
   /// Heading of the item card ("Silver K"); defaults to the letter.
   final String? name;
   final bool highlighted;
+
+  /// Whether a highlighted tile also gets a ring around it. Off where a
+  /// whole row is highlighted at once (the showdown), where the rings of
+  /// neighbours would run together.
+  final bool ring;
   final bool dimmed;
   final bool showValue;
 
@@ -108,11 +118,17 @@ class TileView extends StatelessWidget {
         ? theme.highlight
         : (isStarter ? theme.color('starterEdge') : theme.starBorder(star));
     final border = theme.starBorderWidth(isStarter ? 0 : star) * s;
+    // Silver and Gold: the theme's metal face, if it has one.
+    final metal = isStarter ? null : theme.starFace(star);
     // Positions below are inside the border.
     final inset = theme.size('tileInset') * s;
     // A theme may give tiles a soft glow (0 = none); a highlighted tile
     // glows in the highlight colour.
-    final glow = theme.size('tileGlow') * s;
+    final glow = dimmed ? 0.0 : theme.size('tileGlow') * s;
+    // A highlighted tile also has a ring in the highlight colour around
+    // it, outside its border, so the highlight shows on any face.
+    final ringWidth =
+        highlighted && ring ? theme.size('highlightRing') * s : 0.0;
 
     TextStyle style(String sizeKey, Color color, {bool bold = false}) =>
         TextStyle(
@@ -127,17 +143,27 @@ class TileView extends StatelessWidget {
       width: s,
       height: s,
       decoration: BoxDecoration(
-        color: theme.tileFill(rarityId),
+        color: metal == null
+            ? theme.tileFill(rarityId)
+            : (metal.length == 1 ? metal.single : null),
+        gradient: metal == null || metal.length == 1
+            ? null
+            : LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: metal),
         borderRadius: BorderRadius.circular(theme.size('tileRadius') * s),
         border: Border.all(color: borderColor, width: border),
-        boxShadow: glow > 0 && !dimmed
-            ? [
-                BoxShadow(
-                  color: highlighted ? theme.highlight : theme.color('tileGlow'),
-                  blurRadius: glow,
-                ),
-              ]
-            : null,
+        boxShadow: [
+          if (ringWidth > 0)
+            BoxShadow(color: theme.highlight, spreadRadius: ringWidth),
+          if (glow > 0)
+            BoxShadow(
+              color: highlighted ? theme.highlight : theme.color('tileGlow'),
+              spreadRadius: ringWidth,
+              blurRadius: glow,
+            ),
+        ],
         image: imagePath == null
             ? null
             : DecorationImage(image: AssetImage(imagePath), fit: BoxFit.cover),
@@ -157,7 +183,7 @@ class TileView extends StatelessWidget {
               left: inset,
               top: inset,
               child: Text(Strings.starPip * star,
-                  style: style('tilePip', theme.starBorder(star))),
+                  style: style('tilePip', theme.starPip(star))),
             ),
           if (showSlots && slots > 0)
             Positioned(

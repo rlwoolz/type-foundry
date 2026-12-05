@@ -15,6 +15,8 @@ class GameTheme extends ThemeExtension<GameTheme> {
     required this.rarityColors,
     required this.starBorders,
     required this.starBorderWidths,
+    required this.starFaces,
+    required this.starPips,
     required this.fontFamily,
     required this.tilesAcross,
     required this.rowsDown,
@@ -39,6 +41,14 @@ class GameTheme extends ThemeExtension<GameTheme> {
 
   /// Tile border width per star, in tile sizes (falls back to `tileBorder`).
   final List<double> starBorderWidths;
+
+  /// Tile face per star, as the colours of a top-left to bottom-right
+  /// gradient (one colour = flat). Null for a star whose tiles keep their
+  /// rarity colour.
+  final List<List<Color>?> starFaces;
+
+  /// Colour of the star pips per star (falls back to the star's border).
+  final List<Color> starPips;
   final String? fontFamily;
   final double tilesAcross;
   final double rowsDown;
@@ -74,6 +84,16 @@ class GameTheme extends ThemeExtension<GameTheme> {
   /// Border colour for a star index (0 = first star).
   Color starBorder(int star) =>
       starBorders[star.clamp(0, starBorders.length - 1)];
+
+  /// The face of a bought tile at a star index (Silver and Gold look like
+  /// metal), or null if tiles of that star show their rarity colour.
+  List<Color>? starFace(int star) =>
+      star >= 0 && star < starFaces.length ? starFaces[star] : null;
+
+  /// Colour of the star pips for a star index.
+  Color starPip(int star) => starPips.isEmpty
+      ? starBorder(star)
+      : starPips[star.clamp(0, starPips.length - 1)];
 
   /// Border width for a star index, as a fraction of the tile size.
   double starBorderWidth(int star) => starBorderWidths.isEmpty
@@ -139,6 +159,15 @@ class GameTheme extends ThemeExtension<GameTheme> {
           .toList(),
       starBorderWidths: ((j['starBorderWidths'] ?? const []) as List)
           .map((e) => (e as num).toDouble())
+          .toList(),
+      starFaces: [
+        for (final face in (rawColors['starFace'] ?? const []) as List)
+          face == null
+              ? null
+              : [for (final c in face as List) parseHexColor(c as String)],
+      ],
+      starPips: ((rawColors['starPip'] ?? const []) as List)
+          .map((e) => parseHexColor(e as String))
           .toList(),
       fontFamily: j['fontFamily'] as String?,
       tilesAcross: (layout['tilesAcross'] as num).toDouble(),

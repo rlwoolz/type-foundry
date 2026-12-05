@@ -23,7 +23,7 @@ import '../widgets/upgrade_reveal.dart';
 /// then draw a hand.
 ///
 /// Tap a shop letter to buy it (it goes on top of the bag). Tap one of your
-/// own tiles in the Bag row to pick it, then Sell.
+/// own tiles in the Bag row or the Drawn row to pick it, then Sell.
 class ShopScreen extends StatelessWidget {
   const ShopScreen({super.key, required this.controller, required this.onMenu});
 
@@ -97,11 +97,10 @@ class ShopScreen extends StatelessWidget {
     // A tile that just arrived pops in; a forged one flares.
     final pickedItem = c.selectedItemId;
     final fusedIds = {for (final f in c.justFused) f.id};
-    Widget own(Tile x, String zone, {double? size, bool dimmed = false}) {
+    Widget own(Tile x, String zone, {double? size}) {
       Widget tile = TileView.forTile(x, t,
           key: ValueKey('$zone-${x.id}'),
           size: size,
-          dimmed: dimmed,
           highlighted:
               pickedItem == null ? x.id == selected?.id : c.canAttachTo(x),
           onTap: pickedItem != null
@@ -168,22 +167,37 @@ class ShopScreen extends StatelessWidget {
           )
         : letterRow;
 
-    // The bag: every tile the player owns, starters included. Tiles already
-    // drawn (in the discard) are dimmed until the bag is refilled.
-    final owned = showOrder(p.ownedTiles);
+    // Every tile the player owns, starters included, in two rows with a
+    // line between them: the tiles still in the bag, and the tiles already
+    // drawn (out of the bag until it is refilled). No tile is dimmed, so
+    // the highlight for "this tile can take the item" stays clear.
     final rowWidth = t.shopSize * layout.unit + (t.shopSize - 1) * tileGap;
     final small = layout.px('bagTile');
-    final bagRow = SizedBox(
-      width: rowWidth,
-      child: Wrap(
-        spacing: tileGap,
-        runSpacing: tileGap,
-        children: [
-          for (final x in owned)
-            own(x, 'bag', size: small, dimmed: p.discard.contains(x)),
-        ],
-      ),
-    );
+    Widget ownedRow(String zone, Iterable<Tile> tiles, String emptyText) {
+      final shown = showOrder(tiles);
+      return SizedBox(
+        width: rowWidth,
+        child: shown.isEmpty
+            // At least as high as a row of tiles, so the rows keep their
+            // places.
+            ? Container(
+                constraints: BoxConstraints(minHeight: small),
+                alignment: Alignment.centerLeft,
+                child: Text(emptyText,
+                    key: ValueKey('empty-$zone'),
+                    style: layout.textStyle('smallText', theme.textMuted)),
+              )
+            : Wrap(
+                spacing: tileGap,
+                runSpacing: tileGap,
+                children: [for (final x in shown) own(x, zone, size: small)],
+              ),
+      );
+    }
+
+    final inBag = [...p.hand, ...p.bag];
+    final bagRow = ownedRow('bag', inBag, Strings.bagEmpty);
+    final drawnRow = ownedRow('drawn', p.discard, Strings.drawnEmpty);
 
     Widget labelled(String label, Widget row,
             {String? note, bool top = false}) =>
@@ -396,13 +410,28 @@ class ShopScreen extends StatelessWidget {
                           SizedBox(height: badge / 2),
                           labelled(Strings.shopRow, shopRow),
                           SizedBox(height: pad),
-                          // The tutorial lights up the row with its name
-                          // and its count of tiles left.
+                          // The tutorial lights up both rows with their
+                          // names and the count of tiles left.
                           TutorialTarget(
                             id: TutorialIds.shopBag,
-                            child: labelled(Strings.bagRow, bagRow,
-                                note: Strings.bagLeft(
-                                    p.tilesLeft, owned.length)),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                labelled(Strings.bagRow, bagRow,
+                                    note: Strings.bagLeft(p.tilesLeft,
+                                        p.ownedTiles.length)),
+                                Container(
+                                  key: const ValueKey('rows-divider'),
+                                  width: layout.px('rowLabel') + rowWidth,
+                                  height: layout.px('dividerLine'),
+                                  margin: EdgeInsets.symmetric(
+                                      vertical: layout.px('dividerGap')),
+                                  color: theme.color('divider'),
+                                ),
+                                labelled(Strings.drawnRow, drawnRow, top: true),
+                              ],
+                            ),
                           ),
                           SizedBox(height: pad),
                           labelled(Strings.itemsRow, trayRow, top: true),

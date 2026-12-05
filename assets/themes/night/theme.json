@@ -20,6 +20,7 @@
     "buttonDisabled": "#1A2340",
     "buttonDisabledText": "#56617F",
     "slot": "#2C3863",
+    "divider": "#34427A",
     "coin": "#FFC857",
     "coinEdge": "#C8902B",
     "coinText": "#1A1F33",
@@ -47,7 +48,9 @@
       "rare": "#D0E0FB",
       "epic": "#EAD5F6"
     },
-    "starBorder": ["#5A6685", "#B9C6DB", "#FFC857"]
+    "starBorder": ["#5A6685", "#66758C", "#B5801A"],
+    "starFace": [null, ["#F2F5F9", "#B5C0CF", "#8D9BB0"], ["#FFF3C2", "#F5C84B", "#DBA224"]],
+    "starPip": ["#5A6685", "#333F52", "#6B4700"]
   },
 
   "starBorderWidths": [0.05, 0.08, 0.09],
@@ -66,6 +69,7 @@
     "tileLetter": 0.48,
     "tileLetterLift": 0.06,
     "tileInset": 0.045,
+    "highlightRing": 0.05,
     "tileValue": 0.2,
     "tilePip": 0.17,
     "titleTile": 0.85,
@@ -116,6 +120,8 @@
     "shopColumnGap": 0.5,
     "shopMessageGap": 0.5,
     "bagTile": 0.5,
+    "dividerLine": 0.025,
+    "dividerGap": 0.12,
 
     "slotMark": 0.12,
     "slotMarkGap": 0.02,
