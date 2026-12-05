@@ -85,6 +85,9 @@
     "buttonHeight": 0.7,
     "buttonPadding": 0.35,
     "buttonText": 0.28,
+    "smallButtonHeight": 0.5,
+    "smallButtonPadding": 0.22,
+    "smallButtonText": 0.22,
     "buttonRadius": 0.35,
     "menuButtonWidth": 3.6,
 
@@ -158,7 +161,8 @@
     "overlayPanelWidth": 9.2,
     "panelTile": 0.7,
 
-    "tutorialBubbleWidth": 5.6,
+    "tutorialBubbleWidth": 5.0,
+    "tutorialText": 0.23,
     "tutorialHolePad": 0.16,
     "tutorialRing": 0.04,
     "tutorialRadius": 0.14,

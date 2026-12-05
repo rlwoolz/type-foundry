@@ -1150,6 +1150,22 @@ void main() {
         expect(targets.any((t) => layer.rectOf(t) != null), isTrue,
             reason: '$id points at $targets');
       }
+      // The text box keeps off End tutorial and, in the draft, off what
+      // the chosen item does.
+      final box = find.byKey(ValueKey('tutorial-$id'));
+      if (box.evaluate().isNotEmpty) {
+        final r = tester.getRect(box);
+        final end = find.byKey(const ValueKey('end-tutorial'));
+        if (end.evaluate().isNotEmpty) {
+          expect(r.overlaps(tester.getRect(end)), isFalse,
+              reason: '$id covers End tutorial');
+        }
+        final summary = find.byKey(const ValueKey('chosen-item-text'));
+        if (summary.evaluate().isNotEmpty) {
+          expect(r.overlaps(tester.getRect(summary)), isFalse,
+              reason: '$id covers what the item does');
+        }
+      }
     }
 
     Finder target(String id) => find

@@ -13,6 +13,7 @@ class GameButton extends StatelessWidget {
     required this.onPressed,
     this.kind = GameButtonKind.primary,
     this.width,
+    this.small = false,
   });
 
   final String label;
@@ -21,6 +22,9 @@ class GameButton extends StatelessWidget {
 
   /// Pixel width; defaults to fitting the label.
   final double? width;
+
+  /// A lower button with smaller text (the tutorial's buttons).
+  final bool small;
 
   @override
   Widget build(BuildContext context) {
@@ -50,16 +54,19 @@ class GameButton extends StatelessWidget {
         onTap: onPressed,
         child: Container(
           width: width,
-          height: layout.px('buttonHeight'),
-          padding: EdgeInsets.symmetric(horizontal: layout.px('buttonPadding')),
+          height: layout.px(small ? 'smallButtonHeight' : 'buttonHeight'),
+          padding: EdgeInsets.symmetric(
+              horizontal:
+                  layout.px(small ? 'smallButtonPadding' : 'buttonPadding')),
           // widthFactor 1: as wide as the label, not the whole parent.
           child: Center(
             widthFactor: 1,
             child: Text(
               label,
               maxLines: 1,
-              style:
-                  layout.textStyle('buttonText', text, weight: FontWeight.bold),
+              style: layout.textStyle(
+                  small ? 'smallButtonText' : 'buttonText', text,
+                  weight: FontWeight.bold),
             ),
           ),
         ),

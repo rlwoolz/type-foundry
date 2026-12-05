@@ -111,18 +111,19 @@ class _TutorialOverlayState extends State<TutorialOverlay> {
   @override
   Widget build(BuildContext context) {
     final step = widget.director.step;
-    // Nothing to show: the game runs on (a hidden step, or the parts the
-    // step points at are not on screen yet).
-    if (step == null ||
-        step.hidden ||
-        (step.targets.isNotEmpty && _holes.isEmpty)) {
-      return const SizedBox.shrink();
-    }
+    if (step == null) return const SizedBox.shrink();
+    // No text box while the game runs on (a hidden step, or the parts the
+    // step points at are not on screen yet). End tutorial stays in its
+    // corner throughout, except on the last step, whose box has its own
+    // buttons.
+    final showBox =
+        !step.hidden && (step.targets.isEmpty || _holes.isNotEmpty);
+    final showEnd = step.until != TutorialUntil.end;
     final layout = GameLayout.of(context);
     final theme = context.gameTheme;
     final pad = layout.px('tutorialHolePad');
     final radius = layout.px('tutorialRadius');
-    final holes = [for (final h in _holes) h.inflate(pad)];
+    final holes = showBox ? [for (final h in _holes) h.inflate(pad)] : <Rect>[];
 
     return Stack(
       children: [
@@ -134,24 +135,41 @@ class _TutorialOverlayState extends State<TutorialOverlay> {
               scrim: theme.color('tutorialScrim'),
               ring: theme.color('tutorialRing'),
               ringWidth: layout.px('tutorialRing'),
-              shade: _dialog == null,
+              shade: showBox && _dialog == null,
               passThrough: !step.waitsForButton,
             ),
           ),
         ),
         Positioned.fill(
-          child: CustomSingleChildLayout(
+          child: CustomMultiChildLayout(
             delegate: _BubbleLayout(
               holes: holes,
               avoid: _dialog?.inflate(pad),
               gap: layout.px('tutorialGap'),
               margin: layout.px('tutorialMargin'),
             ),
-            child: Appear(
-              key: ValueKey('tutorial-${step.id}'),
-              entrance: Entrance.fade,
-              child: _Bubble(director: widget.director, step: step),
-            ),
+            children: [
+              if (showEnd)
+                LayoutId(
+                  id: _Part.end,
+                  child: GameButton(
+                    key: const ValueKey('end-tutorial'),
+                    label: Strings.endTutorial,
+                    kind: GameButtonKind.secondary,
+                    small: true,
+                    onPressed: widget.director.leave,
+                  ),
+                ),
+              if (showBox)
+                LayoutId(
+                  id: _Part.box,
+                  child: Appear(
+                    key: ValueKey('tutorial-${step.id}'),
+                    entrance: Entrance.fade,
+                    child: _Bubble(director: widget.director, step: step),
+                  ),
+                ),
+            ],
           ),
         ),
       ],
@@ -159,7 +177,8 @@ class _TutorialOverlayState extends State<TutorialOverlay> {
   }
 }
 
-/// The step's text and its buttons.
+/// The step's text and its buttons (Next, or on the last step Title
+/// screen and Keep playing; none when the step waits for an action).
 class _Bubble extends StatelessWidget {
   const _Bubble({required this.director, required this.step});
 
@@ -170,27 +189,28 @@ class _Bubble extends StatelessWidget {
   Widget build(BuildContext context) {
     final layout = GameLayout.of(context);
     final theme = context.gameTheme;
-    final buttons = step.until == TutorialUntil.end
-        ? [
-            GameButton(
-              label: Strings.titleScreen,
-              kind: GameButtonKind.secondary,
-              onPressed: director.leave,
-            ),
-            GameButton(
-              label: Strings.keepPlaying,
-              onPressed: () => director.keepPlaying(),
-            ),
-          ]
-        : [
-            GameButton(
-              label: Strings.endTutorial,
-              kind: GameButtonKind.secondary,
-              onPressed: director.leave,
-            ),
-            if (step.until == TutorialUntil.next)
-              GameButton(label: Strings.tutorialNext, onPressed: director.next),
-          ];
+    final buttons = switch (step.until) {
+      TutorialUntil.end => [
+          GameButton(
+            label: Strings.titleScreen,
+            kind: GameButtonKind.secondary,
+            small: true,
+            onPressed: director.leave,
+          ),
+          GameButton(
+            label: Strings.keepPlaying,
+            small: true,
+            onPressed: () => director.keepPlaying(),
+          ),
+        ],
+      TutorialUntil.next => [
+          GameButton(
+              label: Strings.tutorialNext,
+              small: true,
+              onPressed: director.next),
+        ],
+      _ => <Widget>[],
+    };
     return Material(
       type: MaterialType.transparency,
       child: Container(
@@ -212,16 +232,18 @@ class _Bubble extends StatelessWidget {
               width: double.infinity,
               child: Text(
                 director.text,
-                style: layout.textStyle('bodyText', theme.text),
+                style: layout.textStyle('tutorialText', theme.text),
               ),
             ),
-            SizedBox(height: layout.px('padding')),
-            Wrap(
-              alignment: WrapAlignment.end,
-              spacing: layout.px('tileGap'),
-              runSpacing: layout.px('tileGap'),
-              children: buttons,
-            ),
+            if (buttons.isNotEmpty) ...[
+              SizedBox(height: layout.px('tileGap')),
+              Wrap(
+                alignment: WrapAlignment.end,
+                spacing: layout.px('tileGap'),
+                runSpacing: layout.px('tileGap'),
+                children: buttons,
+              ),
+            ],
           ],
         ),
       ),
@@ -288,10 +310,14 @@ class _ScrimPainter extends CustomPainter {
       old.passThrough != passThrough;
 }
 
-/// Puts the text box next to the lit-up parts without covering them:
-/// below, above, right or left of them, else in a corner or by an edge,
-/// else where it covers least of them.
-class _BubbleLayout extends SingleChildLayoutDelegate {
+/// The parts [_BubbleLayout] places.
+enum _Part { end, box }
+
+/// Puts End tutorial in the lower-left corner, and the text box next to
+/// the lit-up parts without covering them or End tutorial: below, above,
+/// right or left of them, else in a corner or by an edge, else where it
+/// covers least of them.
+class _BubbleLayout extends MultiChildLayoutDelegate {
   _BubbleLayout({
     required this.holes,
     this.avoid,
@@ -307,11 +333,23 @@ class _BubbleLayout extends SingleChildLayoutDelegate {
   final double margin;
 
   @override
-  BoxConstraints getConstraintsForChild(BoxConstraints constraints) =>
-      constraints.loosen();
+  void performLayout(Size size) {
+    Rect? end;
+    if (hasChild(_Part.end)) {
+      final s = layoutChild(_Part.end, BoxConstraints.loose(size));
+      final at = Offset(margin, size.height - s.height - margin);
+      positionChild(_Part.end, at);
+      end = at & s;
+    }
+    if (hasChild(_Part.box)) {
+      final s = layoutChild(_Part.box, BoxConstraints.loose(size));
+      positionChild(_Part.box, _place(size, s, [...holes, ?avoid, ?end]));
+    }
+  }
 
-  @override
-  Offset getPositionForChild(Size size, Size child) {
+  /// Where the box goes: [keepOff] holds the lit-up parts, the dialog and
+  /// End tutorial.
+  Offset _place(Size size, Size child, List<Rect> keepOff) {
     final centre = Offset(
       (size.width - child.width) / 2,
       (size.height - child.height) / 2,
@@ -342,8 +380,8 @@ class _BubbleLayout extends SingleChildLayoutDelegate {
       Offset(right, middleY),
       Offset(margin, middleY),
     ];
-    // How much of the lit-up parts (and the dialog) the box would cover.
-    final keepOff = [...holes, ?avoid];
+    // How much of the lit-up parts, the dialog and End tutorial the box
+    // would cover.
     double covered(Offset o) {
       final box = o & child;
       var area = 0.0;
@@ -371,7 +409,7 @@ class _BubbleLayout extends SingleChildLayoutDelegate {
   }
 
   @override
-  bool shouldRelayout(_BubbleLayout old) =>
+  bool shouldRelayout(covariant _BubbleLayout old) =>
       !listEquals(old.holes, holes) ||
       old.avoid != avoid ||
       old.gap != gap ||

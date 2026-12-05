@@ -700,7 +700,7 @@ abstract final class Strings {
     return switch (id) {
       'welcome' => 'Welcome to $gameTitle! This short game against the '
           'computer teaches you how to play. Tap $tutorialNext to continue. '
-          'You can leave at any time by tapping $endTutorial.',
+          'To leave at any time, tap $endTutorial in the lower-left corner.',
       'hp' => 'You and $cpu each start with ${t.startingHp} HP. Each round, '
           'the player whose word scores less loses HP. The first player to '
           'reach 0 HP loses the game.',

@@ -59,9 +59,14 @@ class DraftScreen extends StatelessWidget {
                       style: layout.textStyle('bodyText', theme.highlight,
                           weight: FontWeight.bold)),
                   gap,
+                  // The items and what the chosen one does: the tutorial
+                  // lights up both and keeps its text box off them.
                   TutorialTarget(
                     id: TutorialIds.draftItems,
-                    child: Wrap(
+                    child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                  Wrap(
                     runSpacing: layout.px('tileGap'),
                     alignment: WrapAlignment.center,
                     children: [
@@ -94,7 +99,6 @@ class DraftScreen extends StatelessWidget {
                         ),
                     ],
                   ),
-                  ),
                   gap,
                   // What the chosen item does, so nobody has to hover.
                   Text(
@@ -103,9 +107,13 @@ class DraftScreen extends StatelessWidget {
                             Strings.itemName(def.id), Strings.itemText(def)),
                         null => botPicking ? '' : Strings.draftChoose,
                       },
+                      key: const ValueKey('chosen-item-text'),
                       textAlign: TextAlign.center,
                       style: layout.textStyle('bodyText',
                           choice == null ? theme.textMuted : theme.text)),
+                    ],
+                  ),
+                  ),
                   SizedBox(height: layout.px('tileGap')),
                   Text(Strings.draftNote,
                       style: layout.textStyle('smallText', theme.textMuted)),
