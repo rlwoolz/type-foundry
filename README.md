@@ -21,5 +21,5 @@ Publish to GitHub Pages: `powershell -NoProfile -ExecutionPolicy Bypass -File to
 
 ## Credits
 
-- Word list: ENABLE (public domain).
+- Word list: ENABLE (public domain), ranked from common to rare with Kevin Atkinson's SCOWL word lists (copyright notice in `assets/words/SCOWL-Copyright.txt`).
 - Sounds: Kenney's "Interface Sounds" and "Casino Audio" (CC0), see `assets/sounds/CREDITS.txt`.

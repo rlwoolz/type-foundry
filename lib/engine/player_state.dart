@@ -37,6 +37,7 @@ class PlayerState {
     this.freeRerolls = 0,
     this.extraDraw = 0,
     this.swaps = 0,
+    this.starterRemovals = 0,
     this.submission,
     this.botLevel,
     this.botSeed = 0,
@@ -86,6 +87,11 @@ class PlayerState {
   /// spelling phase (from items). Unused ones expire when it ends.
   int swaps;
 
+  /// Starters this player may remove from the game in this shop phase (from
+  /// making a Gold, with `Tuning.topStarRemovesStarter`). Unused ones expire
+  /// when the shop ends.
+  int starterRemovals;
+
   /// Draw pile; index 0 is the top (drawn next).
   final List<Tile> bag;
   final List<Tile> discard;
@@ -114,6 +120,7 @@ class PlayerState {
         'freeRerolls': freeRerolls,
         'extraDraw': extraDraw,
         'swaps': swaps,
+        if (starterRemovals > 0) 'starterRemovals': starterRemovals,
         'submission': submission?.toJson(),
         if (botLevel != null) 'botLevel': botLevel,
         if (botLevel != null) 'botSeed': botSeed,
@@ -165,6 +172,7 @@ class PlayerState {
         freeRerolls: j['freeRerolls'] as int,
         extraDraw: (j['extraDraw'] ?? 0) as int,
         swaps: (j['swaps'] ?? 0) as int,
+        starterRemovals: (j['starterRemovals'] ?? 0) as int,
         submission: j['submission'] == null
             ? null
             : Submission.fromJson(

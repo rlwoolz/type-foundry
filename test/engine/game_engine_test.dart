@@ -3,9 +3,11 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:type_foundry/engine/game_engine.dart';
 import 'package:type_foundry/engine/game_state.dart';
+import 'package:type_foundry/engine/player_state.dart';
 import 'package:type_foundry/engine/rng.dart';
 import 'package:type_foundry/engine/scoring.dart';
 import 'package:type_foundry/engine/tile.dart';
+import 'package:type_foundry/engine/tuning.dart';
 
 import 'test_helpers.dart';
 
@@ -110,6 +112,52 @@ void main() {
         p.bench.add(shopTile(910 + i, l, t, star: 1));
       }
       expect(e.handSizeOf(p), t.maxHandSize);
+    });
+  });
+
+  group('removing a starter on a Gold', () {
+    /// The active player's shop, with a Silver K and two K tiles owned and
+    /// a K on offer: buying it makes a Gold.
+    (GameEngine, PlayerState) goldReady(Tuning t) {
+      final e = newEngine(tuning: t);
+      e.beginTurn();
+      final p = e.state.activePlayer;
+      p.coins = 99;
+      p.bag.add(shopTile(900, 'K', t, star: 1));
+      p.bench.addAll([shopTile(901, 'K', t), shopTile(902, 'K', t)]);
+      p.shop[0] = shopTile(903, 'K', t);
+      return (e, p);
+    }
+
+    test('with the switch on, a Gold earns one removal for this shop', () {
+      final t = Tuning.fromJson(
+          loadTuning().toJson()..['topStarRemovesStarter'] = true);
+      final (e, p) = goldReady(t);
+      final starters = p.bag.where((x) => x.isStarter).toList();
+      expect(e.removeStarter(starters[0].id), Failure.noStarterRemoval);
+      expect(e.buy(0), isNull);
+      expect(e.lastFused.last.star, t.maxStar);
+      expect(p.starterRemovals, 1);
+      expect(e.removeStarter(e.lastFused.last.id), Failure.notAStarter);
+      expect(e.removeStarter(starters[0].id), isNull);
+      expect(p.ownedTiles.where((x) => x.isStarter).length,
+          t.starters.length - 1);
+      expect(e.removeStarter(starters[1].id), Failure.noStarterRemoval);
+    });
+
+    test('unused, it expires when the shop ends; off by default', () {
+      final on = Tuning.fromJson(
+          loadTuning().toJson()..['topStarRemovesStarter'] = true);
+      final (e, p) = goldReady(on);
+      e.buy(0);
+      e.endShop();
+      expect(p.starterRemovals, 0);
+      expect(p.ownedTiles.where((x) => x.isStarter).length, on.starters.length);
+
+      final (e2, p2) = goldReady(loadTuning());
+      e2.buy(0);
+      expect(e2.lastFused.last.star, e2.t.maxStar);
+      expect(p2.starterRemovals, 0);
     });
   });
 

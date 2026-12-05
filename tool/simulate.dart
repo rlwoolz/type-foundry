@@ -352,6 +352,22 @@ void report(Tuning t, List<GameRecord> recs, String label) {
   print('');
   print('  Silvers per player ${silvers.toStringAsFixed(1)} (target about 5-6), '
       'Golds per game ${golds.toStringAsFixed(2)} (target about 1)');
+  final different = mean(players.map((p) =>
+      p.$1.lettersBought.values.where((r) => r <= p.$2).length));
+  print('  Different letters bought per player '
+      '${different.toStringAsFixed(1)}');
+  final hands = StringBuffer('  Hand size (mean):');
+  for (final (from, to) in stages) {
+    final sizes = [
+      for (final p in players)
+        for (final (round, size) in p.$1.hands)
+          if (round >= from && round <= to && round <= p.$2) size
+    ];
+    if (sizes.isNotEmpty) {
+      hands.write('  ${stageName(from, to)} ${mean(sizes).toStringAsFixed(1)}');
+    }
+  }
+  print(hands);
 
   // Win rates.
   final wins = <String, (int, int)>{};
@@ -402,7 +418,7 @@ void report(Tuning t, List<GameRecord> recs, String label) {
   }
 
   print('');
-  print('  Win rate by shop policy (field of all five):');
+  print('  Win rate by shop policy (field of all ${shopPolicies.length}):');
   for (final p in shopPolicies) {
     print('    ${p.name.padRight(12)}${rate('policy ${p.name}')}');
   }
@@ -443,12 +459,18 @@ List<RoundResult> playedRounds(Tuning t, List<GameRecord> recs) => [
             (r) => r.round <= (endOf(g, t, t.startingHp)?.$1 ?? g.history.length)),
     ];
 
+/// Stages of the game, by round, for the tables.
+const stages = [(1, 3), (4, 6), (7, 9), (10, 12), (13, 99)];
+
+String stageName(int from, int to) => to == 99 ? '$from+' : '$from-$to';
+
 /// Words by stage of the game.
 void wordTable(List<RoundResult> played) {
   print('  ${'rounds'.padRight(8)}${'avg score'.padLeft(10)}'
       '${'avg letters'.padLeft(12)}${'7+ letters'.padLeft(11)}'
-      '${'passes'.padLeft(8)}${'avg margin'.padLeft(11)}');
-  for (final (from, to) in [(1, 3), (4, 6), (7, 9), (10, 12), (13, 99)]) {
+      '${'passes'.padLeft(8)}${'avg margin'.padLeft(11)}'
+      '${'starters'.padLeft(10)}');
+  for (final (from, to) in stages) {
     final rs = played.where((r) => r.round >= from && r.round <= to).toList();
     if (rs.isEmpty) continue;
     final words = [for (final r in rs) ...r.scores];
@@ -456,12 +478,14 @@ void wordTable(List<RoundResult> played) {
     final margins = [
       for (final r in rs) (r.scores[0].total - r.scores[1].total).abs()
     ];
-    print('  ${(to == 99 ? '$from+' : '$from-$to').padRight(8)}'
+    final tiles = [for (final w in real) ...w.tiles];
+    print('  ${stageName(from, to).padRight(8)}'
         '${mean(words.map((w) => w.total)).toStringAsFixed(1).padLeft(10)}'
         '${mean(real.map((w) => w.tiles.length)).toStringAsFixed(1).padLeft(12)}'
         '${pct(real.where((w) => w.tiles.length >= 7).length, real.length).padLeft(11)}'
         '${pct(words.length - real.length, words.length).padLeft(8)}'
-        '${mean(margins).toStringAsFixed(1).padLeft(11)}');
+        '${mean(margins).toStringAsFixed(1).padLeft(11)}'
+        '${pct(tiles.where((x) => x.isStarter).length, tiles.length).padLeft(10)}');
   }
 }
 

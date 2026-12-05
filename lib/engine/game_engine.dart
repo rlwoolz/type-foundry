@@ -28,6 +28,8 @@ enum Failure {
   noSwapsLeft,
   cannotPlayAs,
   notOffered,
+  noStarterRemoval,
+  notAStarter,
 }
 
 /// Live status of a word being built.
@@ -240,7 +242,27 @@ class GameEngine {
     final trayBefore = p.itemTray.length;
     lastFused = fuseAll(p, t, tile.letter, () => state.nextTileId++);
     lastReturnedItems = p.itemTray.length - trayBefore;
+    if (t.topStarRemovesStarter) {
+      p.starterRemovals += lastFused.where((x) => x.star == t.maxStar).length;
+    }
     return null;
+  }
+
+  /// Removes one of the active player's starters from the game, using a
+  /// chance earned by making a Gold (see [Tuning.topStarRemovesStarter]).
+  Failure? removeStarter(int tileId) {
+    if (state.phase != Phase.shop) return Failure.wrongPhase;
+    final p = state.activePlayer;
+    if (p.starterRemovals <= 0) return Failure.noStarterRemoval;
+    for (final zone in [p.bag, p.discard, p.hand, p.bench]) {
+      final i = zone.indexWhere((x) => x.id == tileId);
+      if (i < 0) continue;
+      if (!zone[i].isStarter) return Failure.notAStarter;
+      zone.removeAt(i);
+      p.starterRemovals--;
+      return null;
+    }
+    return Failure.tileNotFound;
   }
 
   /// Moves a bench tile into play: on top of the bag, so it is drawn this
@@ -292,6 +314,7 @@ class GameEngine {
     _drawHand(p);
     p.extraDraw = 0;
     p.freeRerolls = 0;
+    p.starterRemovals = 0;
     state.phase = Phase.spell;
     return null;
   }

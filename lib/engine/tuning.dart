@@ -134,6 +134,7 @@ class Tuning {
     required this.ownedLetterWeight,
     required this.favourFromNextTurn,
     required this.topStarLeavesShop,
+    required this.topStarRemovesStarter,
   });
 
   /// Tiles drawn each turn at the start of the game. See [handSizeFor].
@@ -196,6 +197,10 @@ class Tuning {
   /// their shop no longer offers that letter.
   final bool topStarLeavesShop;
 
+  /// True: making a tile of the top star (Gold) lets its owner remove one
+  /// starter from the game, in the same shop phase.
+  final bool topStarRemovesStarter;
+
   // ---------------------------------------------------------------- loading
 
   /// Safety-net defaults. See the library comment.
@@ -239,6 +244,7 @@ class Tuning {
     'ownedLetterWeight': 1.5,
     'favourFromNextTurn': true,
     'topStarLeavesShop': true,
+    'topStarRemovesStarter': false,
     'stars': [
       {'valueMultiplier': 1, 'itemSlots': 1},
       {'valueMultiplier': 3, 'itemSlots': 2},
@@ -318,6 +324,7 @@ class Tuning {
       ownedLetterWeight: d('ownedLetterWeight'),
       favourFromNextTurn: v('favourFromNextTurn') as bool,
       topStarLeavesShop: v('topStarLeavesShop') as bool,
+      topStarRemovesStarter: v('topStarRemovesStarter') as bool,
     );
     t.validate();
     return t;
@@ -356,6 +363,7 @@ class Tuning {
         'ownedLetterWeight': ownedLetterWeight,
         'favourFromNextTurn': favourFromNextTurn,
         'topStarLeavesShop': topStarLeavesShop,
+        'topStarRemovesStarter': topStarRemovesStarter,
       };
 
   /// Throws [FormatException] if the tuning is internally inconsistent.

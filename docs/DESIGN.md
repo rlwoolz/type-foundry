@@ -11,12 +11,12 @@ Robert's stated preferences:
 - Ask before adding any new mechanic. Tune numbers freely in the tuning file.
 
 **Considered and rejected. Do not re-add without asking:**
-flop/community tiles · extra letters or alternate faces on upgraded tiles · item combining/crafting · per-letter innate abilities · "Partner owns 2" badge · buy-XP/levels · coins for word length · selling, merging or itemising starter tiles · an "Echo/retrigger" item · moving tiles from bag back to bench.
+flop/community tiles · extra letters or alternate faces on upgraded tiles · item combining/crafting · per-letter innate abilities · "Partner owns 2" badge · buy-XP/levels · coins for word length · selling, merging or itemising starter tiles (exception, Robert, December 2026: removing one starter as the reward for making a Gold is fine, because it is rare and earned; see 3.14) · an "Echo/retrigger" item (Robert, December 2026: still no; "the tile to its right ×2" instead) · moving tiles from bag back to bench.
 
 Originality: this is its own game. Do not use names, art, card text or layouts from Paperback, Teamfight Tactics or any other game.
 
 Confirmations:
-- Installed and approved so far: Git for Windows, Flutter SDK (`C:\dev\flutter`), ENABLE word list, `shared_preferences`. Any other download or new package: ask first.
+- Installed and approved so far: Git for Windows, Flutter SDK (`C:\dev\flutter`), ENABLE word list, `shared_preferences`, `audioplayers` and Kenney's CC0 sounds (M5), the SCOWL word lists (December 2026, to rank words by how common they are; only the ranking is kept, see 5). Any other download or new package: ask first.
 - Never publish (push to GitHub, enable Pages) without Robert's explicit go-ahead at that moment. Robert signs in to GitHub himself; never handle his credentials.
 - Do not set global git config. Ask Robert what name and email to use for commits (repo-local config) before the first commit. Commit at milestone ends when he says so.
 
@@ -45,12 +45,14 @@ Stars (display names Lead / Silver / Gold): value ×1 / ×3 / ×7 (Gold was ×9 
 ### 3.3 Round
 1. **Player A's private turn**, always in this order:
    - **Shop** – reroll, buy, put into play, sell, lock, attach items.
-   - **Draw** – draw up to hand size (7). If the bag is empty, shuffle the discard into it. If both are empty the hand is short.
+   - **Draw** – draw up to hand size. If the bag is empty, shuffle the discard into it. If both are empty the hand is short.
    - **Spell** – attach items, arrange tiles into a word, lock in. A player may pass (score 0).
    - Curtain screen: "Pass to B". Nothing of A's turn is visible.
 2. **Player B's private turn** – same. Who goes first alternates each round.
 3. **Showdown** (shared screen) – both words revealed and scored step by step; damage; income.
 4. **Draft** after rounds 3, 6, 9, 12 – 4 different random items face up. Lower HP picks first (tie: loser of the last round; else random), then the other player picks one of the remaining 3.
+
+**Hand size grows** (Robert, December 2026): 5, plus 1 for each different letter the player owns at Silver or Gold (any zone, bench included), up to 9 (`handSize` 5, `handSizePerUpgradedLetter` 1, `maxHandSize` 9). A second Silver of the same letter adds nothing; selling the tile takes the extra away again. Magnet's extra tile comes on top, so a hand can hold 10. Robert chose this over "+1 for each new letter put into play", which would reach 9 after the second shop. The Draw button says how many tiles ("Draw 7 tiles"); the match-3 reveal says when the hand grows. Before: a fixed hand of 7.
 
 After spelling, every hand tile (used or not) goes to the discard. Game ends when a player's HP is 0 or less after a showdown.
 
@@ -83,7 +85,7 @@ rounds 1–2: 75/25/0/0 · 3–4: 60/30/10/0 · 5–6: 45/35/17/3 · 7–8: 35/3
 2. Word: (sum of tiles + flat word bonuses) × word multipliers.
 3. Round the final score to the nearest integer.
 
-Length multiplier: 3–4 letters ×1 · 5 ×1.25 · 6 ×1.5 · 7 ×2 · 8+ ×3 (8 is only reachable with Magnet).
+Length multiplier (Robert, December 2026: a straight line, +0.25 per letter after 4, with a little extra for the longest words): 3–4 letters ×1 · 5 ×1.25 · 6 ×1.5 · 7 ×1.75 · 8 ×2 · 9+ ×2.5. Before: 7 ×2, 8+ ×3 (8 was only reachable with Magnet).
 
 ### 3.7 Damage
 - Loser takes damage by round: 2 (rounds 1–3), 3 (4–6), 4 (7–9), 5 (10–12), then +1 each round.
@@ -121,7 +123,7 @@ How each kind resolves (M3):
 - About 5–6 Silvers per player per game (Robert raised this from 3–5 in M2); about one Gold per game across both players.
 - Median game length 12–14 rounds between even players.
 - No letter or item with a win-rate lift far above the rest.
-- Watch item: the starters are the eight easiest letters, so 7-letter words may come too readily early. Hand size is tunable.
+- Watch item: the starters are the eight easiest letters, so 7-letter words may come too readily early. Answered in December 2026 by the growing hand (3.3), which starts at 5.
 
 ### 3.10 Shop-odds results (M2, `dart run tool/shop_odds.dart`)
 Bots shop only (they pass every word), 13 rounds, 1000 games per matchup. Policies: **saver** keeps max interest; **balanced** keeps one interest step and rerolls up to twice a turn; **roller** spends everything; **opportunist** is balanced until it owns a Silver + 1 more of a letter, then goes all in on it; **chaser** picks one letter from the start. "Silvers" counts every Silver made, including ones later fused into a Gold.
@@ -144,9 +146,10 @@ Owned-letter weight sweep (M2 rules, 2 Silvers → Gold throughout; Golds per ga
 History: with the original rules (3 Silvers → Gold, no favour) Silvers were 3.5–4.3 per player but Golds only about 2% of games (a Gold needed 9 copies; one look at a given letter costs about 10 coins of rerolls). Cheaper rerolls, a 6-letter shop, more pool copies and more concentrated rarity odds were all tried and moved Golds far less.
 
 ### 3.11 Whole-game simulation (M4, `dart run tool/simulate.dart`)
-Bots shop (a random one of the five policies above each), attach every item to their most valuable tile with room, spell the best word they can see, use Blotter swaps on tiles their best word leaves out, and draft at random. Spelling skill = share of the word list known (fixed per bot) and a per-turn chance of spotting longer words: **casual** knows 50% and spots a word one letter over the minimum 70% of the time (49% two over, …); **perfect** finds the best word every time. Games are played with endless HP and the end worked out afterwards, so one run gives the exact HP sweep (bots never look at HP). 1000 games, casual v casual. The bullets after the first are for the tuning before December 2026 (HP 34, Gold ×9, weight 2.0, interest cap 3) unless they say HP 26 (the placeholder before M4).
+Bots shop (a random one of the five policies above each, plus collector since December 2026, see 5), attach every item to their most valuable tile with room, spell the best word they can see, use Blotter swaps on tiles their best word leaves out, and draft at random. Spelling skill = share of the word list known (fixed per bot) and a per-turn chance of spotting longer words: **casual** knows 50% and spots a word one letter over the minimum 70% of the time (49% two over, …); **perfect** finds the best word every time. Games are played with endless HP and the end worked out afterwards, so one run gives the exact HP sweep (bots never look at HP). 1000 games, casual v casual. The bullets after the first are for the tuning before December 2026 (HP 34, Gold ×9, weight 2.0, interest cap 3) unless they say HP 26 (the placeholder before M4).
 
-- **Current tuning** (HP 35, Gold ×7, `ownedLetterWeight` 1.5, interest cap 5; December 2026): median 13 rounds (middle half 12–14; perfect spellers the same). 4.4 Silvers per player, 1.18 Golds per game. Win rate by policy in a mixed field: chaser 72%, opportunist 59%, balanced 48%, saver 37%, roller 35% (4000 games: 72 / 60 / 49 / 36 / 34). Skill gaps: strong beats casual 67%, casual beats weak 66%, perfect beats casual 82%. Items: Double Strike and Chameleon 59%, Magnet 55%, then 52% down to Full Stop 43%. Letters: all within +5 / −4 points (E +5, U −4).
+- **Current rules** (growing hand 5–9, straight-line length bonus, computer vocabulary ranked by commonness, a sixth shop style "collector"; HP 35, Gold ×7; December 2026, 4000 games, details in 3.14): median 13 rounds (middle half 12–14; perfect spellers 13 too; median 12–14 needs HP 30–42). 4.2 Silvers per player, 0.91 Golds per game. Win rate by policy in a field of six: opportunist 62%, balanced 57%, chaser 49%, collector 47%, roller 44%, saver 41%. Skill gaps: strong beats casual 62%, casual beats weak 61%, perfect beats casual 70%. Items: Chameleon 57%, Double Strike 56%, Capital 53%, then 52% down to Long Tail 45%. Letters within +3 / −6 points (Z −6, Q and J −5: epic letters bought late). Margin bonus +2 in 42% of decided rounds (was about 35%): scores spread more late in the game.
+- **Tuning before the growing hand** (HP 35, Gold ×7, `ownedLetterWeight` 1.5, interest cap 5; December 2026): median 13 rounds (middle half 12–14; perfect spellers the same). 4.4 Silvers per player, 1.18 Golds per game. Win rate by policy in a mixed field: chaser 72%, opportunist 59%, balanced 48%, saver 37%, roller 35% (4000 games: 72 / 60 / 49 / 36 / 34). Skill gaps: strong beats casual 67%, casual beats weak 66%, perfect beats casual 82%. Items: Double Strike and Chameleon 59%, Magnet 55%, then 52% down to Full Stop 43%. Letters: all within +5 / −4 points (E +5, U −4).
 - **Length:** HP 26 gave a median of 11 rounds (middle half 10–12). Median 12–14 needs HP 30–42. **HP 34 (chosen in M4) → 13 (middle half 12–14), 7% of games over by round 10, 1% past round 15, none past 16.** Perfect spellers give the same curve.
 - **Margins:** 6% of rounds tie; of the rest, 25% give +1 and 36% give +2 margin damage. The alternative Robert passed over: only "+1 at 2×" (no 1.5× tier) with HP 28 → median 13.
 - **Skill gaps:** strong beats casual 65%, casual beats weak 68%, perfect beats casual 78% (at HP 26: 67%, 70%, 81%).
@@ -158,25 +161,25 @@ Bots shop (a random one of the five policies above each), attach every item to t
 ### 3.12 Computer opponent (Robert, after M5)
 One person can play against the computer at a chosen difficulty, 1 (very easy) to 5 (very hard, close to perfect play). It plays by the same rules as a person and sees only its own tiles; its word is revealed at the showdown. It is named "AI " plus a random first name (never the person's). Levels live in `assets/config/bots.json`: per level, the share of the word list it knows (`vocabulary`), how readily it spots longer words (`sight`, see 3.11), the shop styles it picks from (one per game, see 3.10) and how it drafts (`random`, or `best` by the `draftOrder` list, which follows the item win rates in 3.11).
 
-| Level | Knows | Sight | Shop styles | Draft |
+| Level | Knows (most common first, see 5) | Sight | Shop styles | Draft |
 |---|---|---|---|---|
-| 1 Very easy | 25% | 0.55 | roller, balanced | random |
-| 2 Easy | 40% | 0.65 | balanced, saver | random |
-| 3 Medium (default) | 50% | 0.75 | saver, opportunist | random |
-| 4 Hard | 65% | 0.8 | opportunist, chaser | random |
-| 5 Very hard | all | 1.0 (always the best word) | chaser, opportunist | best |
+| 1 Very easy | 20% (some everyday words) | 0.5 | roller, saver | random |
+| 2 Easy | 30% (everyday words) | 0.6 | saver, collector | random |
+| 3 Medium (default) | 40% | 0.65 | collector, balanced | random |
+| 4 Hard | 63% (all but word-game words) | 0.85 | balanced, opportunist | random |
+| 5 Very hard | all | 1.0 (always the best word) | opportunist | best |
 
-Win rate of each level against reference bots with a random shop style (`dart run tool/simulate.dart --levels`, 300 games per cell, current tuning with HP 35, December 2026):
+Win rate of each level against reference bots with a random shop style (`dart run tool/simulate.dart --levels`, 300 games per cell, current rules, December 2026):
 
 | Level | v weak | v casual | v strong | v perfect speller | v next level |
 |---|---|---|---|---|---|
-| 1 | 29% | 16% | 4% | 1% | 28% |
-| 2 | 60% | 30% | 14% | 8% | 31% |
-| 3 | 72% | 53% | 28% | 17% | 25% |
-| 4 | 86% | 76% | 58% | 45% | 16% |
-| 5 | 97% | 96% | 85% | 77% | – |
+| 1 | 34% | 19% | 11% | 8% | 35% |
+| 2 | 45% | 35% | 20% | 15% | 31% |
+| 3 | 56% | 50% | 35% | 25% | 22% |
+| 4 | 82% | 70% | 58% | 45% | 20% |
+| 5 | 93% | 91% | 83% | 72% | – |
 
-(300 games per cell moves a cell by about 3 points. With the tuning before December 2026 the table was within 8 points of this one, level 2 against weak spellers moving most; the levels stay in order, so bots.json was not changed.) A casual player should beat 1 and 2 most of the time and find 3 an even match; 5 wins most games even against a perfect speller, because it also shops the strongest way and drafts the best items. To make a level easier or harder, edit its numbers in bots.json and rerun `--levels`.
+(300 games per cell moves a cell by about 3 points. Recalibrated in December 2026 after the growing hand and the commonness ranking: with the old levels, level 1 won 36% against casual spellers and level 5 84%, because every bot now knows the most useful, everyday words first and the gaps between spellers narrowed (3.14). Before that: 25% / 40% / 50% / 65% / all, sights 0.55 / 0.65 / 0.75 / 0.8 / 1.0; level 5 chased one letter, which is no longer the strongest style.) A casual player should beat 1 and 2 most of the time and find 3 an even match; 5 wins most games even against a perfect speller, because it also shops the strongest way and drafts the best items. To make a level easier or harder, edit its numbers in bots.json and rerun `--levels`.
 
 ### 3.13 Softening the one-letter chaser (December 2026)
 Robert asked how to soften the chaser (3.10: it picks one letter and spends everything on it) and whether saving can pay. Win rate of each shop style in a field of all five (3.11), casual spellers, 4000 games per line, HP 34; a different seed moves a line by 2–3 points. Every line is the rules of that time (weight 2.0, Gold ×9, interest cap 3) plus the change named. Median length stayed 13 rounds throughout.
@@ -203,7 +206,30 @@ Saving: a test style that keeps full interest until round 6, then goes all in on
 
 Why chasing wins: a Gold is one tile worth 9 Leads (7 now), and the chaser's bag stays small (8 starters and one or two big tiles), so the Gold is in hand nearly every turn and carries every item. The bots already put every bought tile into play at once, so forcing the bench into the bag at the end of the shop would change nothing for them.
 
-**Applied (Robert, December 2026):** `ownedLetterWeight` 1.5, Gold ×7, interest cap 5, and starting HP 35 (a rounder number than 34). Together: chaser 72%, opportunist 60%, balanced 49%, saver 36%, roller 34% (4000 games), median still 13 rounds; full results in 3.11. Not adopted: 9 copies, drafts every 2 rounds, the first-Silver item (a new mechanic) and the rising reroll price. The test styles (banker) and those experiments live only in the simulator runs, not in the code.
+**Applied (Robert, December 2026):** `ownedLetterWeight` 1.5, Gold ×7, interest cap 5, and starting HP 35 (a rounder number than 34). Together: chaser 72%, opportunist 60%, balanced 49%, saver 36%, roller 34% (4000 games), median still 13 rounds; full results in 3.11. Not adopted: 9 copies, drafts every 2 rounds, the first-Silver item (a new mechanic) and the rising reroll price. The test styles (banker) and those experiments live only in the simulator runs, not in the code. The growing hand (3.14) later did what these could not: chaser 49%.
+
+### 3.14 Variety: the growing hand, and options for Golds (December 2026)
+Robert found games bland: the eight starters make most words, nothing rewards buying different letters, and every round feels alike. Adopted: the growing hand (3.3), the straight-line length bonus (3.6), the computer's words ranked by commonness (5), and the match-3 reveal (5). Then the options for Golds were simulated, as he asked. Win rate of each shop style in a field of six (3.10 plus collector, 5), casual spellers, HP 35, random drafts, 4000 games per line; the current line with seed 2 in brackets (a seed moves a line by 1–3 points).
+
+| Rules | Opportunist | Balanced | Chaser | Collector | Roller | Saver | Silvers / player | Golds / game |
+|---|---|---|---|---|---|---|---|---|
+| Old rules (hand 7, old length bonus) | 62% | 50% | 73% | 38% | 37% | 40% | 4.5 | 1.02 |
+| **New rules, Gold ×7** (current) | 62% (63) | 57% (59) | 49% (48) | 47% (50) | 44% (41) | 41% (39) | 4.2 | 0.91 |
+| Gold ×9 | 63% | 56% | 54% | 44% | 42% | 41% | 4.2 | 0.90 |
+| Gold ×7 + remove a starter | 64% | 54% | 55% | 44% | 42% | 42% | 4.2 | 0.91 |
+| Gold ×9 + remove a starter | 65% | 53% | 58% | 42% | 41% | 41% | 4.2 | 0.90 |
+
+"Remove a starter" (`topStarRemovesStarter`, off): making a Gold lets the player remove one starter from the game in that shop phase; unused, the chance expires when the shop ends. The engine and the bots support it (a bot removes the starter whose letter it has most tiles of, consonants first); there is no screen for it yet. About 0.45 Golds per player per game, so it is rare.
+
+How games change from the old rules to the new (rounds 1–3 / 4–6 / 7–9 / 10–12 / 13+):
+- Average score: 11 / 16 / 22 / 26 / 29 → 7 / 12 / 20 / 31 / 39. Scores now grow all game instead of levelling off.
+- Average word: 5.7 / 5.3 / 5.0 / 4.7 / 4.6 letters → 4.2 / 4.4 / 4.8 / 5.2 / 5.3; words of 7+ letters: 14% / 8% / 6% / 4% / 3% → 0% / 1% / 5% / 12% / 14%. Long words come late, as a reward, not from the starters in round 1.
+- Hand: 7 throughout → 5.1 / 5.8 / 6.7 / 7.8 / 8.5.
+- Starters' share of letters played: 82% / 58% / 45% / 39% / 35% → 78% / 56% / 44% / 39% / 35%, about the same.
+- Median game 13 rounds in every line, so HP 35 stays.
+- Skill gaps narrow: strong beats casual 62% (was 67%), casual beats weak 61% (66%), perfect beats casual 70% (82%).
+
+Reading: no single style dominates any more. The best is the opportunist, which spreads early and goes all in on one letter once it has a Silver and one more copy, so the strongest play now uses both ideas. Gold ×9 and removing a starter each make Golds pay more by about the same amount (chaser +5 or +6 points); together +9.
 
 ## 4. Parameterization
 
@@ -212,7 +238,7 @@ Why chasing wins: a Gold is one tile worth 9 Leads (7 now), and the chaser's bag
 ### 4.1 Gameplay: `assets/config/tuning.json` → `Tuning`
 - `Tuning.fromJson` with a default for every key; the engine takes a `Tuning` object and does no file IO.
 - App loads it with `rootBundle`; tools load it with `dart:io` and accept `--tuning <path>` and `--set key=value` overrides.
-- Contains: hand size, bench size, shop size, min word length, no-repeat flag, starters, starting coins, reroll cost, stipend schedule, interest step and cap, loser bonus, starting HP, damage schedule, margin thresholds, length multipliers, max extra draw, sell refund rates, draft rounds and size, star table (value multiplier, slots), copies to fuse per star, rarity table (cost, base value, pool copies, letters), odds-by-round table, owned-letter weight, and two shop switches: `favourFromNextTurn` and `topStarLeavesShop` (3.4).
+- Contains: hand size (starting size, growth per Silver letter, maximum), bench size, shop size, min word length, no-repeat flag, starters, starting coins, reroll cost, stipend schedule, interest step and cap, loser bonus, starting HP, damage schedule, margin thresholds, length multipliers, max extra draw, sell refund rates, draft rounds and size, star table (value multiplier, slots), copies to fuse per star, rarity table (cost, base value, pool copies, letters), odds-by-round table, owned-letter weight, two shop switches: `favourFromNextTurn` and `topStarLeavesShop` (3.4), and `topStarRemovesStarter` (3.14).
 
 ### 4.2 Content: `assets/config/items.json`
 Each item: `id`, `effect` (one of a fixed set of effect kinds implemented in code), `params` (its numbers), `enabled`. New items of an existing kind need only JSON; a new kind needs code plus one registry entry.
@@ -259,10 +285,12 @@ Game title, star names, item names and text, button labels, the How to play text
   - Spelling: the hand is dealt in one by one; Shuffle deals it again; a tile placed in the word or returned pops.
   - Showdown cascade: each tile swells as it lights and its points float up off it; bonuses and multipliers bump in; the running total bumps; a pause separates the two words and the result; the loser's HP bar shakes while "−damage" floats up and the bar drains. Tap still skips to the end. A tile tapped afterwards bumps.
   - Draft: the chosen item bumps. Game over: the winner's line pops in.
+  - **Match-3 reveal** (Robert, December 2026; `widgets/upgrade_reveal.dart`): when a person's buy makes a Silver or Gold, the screen dims and a large copy of the tile appears in the middle, turns over into its new star with a glow and a swell, under "Match 3!" and its name ("Silver A"), with "Your hand grows to 7 tiles" when it does. A Lead → Silver → Gold chain shows both steps. It fades after about a second and a half per step (theme durations `upgradeFade`, `upgradeTurn`, `upgradeHold`); a tap skips it. The computer's matches are not shown (its turn is private).
   - The wrappers keep one widget structure for their whole life, so the animated widget is never rebuilt from scratch (that once restarted the showdown).
 - **Sound** (M5, `lib/ui/sound/`): the `audioplayers` package (Robert, M5), one player per effect, loaded at start and kept after playing. Browsers allow sound only after a tap, so every tap primes any effect not yet played (silently), which lets the showdown's timed sounds play on iPad Safari. Effects: tile pick and drop, shuffle and draw, turn start, buy, sell, reroll, lock, match 3, attach, refusal, lock in, pass, tile score tick, word bonus chime, damage, draft pick, game over. All but the showdown's are played by `GameController` with the action. Files: Kenney's CC0 packs "Casino Audio" and "Interface Sounds" (Robert approved the download, M5), converted to 16-bit mono WAV (OGG does not play in older iPad Safari). Credits in `assets/sounds/CREDITS.txt`. Not yet heard on the real iPad.
-- **Bots** live in `lib/engine/bot.dart` (pure Dart, shared by both tools and the tests) with the anagram index in `lib/engine/word_finder.dart`. The damage formula is `Tuning.damage`, so the simulator replays games at any HP with the same rule as the engine.
-- **Whole-game simulator:** `dart run tool/simulate.dart [--games N] [--seed S] [--skill casual|strong|perfect|weak|v,s] [--hp 16-44] [--quick] [--tuning path] [--set key=value]`. About 30 s for the default run. Prints game length, the HP sweep, margins, words by stage, Silvers and Golds, win rates by policy, letter and item, and skill gaps. `--levels [file]` instead plays each computer-opponent level (bots.json or the file given) against weak, casual, strong and perfect reference bots and the next level up (`--games` per cell; 300 takes about 100 s).
+- **Bots** live in `lib/engine/bot.dart` (pure Dart, shared by both tools and the tests) with the anagram index in `lib/engine/word_finder.dart`. The damage formula is `Tuning.damage`, so the simulator replays games at any HP with the same rule as the engine. Shop styles since December 2026 also include **collector**: balanced, but while its hand can still grow it buys more copies only of letters it owns that are not Silver yet, and up to 2 new letters a turn. When a bot may remove a starter (3.14) it removes the one whose letter it has the most tiles of, then the one listed last in `starters` (a consonant).
+- **Word list** (December 2026): `assets/words/words.txt` holds the ENABLE words of 3 to 10 letters (public domain, from norvig.com/ngrams/enable1.txt; 125,445 words), grouped by `#tier N` lines from most to least common using the SCOWL size of each word (SCOWL 2020.12.07, `english-words.N` and `american-words.N`; tier 100 = not in SCOWL). Share of the list by tier: 10–35 everyday words 27%, up to 50 40%, up to 60 47%, up to 70 63%, 80 (mostly words only word games use, like "zax" or "trioses") 97%, 100 the rest. `tool/word_tiers.dart` rebuilds it from the two downloads; SCOWL's copyright notice is kept in `assets/words/SCOWL-Copyright.txt`. Every word in the file is accepted when spelling. A computer player's `vocabulary` is the share of the list it knows, most common first: 0.4 knows every everyday word and none of the word-game-only ones. Within a tier, which words it knows is fixed per player (a hash of the word and its seed).
+- **Whole-game simulator:** `dart run tool/simulate.dart [--games N] [--seed S] [--skill casual|strong|perfect|weak|v,s] [--hp 16-44] [--quick] [--tuning path] [--set key=value]`. About 2 minutes for the default run (bigger hands since December 2026; `dart compile exe` first for repeated runs). Prints game length, the HP sweep, margins, words by stage (with the starters' share of letters played), Silvers and Golds, different letters bought, hand size by stage, win rates by policy, letter and item, and skill gaps. `--levels [file]` instead plays each computer-opponent level (bots.json or the file given) against weak, casual, strong and perfect reference bots and the next level up (`--games` per cell; 300 takes about 5 minutes).
 - **Publishing** (Robert's go-ahead, after the computer opponent): GitHub Pages from the `gh-pages` branch of `rlwoolz/type-foundry`, at https://rlwoolz.github.io/type-foundry/. `tool/deploy.ps1` builds the web app for that sub-path and force-pushes the build as the branch's only commit (refuses with uncommitted changes). The source is on `main`. Home Screen icons (`web/icons/`, `web/favicon.png`) are a "T" tile on the green table in the Plain theme's colours.
 - **Shop simulator:** `dart run tool/shop_odds.dart [--games N] [--rounds R] [--seed S] [--tuning path] [--set key=value]`. `--set` takes a dotted path into tuning.json and a JSON value (e.g. `--set rarities.0.poolCopies=10`). In PowerShell, pass list or object values through a `--tuning` file instead: PowerShell 5.1 strips the inner quotes.
 

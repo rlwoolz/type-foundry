@@ -25,10 +25,16 @@ class ShopPolicy {
       required this.newPerTurn,
       required this.maxRerolls,
       this.focus = false,
+      this.spread = false,
       this.goForGoldAt});
 
   final String name;
   final String describe;
+
+  /// While its hand can still grow (see [Tuning.handSizeFor]), buys more
+  /// copies only of letters it owns that are not Silver yet, to make a
+  /// Silver of as many different letters as it can.
+  final bool spread;
 
   /// Once it owns this many first-star copies' worth of one letter, it
   /// behaves like a chaser for that letter (all coins, unlimited rerolls).
@@ -70,6 +76,11 @@ final List<ShopPolicy> shopPolicies = [
       newPerTurn: 1,
       maxRerolls: _unlimited,
       focus: true),
+  ShopPolicy('collector', 'balanced, but Silvers many letters to grow its hand',
+      reserve: (t) => t.interestStep,
+      newPerTurn: 2,
+      maxRerolls: 2,
+      spread: true),
 ];
 
 ShopPolicy shopPolicyNamed(String name) => shopPolicies.firstWhere(
@@ -180,9 +191,13 @@ class BotStats {
   /// showdown).
   final List<(String, int)> itemsDrafted = [];
 
+  /// Each turn's round and hand size (without extra draws).
+  final List<(int, int)> hands = [];
+
   int bought = 0;
   int rerolls = 0;
   int swaps = 0;
+  int startersRemoved = 0;
 }
 
 /// A word a bot could play: which hand tiles, in order, as which letters.
@@ -258,8 +273,11 @@ class Bot {
     final reserve = allIn ? 0 : policy.reserve(t);
     final maxRerolls = allIn ? _unlimited : policy.maxRerolls;
     var newBought = 0, rerolls = 0;
-    bool wanted(String letter) =>
-        focus ? letter == _target(e, p)?.$1 : _owns(p, letter);
+    bool spreading() => policy.spread && e.handSizeOf(p) < t.maxHandSize;
+    bool wanted(String letter) => focus
+        ? letter == _target(e, p)?.$1
+        : _owns(p, letter) &&
+            !(spreading() && p.lettersAtStar(1).contains(letter));
     int newAllowed() => focus && _target(e, p) != null ? 0 : policy.newPerTurn;
 
     bool tryBuy(int slot) {
@@ -307,6 +325,12 @@ class Bot {
       break;
     }
 
+    while (p.starterRemovals > 0) {
+      final starter = _starterToRemove(e, p);
+      if (starter == null || e.removeStarter(starter.id) != null) break;
+      stats.startersRemoved++;
+    }
+
     // Lock to keep a match 3 it could not afford this turn.
     final wantLock = [for (var i = 0; i < p.shop.length; i++) e.wouldFuse(i)]
         .any((x) => x);
@@ -335,6 +359,7 @@ class Bot {
   /// found, or pass. Returns the word played, or null for a pass.
   Play? spell(GameEngine e) {
     final p = e.state.activePlayer;
+    stats.hands.add((e.state.round, e.handSizeOf(p)));
     while (p.swaps > 0) {
       final used = {for (final x in bestPlay(e)?.tiles ?? const <Tile>[]) x.id};
       final spare = p.hand.where((x) => !used.contains(x.id)).toList();
@@ -511,6 +536,22 @@ class Bot {
   /// True if the player owns any shop tile of [letter], at any star.
   static bool _owns(PlayerState p, String letter) =>
       p.ownedTiles.any((x) => !x.isStarter && x.letter == letter);
+
+  /// The starter a bot removes when it may: the one whose letter it has the
+  /// most tiles of, then the one listed last in [Tuning.starters] (the
+  /// consonants, with the default list).
+  static Tile? _starterToRemove(GameEngine e, PlayerState p) {
+    final starters = e.t.starters;
+    int rank(Tile x) =>
+        p.ownedTiles.where((y) => y.letter == x.letter).length *
+            starters.length +
+        starters.indexOf(x.letter);
+    Tile? best;
+    for (final x in p.ownedTiles) {
+      if (x.isStarter && (best == null || rank(x) > rank(best))) best = x;
+    }
+    return best;
+  }
 
   /// The letter the player owns the most first-star copies' worth of (not
   /// counting letters already at the top star), and that worth.

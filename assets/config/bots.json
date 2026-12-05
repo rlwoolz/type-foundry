@@ -15,10 +15,10 @@
     "anchor"
   ],
   "levels": [
-    {"vocabulary": 0.25, "sight": 0.55, "policies": ["roller", "balanced"], "draft": "random"},
-    {"vocabulary": 0.4, "sight": 0.65, "policies": ["balanced", "saver"], "draft": "random"},
-    {"vocabulary": 0.5, "sight": 0.75, "policies": ["saver", "opportunist"], "draft": "random"},
-    {"vocabulary": 0.65, "sight": 0.8, "policies": ["opportunist", "chaser"], "draft": "random"},
-    {"vocabulary": 1.0, "sight": 1.0, "policies": ["chaser", "opportunist"], "draft": "best"}
+    {"vocabulary": 0.2, "sight": 0.5, "policies": ["roller", "saver"], "draft": "random"},
+    {"vocabulary": 0.3, "sight": 0.6, "policies": ["saver", "collector"], "draft": "random"},
+    {"vocabulary": 0.4, "sight": 0.65, "policies": ["collector", "balanced"], "draft": "random"},
+    {"vocabulary": 0.63, "sight": 0.85, "policies": ["balanced", "opportunist"], "draft": "random"},
+    {"vocabulary": 1.0, "sight": 1.0, "policies": ["opportunist"], "draft": "best"}
   ]
 }

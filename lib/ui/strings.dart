@@ -54,10 +54,10 @@ abstract final class Strings {
     'Very hard',
   ];
   static const botLevelNotes = [
-    'Knows few words and spends carelessly.',
-    'Knows some words and shops sensibly.',
+    'Knows only the commonest words and shops carelessly.',
+    'Knows everyday words and shops sensibly.',
     'A fair match for a casual speller.',
-    'Knows most words and chases matches.',
+    'Knows most words and goes for Golds.',
     'Finds the best word every time and plays the shop hard.',
   ];
   static String botLevel(int level) =>

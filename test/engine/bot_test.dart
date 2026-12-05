@@ -6,6 +6,7 @@ import 'package:type_foundry/engine/bot.dart';
 import 'package:type_foundry/engine/game_engine.dart';
 import 'package:type_foundry/engine/game_state.dart';
 import 'package:type_foundry/engine/tile.dart';
+import 'package:type_foundry/engine/tuning.dart';
 import 'package:type_foundry/engine/word_finder.dart';
 import 'package:type_foundry/engine/word_list.dart';
 
@@ -230,6 +231,42 @@ void main() {
     final player = e.state.activePlayer;
     bot.spell(e);
     expect(player.submission!.isPass, isTrue);
+  });
+
+  test('a collector buys toward a Silver of a new letter, not a second Silver',
+      () {
+    for (final (name, buysK) in [('collector', false), ('balanced', true)]) {
+      final e = newEngine(items: loadItems());
+      e.beginTurn();
+      final t = e.t;
+      final p = e.state.activePlayer;
+      p.bag.addAll([shopTile(900, 'K', t, star: 1), shopTile(901, 'B', t)]);
+      p.shop
+        ..clear()
+        ..addAll([shopTile(902, 'K', t), shopTile(903, 'B', t)]);
+      // Enough for one buy above the interest reserve, not for a reroll.
+      p.coins = t.interestStep + e.costOf(p.shop[0]!);
+      Bot(policy: shopPolicyNamed(name)).shop(e);
+      expect(p.shop[0] == null, buysK, reason: name);
+      expect(p.shop[1] == null, !buysK, reason: name);
+    }
+  });
+
+  test('a bot that may remove a starter removes one it has another tile of',
+      () {
+    final t = Tuning.fromJson(
+        loadTuning().toJson()..['topStarRemovesStarter'] = true);
+    final e = newEngine(tuning: t, items: loadItems());
+    e.beginTurn();
+    final p = e.state.activePlayer;
+    p.bag.add(shopTile(900, 'E', t));
+    p.starterRemovals = 1;
+    p.coins = 0;
+    final bot = Bot(policy: shopPolicyNamed('saver'))..shop(e);
+    expect(p.starterRemovals, 0);
+    expect(bot.stats.startersRemoved, 1);
+    expect([for (final x in p.ownedTiles) if (x.isStarter) x.letter],
+        isNot(contains('E')));
   });
 
   test('a bot attaches items to its most valuable tile with room', () {
