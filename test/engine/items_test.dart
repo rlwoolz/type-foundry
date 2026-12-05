@@ -233,7 +233,7 @@ void main() {
 
     test('none when off, and none before the round; the shop is unchanged',
         () {
-      final off = newEngine(seed: 5, items: loadItems());
+      final off = newEngine(seed: 5, tuning: selling(0), items: loadItems());
       final later = newEngine(seed: 5, tuning: selling(3), items: loadItems());
       off.beginTurn();
       later.beginTurn();

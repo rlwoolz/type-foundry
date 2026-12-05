@@ -258,7 +258,7 @@ class Tuning {
     'draftRounds': [3, 6, 9, 12],
     'draftSize': 4,
     'oneOfEachItemPerTile': true,
-    'shopItemFromRound': 0,
+    'shopItemFromRound': 3,
     'shopItemCost': 6,
     'copiesToFuse': [3, 2],
     'ownedLetterWeight': 1.5,
