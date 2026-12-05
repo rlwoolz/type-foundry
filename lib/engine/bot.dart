@@ -44,7 +44,7 @@ class ShopPolicy {
   /// owns, and buys new letters only until it has one to chase.
   final bool focus;
 
-  /// Coins kept back for interest (ignored to complete a match 3).
+  /// Coins kept back for interest (ignored to forge a Silver or Gold).
   final int Function(Tuning t) reserve;
 
   /// Letters it does not own yet that it buys per turn.
@@ -298,10 +298,6 @@ class Bot {
         }
         if (f.star == 2) stats.goldRounds.add(e.state.round);
       }
-      // Everything goes into play; fuses look at every zone anyway.
-      for (final x in List.of(p.bench)) {
-        e.putIntoPlay(x.id);
-      }
       return true;
     }
 
@@ -344,7 +340,7 @@ class Bot {
       stats.startersRemoved++;
     }
 
-    // Lock to keep a match 3 it could not afford this turn.
+    // Lock to keep a letter that would forge a tile but costs too much this turn.
     final wantLock = [for (var i = 0; i < p.shop.length; i++) e.wouldFuse(i)]
         .any((x) => x);
     if (wantLock != p.shopLocked) e.toggleLock();

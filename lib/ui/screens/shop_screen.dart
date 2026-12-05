@@ -19,11 +19,11 @@ import '../widgets/tiles_panel.dart';
 import '../widgets/top_bar.dart';
 import '../widgets/upgrade_reveal.dart';
 
-/// The first part of a player's private turn: buy letters, match 3, sell,
+/// The first part of a player's private turn: buy letters, forge, sell,
 /// then draw a hand.
 ///
-/// Tap a shop letter to buy it (it goes to the bench). Tap one of your own
-/// tiles (bench or in play) to pick it, then Put into play or Sell.
+/// Tap a shop letter to buy it (it goes on top of the bag). Tap one of your
+/// own tiles in the Bag row to pick it, then Sell.
 class ShopScreen extends StatelessWidget {
   const ShopScreen({super.key, required this.controller, required this.onMenu});
 
@@ -44,7 +44,6 @@ class ShopScreen extends StatelessWidget {
     final t = c.state.tuning;
     final p = c.state.activePlayer;
     final selected = c.selectedTile;
-    final onBench = c.selectedOnBench;
     final pad = layout.px('padding');
     final tileGap = layout.px('tileGap');
 
@@ -94,14 +93,15 @@ class ShopScreen extends StatelessWidget {
 
     // Your own tiles. With an item picked, tapping one attaches it (tiles
     // that can take it are highlighted). Otherwise tapping picks a tile to
-    // put into play or sell; starters can't be either, so they don't respond.
-    // A tile that just arrived pops in; one made by match 3 flares.
+    // sell; starters can't be sold, so they don't respond.
+    // A tile that just arrived pops in; a forged one flares.
     final pickedItem = c.selectedItemId;
     final fusedIds = {for (final f in c.justFused) f.id};
-    Widget own(Tile x, String zone, {double? size}) {
+    Widget own(Tile x, String zone, {double? size, bool dimmed = false}) {
       Widget tile = TileView.forTile(x, t,
           key: ValueKey('$zone-${x.id}'),
           size: size,
+          dimmed: dimmed,
           highlighted:
               pickedItem == null ? x.id == selected?.id : c.canAttachTo(x),
           onTap: pickedItem != null
@@ -168,30 +168,20 @@ class ShopScreen extends StatelessWidget {
           )
         : letterRow;
 
-    final benchRow = TutorialTarget(
-      id: TutorialIds.shopBench,
-      child: TileRow(children: [
-        for (var i = 0; i < t.benchSize; i++)
-          if (i < p.bench.length) own(p.bench[i], 'bench') else const TileSlot(),
-      ]),
-    );
-
-    // Everything you draw from, starters included.
-    final inPlay = showOrder(p.deck);
+    // The bag: every tile the player owns, starters included. Tiles already
+    // drawn (in the discard) are dimmed until the bag is refilled.
+    final owned = showOrder(p.ownedTiles);
     final rowWidth = t.shopSize * layout.unit + (t.shopSize - 1) * tileGap;
-    final small = layout.px('inPlayTile');
-    final inPlayRow = TutorialTarget(
-      id: TutorialIds.shopInPlay,
-      child: SizedBox(
-        width: rowWidth,
-        child: inPlay.isEmpty
-            ? Text(Strings.noneInPlay,
-                style: layout.textStyle('bodyText', theme.textMuted))
-            : Wrap(
-                spacing: tileGap,
-                runSpacing: tileGap,
-                children: [for (final x in inPlay) own(x, 'deck', size: small)],
-              ),
+    final small = layout.px('bagTile');
+    final bagRow = SizedBox(
+      width: rowWidth,
+      child: Wrap(
+        spacing: tileGap,
+        runSpacing: tileGap,
+        children: [
+          for (final x in owned)
+            own(x, 'bag', size: small, dimmed: p.discard.contains(x)),
+        ],
       ),
     );
 
@@ -273,28 +263,16 @@ class ShopScreen extends StatelessWidget {
         ),
         SizedBox(height: tileGap),
         TutorialTarget(
-          id: TutorialIds.shopPutIntoPlay,
-          child: GameButton(
-            width: buttonWidth,
-            kind: GameButtonKind.secondary,
-            label: Strings.putIntoPlay,
-            onPressed: onBench && selected != null
-                ? () => _confirmPutIntoPlay(context, selected)
-                : null,
-          ),
-        ),
-        SizedBox(height: tileGap),
-        TutorialTarget(
           id: TutorialIds.shopSell,
           child: GameButton(
             width: buttonWidth,
             kind: GameButtonKind.secondary,
             label: selected == null
                 ? Strings.sell
-                : Strings.sellFor(e.sellValue(selected, onBench: onBench)),
+                : Strings.sellFor(e.sellValue(selected)),
             onPressed: selected == null
                 ? null
-                : () => _confirmSell(context, selected, onBench: onBench),
+                : () => _confirmSell(context, selected),
           ),
         ),
       ],
@@ -321,7 +299,6 @@ class ShopScreen extends StatelessWidget {
     final botPick = c.unseenBotPick;
     final (String message, Color color) = switch (c.failure) {
       Failure.notEnoughCoins => (Strings.notEnoughCoins, theme.danger),
-      Failure.benchFull => (Strings.benchFull, theme.danger),
       Failure.noFreeSlot => (Strings.noFreeSlot, theme.danger),
       Failure.cannotHoldItems => (Strings.startersNoItems, theme.danger),
       Failure.sameItemOnTile when pickedItem != null =>
@@ -329,7 +306,6 @@ class ShopScreen extends StatelessWidget {
       Failure() => (Strings.cannotDoThat, theme.danger),
       null when fusedTile != null => (
           Strings.fused(fusedTile.letter, fusedTile.star,
-              onBench: p.bench.contains(fusedTile),
               returnedItems: c.justReturnedItems),
           theme.highlight
         ),
@@ -337,20 +313,19 @@ class ShopScreen extends StatelessWidget {
           Strings.starterRemoved(c.removedStarter!),
           theme.highlight
         ),
-      null when c.drawGrewTo != null => (
-          Strings.tileDrawGrows(c.drawGrewTo!, from: c.drawWas),
-          theme.highlight
-        ),
       null when pickedItem != null => (
           Strings.attachHint(Strings.itemName(pickedItem)),
           theme.highlight
         ),
       null when selected != null => (
-          onBench ? Strings.benchTileHint : Strings.inPlayTileHint,
+          e.boughtThisTurn(selected)
+              ? Strings.sellFullHint
+              : Strings.sellHalfHint,
           theme.textMuted
         ),
       null when p.shopLocked => (Strings.lockedHint, theme.textMuted),
-      null when anyMatch => (Strings.matchHint, theme.highlight),
+      null when anyMatch => (Strings.forgeHint, theme.highlight),
+      null when p.bagRefilled => (Strings.bagRefilled, theme.textMuted),
       // The computer picked last in the draft, after the draft screen.
       null when botPick != null => (
           Strings.draftTook(c.state.players[botPick.$1].name,
@@ -412,10 +387,14 @@ class ShopScreen extends StatelessWidget {
                         children: [
                           labelled(Strings.shopRow, shopRow),
                           SizedBox(height: pad),
-                          labelled(Strings.benchRow, benchRow),
-                          SizedBox(height: pad),
-                          labelled(Strings.inPlayRow, inPlayRow,
-                              note: Strings.tileCount(inPlay.length)),
+                          // The tutorial lights up the row with its name
+                          // and its count of tiles left.
+                          TutorialTarget(
+                            id: TutorialIds.shopBag,
+                            child: labelled(Strings.bagRow, bagRow,
+                                note: Strings.bagLeft(
+                                    p.tilesLeft, owned.length)),
+                          ),
                           SizedBox(height: pad),
                           labelled(Strings.itemsRow, trayRow, top: true),
                         ],
@@ -447,7 +426,7 @@ class ShopScreen extends StatelessWidget {
       ],
     );
 
-    // A match 3 is also shown big in the middle of the screen. Always a
+    // A forged tile is also shown big in the middle of the screen. Always a
     // Stack, so the screen under it is not rebuilt when the reveal comes
     // and goes.
     return Stack(
@@ -459,12 +438,9 @@ class ShopScreen extends StatelessWidget {
               key: ValueKey('upgrade-${c.upgrades.last.id}'),
               tiles: c.upgrades,
               tuning: t,
-              note: switch ((c.upgradeHandSize, c.upgradeHandSizeIfInPlay)) {
-                (final int n, _) => Strings.tileDrawGrows(n, from: c.drawWas),
-                (null, final int n) =>
-                  Strings.tileDrawIfInPlay(n, from: e.handSizeOf(p)),
-                (null, null) => null,
-              },
+              note: c.upgradeHandSize == null
+                  ? null
+                  : Strings.tileDrawGrows(c.upgradeHandSize!, from: c.drawWas),
               onDone: c.dismissUpgrade,
             ),
           ),
@@ -481,15 +457,6 @@ class ShopScreen extends StatelessWidget {
           ),
       ],
     );
-  }
-
-  Future<void> _confirmPutIntoPlay(BuildContext context, Tile tile) async {
-    if (await confirmAction(context,
-        title: Strings.putIntoPlayTitle(Strings.tileName(tile.letter, tile.star)),
-        body: Strings.putIntoPlayBody,
-        confirmLabel: Strings.putIntoPlay)) {
-      controller.putSelectedIntoPlay();
-    }
   }
 
   Future<void> _confirmBuyItem(BuildContext context, String id) async {
@@ -509,12 +476,12 @@ class ShopScreen extends StatelessWidget {
     }
   }
 
-  Future<void> _confirmSell(BuildContext context, Tile tile,
-      {required bool onBench}) async {
-    final coins = controller.engine.sellValue(tile, onBench: onBench);
+  Future<void> _confirmSell(BuildContext context, Tile tile) async {
+    final e = controller.engine;
     if (await confirmAction(context,
-        title: Strings.sellTitle(Strings.tileName(tile.letter, tile.star), coins),
-        body: onBench ? Strings.sellBenchBody : Strings.sellInPlayBody,
+        title: Strings.sellTitle(
+            Strings.tileName(tile.letter, tile.star), e.sellValue(tile)),
+        body: e.boughtThisTurn(tile) ? Strings.sellFullBody : Strings.sellHalfBody,
         confirmLabel: Strings.sell)) {
       controller.sellSelected();
     }

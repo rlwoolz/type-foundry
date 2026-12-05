@@ -142,40 +142,31 @@ class GameController extends ChangeNotifier {
   /// Why the last action was refused, if it was.
   Failure? failure;
 
-  /// Shop: tiles made by match 3 on the last purchase (empty if none).
+  /// Shop: tiles forged by the last purchase (empty if none).
   List<Tile> justFused = const [];
 
-  /// Shop: items that match 3 sent back to the tray (no room on the new
+  /// Shop: items that forging sent back to the tray (no room on the new
   /// tile).
   int justReturnedItems = 0;
 
-  /// Shop: match-3 tiles still to be shown big in the middle of the screen
-  /// (see [dismissUpgrade]). Only a person's matches are shown: the
-  /// computer's turn stays private.
+  /// Shop: forged tiles still to be shown big in the middle of the screen
+  /// (see [dismissUpgrade]). Only a person's are shown: the computer's turn
+  /// stays private.
   List<Tile> upgrades = const [];
 
-  /// The tile draw a match 3 in [upgrades] grew this player's to (a
-  /// letter's first Silver, in play), or null if it did not grow.
+  /// The tile draw that forging the tiles in [upgrades] grew this player's
+  /// to (a letter's first Silver), or null if it did not grow.
   int? upgradeHandSize;
-
-  /// The tile draw the player would reach by putting the tile a match 3
-  /// left on the bench into play, or null (not on the bench, or no gain).
-  int? upgradeHandSizeIfInPlay;
-
-  /// The tile draw that putting a tile into play just grew to (for the
-  /// message line), or null.
-  int? drawGrewTo;
 
   /// The tile draw before the last shop action, so the texts can say
   /// "from 5 to 6 tiles".
   int drawWas = 0;
 
-  /// The match-3 reveal is over (or was skipped).
+  /// The forge reveal is over (or was skipped).
   void dismissUpgrade() {
     if (upgrades.isEmpty) return;
     upgrades = const [];
     upgradeHandSize = null;
-    upgradeHandSizeIfInPlay = null;
     notifyListeners();
   }
 
@@ -226,16 +217,12 @@ class GameController extends ChangeNotifier {
   /// The selected shop tile, if it is still owned by the active player.
   Tile? get selectedTile {
     final p = state.activePlayer;
-    for (final x in [...p.bench, ...p.hand, ...p.bag, ...p.discard]) {
+    for (final x in p.ownedTiles) {
       if (x.id == _selectedId && !x.isStarter) return x;
     }
     return null;
   }
 
-  bool get selectedOnBench {
-    final s = selectedTile;
-    return s != null && state.activePlayer.bench.contains(s);
-  }
 
   int? get selectedItemIndex => _selectedItem;
 
@@ -290,12 +277,6 @@ class GameController extends ChangeNotifier {
     notifyListeners();
   }
 
-  void putSelectedIntoPlay() {
-    final id = _selectedId;
-    if (id == null) return;
-    _act(() => _engine.putIntoPlay(id), Sfx.tileDrop);
-    if (failure == null) _selectedId = null;
-  }
 
   void sellSelected() {
     final id = _selectedId;
@@ -306,7 +287,7 @@ class GameController extends ChangeNotifier {
   String? removedStarter;
 
   /// True while the person in the shop may remove a starter, after any
-  /// match-3 reveal: the shop then asks which one.
+  /// forge reveal: the shop then asks which one.
   bool get offersStarterRemoval =>
       state.phase == Phase.shop &&
       !isBotTurn &&
@@ -610,31 +591,20 @@ class GameController extends ChangeNotifier {
 
   // --------------------------------------------------------------- helpers
 
-  /// Runs an engine action; plays [sound] if it worked (or the match-3
-  /// sound if a buy fused tiles), the refusal sound if not.
+  /// Runs an engine action; plays [sound] if it worked (or the forge sound
+  /// if a buy fused tiles), the refusal sound if not.
   void _act(Failure? Function() action, Sfx sound, {bool isBuy = false}) {
     final drawBefore = _engine.handSizeOf(state.activePlayer);
     drawWas = drawBefore;
     removedStarter = null;
-    drawGrewTo = null;
     final failed = action();
     failure = failed;
     justFused = failed == null && isBuy ? List.of(_engine.lastFused) : const [];
     justReturnedItems = justFused.isEmpty ? 0 : _engine.lastReturnedItems;
-    final p = state.activePlayer;
-    final drawAfter = _engine.handSizeOf(p);
-    final grew = failed == null && drawAfter > drawBefore ? drawAfter : null;
+    final drawAfter = _engine.handSizeOf(state.activePlayer);
     if (justFused.isNotEmpty) {
       upgrades = justFused;
-      upgradeHandSize = grew;
-      // A match 3 made on the bench counts once it is put into play.
-      final made = justFused.last;
-      final onBench = p.bench.any((x) => x.id == made.id);
-      final ifInPlay = _engine.handSizeWith(p, made);
-      upgradeHandSizeIfInPlay =
-          onBench && ifInPlay > drawAfter ? ifInPlay : null;
-    } else {
-      drawGrewTo = grew;
+      upgradeHandSize = drawAfter > drawBefore ? drawAfter : null;
     }
     if (failed == null) {
       if (selectedTile == null) _selectedId = null;
@@ -650,7 +620,6 @@ class GameController extends ChangeNotifier {
     failure = null;
     justFused = const [];
     removedStarter = null;
-    drawGrewTo = null;
   }
 
   void _resetTurnUi() {

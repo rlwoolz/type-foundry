@@ -18,7 +18,6 @@ enum Failure {
   notAWord,
   alreadyPlayed,
   notEnoughCoins,
-  benchFull,
   emptySlot,
   tileNotFound,
   cannotSellStarter,
@@ -132,9 +131,9 @@ class GameEngine {
   Failure? beginTurn() {
     if (state.phase != Phase.handoff) return Failure.wrongPhase;
     final p = state.activePlayer;
-    // What is in play now is what this turn's shop favours (see
+    // What the player owns now is what this turn's shop favours (see
     // Tuning.favourFromNextTurn).
-    p.favouredLetters = p.inPlayShopLetters;
+    p.favouredLetters = p.ownedShopLetters;
     if (p.shopLocked && p.shop.isNotEmpty) {
       _fillShop(p);
     } else {
@@ -150,11 +149,11 @@ class GameEngine {
   /// How many times a reroll retries to avoid showing the same letters.
   static const _rerollAttempts = 10;
 
-  /// Letters that show up more often in [p]'s shop: the ones they had in
-  /// play when this turn began, or (without [Tuning.favourFromNextTurn])
-  /// every letter they own.
+  /// Letters that show up more often in [p]'s shop: the ones they owned
+  /// when this turn began, or (without [Tuning.favourFromNextTurn])
+  /// every letter they own now.
   Set<String> shopFavoured(PlayerState p) => t.favourFromNextTurn
-      ? (p.favouredLetters ?? p.inPlayShopLetters)
+      ? (p.favouredLetters ?? p.ownedShopLetters)
       : p.ownedShopLetters;
 
   /// Letters [p]'s shop no longer offers: ones they own at the top star
@@ -267,7 +266,7 @@ class GameEngine {
     return null;
   }
 
-  /// True if buying the offer in [slot] would complete a match 3.
+  /// True if buying the offer in [slot] would forge a Silver.
   bool wouldFuse(int slot) {
     final p = state.activePlayer;
     if (slot < 0 || slot >= p.shop.length) return false;
@@ -276,8 +275,8 @@ class GameEngine {
     return ownedFirstStarCopies(p, tile.letter) >= t.fuseCount(0) - 1;
   }
 
-  /// Buys the offer in [slot]. It goes to the bench (which must have room,
-  /// unless the purchase completes a match 3), then any fuses happen.
+  /// Buys the offer in [slot]. It goes on top of the bag, so it is drawn
+  /// this turn; then any fuses happen.
   Failure? buy(int slot) {
     if (state.phase != Phase.shop) return Failure.wrongPhase;
     final p = state.activePlayer;
@@ -286,12 +285,10 @@ class GameEngine {
     }
     final tile = p.shop[slot]!;
     if (p.coins < costOf(tile)) return Failure.notEnoughCoins;
-    if (p.bench.length >= t.benchSize && !wouldFuse(slot)) {
-      return Failure.benchFull;
-    }
     p.coins -= costOf(tile);
     p.shop[slot] = null;
-    p.bench.add(tile);
+    p.bag.insert(0, tile);
+    p.boughtThisTurn.add(tile.id);
     final trayBefore = p.itemTray.length;
     lastFused = fuseAll(p, t, tile.letter, () => state.nextTileId++);
     lastReturnedItems = p.itemTray.length - trayBefore;
@@ -319,7 +316,7 @@ class GameEngine {
     if (state.phase != Phase.shop) return Failure.wrongPhase;
     final p = state.activePlayer;
     if (p.starterRemovals <= 0) return Failure.noStarterRemoval;
-    for (final zone in [p.bag, p.discard, p.hand, p.bench]) {
+    for (final zone in [p.bag, p.discard, p.hand]) {
       final i = zone.indexWhere((x) => x.id == tileId);
       if (i < 0) continue;
       if (!zone[i].isStarter) return Failure.notAStarter;
@@ -330,40 +327,37 @@ class GameEngine {
     return Failure.tileNotFound;
   }
 
-  /// Moves a bench tile into play: on top of the bag, so it is drawn this
-  /// turn. One-way.
-  Failure? putIntoPlay(int tileId) {
-    if (state.phase != Phase.shop) return Failure.wrongPhase;
-    final p = state.activePlayer;
-    final i = p.bench.indexWhere((x) => x.id == tileId);
-    if (i < 0) return Failure.tileNotFound;
-    p.bag.insert(0, p.bench.removeAt(i));
-    return null;
-  }
+  /// True if the active player bought [tile] in this shop phase (see
+  /// [PlayerState.boughtThisTurn]).
+  bool boughtThisTurn(Tile tile) =>
+      state.activePlayer.boughtThisTurn.contains(tile.id);
 
-  /// Coins for selling [tile]: the price of every first-star copy it was
-  /// made from, at the bench or in-play refund rate, rounded down.
-  int sellValue(Tile tile, {required bool onBench}) {
+  /// Coins the active player gets for selling [tile]: the price of every
+  /// first-star copy it was made from, in full for a tile bought this turn
+  /// ([Tuning.sellRefundSameTurn]), else at [Tuning.sellRefund], rounded
+  /// down.
+  int sellValue(Tile tile) {
     if (tile.isStarter) return 0;
-    final rate = onBench ? t.sellRefundFromBench : t.sellRefundInPlay;
+    final rate = boughtThisTurn(tile) ? t.sellRefundSameTurn : t.sellRefund;
     return (costOf(tile) * copiesIn(tile) * rate).floor();
   }
 
   /// First-star copies a tile represents (1, 3, 6 with default tuning).
   int copiesIn(Tile tile) => t.copiesInStar(tile.star);
 
-  /// Sells one of the active player's shop tiles from the bench, bag, discard
-  /// or hand. Its copies return to the pool and its items to the tray.
+  /// Sells one of the active player's shop tiles from the bag, discard or
+  /// hand. Its copies return to the pool and its items to the tray.
   Failure? sell(int tileId) {
     if (state.phase != Phase.shop) return Failure.wrongPhase;
     final p = state.activePlayer;
-    for (final zone in [p.bench, p.hand, p.bag, p.discard]) {
+    for (final zone in [p.hand, p.bag, p.discard]) {
       final i = zone.indexWhere((x) => x.id == tileId);
       if (i < 0) continue;
       final tile = zone[i];
       if (tile.isStarter) return Failure.cannotSellStarter;
-      p.coins += sellValue(tile, onBench: identical(zone, p.bench));
+      p.coins += sellValue(tile);
       zone.removeAt(i);
+      p.boughtThisTurn.remove(tile.id);
       pool.put(tile.letter, copiesIn(tile));
       p.itemTray.addAll(tile.items);
       return null;
@@ -372,30 +366,25 @@ class GameEngine {
   }
 
   /// Leave the shop: draw a hand and start spelling. Unused free rerolls
-  /// expire.
+  /// expire, and the tiles bought this turn now sell like any other.
   Failure? endShop() {
     if (state.phase != Phase.shop) return Failure.wrongPhase;
     final p = state.activePlayer;
+    p.bagRefilled = false;
     _drawHand(p);
+    _orderStagedHand(p);
     p.extraDraw = 0;
     p.freeRerolls = 0;
     p.starterRemovals = 0;
+    p.boughtThisTurn.clear();
     state.phase = Phase.spell;
     return null;
   }
 
   /// Tiles [p] draws each turn (their tile draw): the starting hand size,
-  /// plus one for each different letter they have in play at Silver or
-  /// Gold (see [Tuning.handSizeFor]). Tiles on the bench do not count.
-  int handSizeOf(PlayerState p) =>
-      t.handSizeFor(p.lettersInPlayAtStar(1).length);
-
-  /// [p]'s tile draw if [tile] (for example a Silver on the bench) were in
-  /// play too.
-  int handSizeWith(PlayerState p, Tile tile) => t.handSizeFor({
-        ...p.lettersInPlayAtStar(1),
-        if (!tile.isStarter && tile.star >= 1) tile.letter,
-      }.length);
+  /// plus one for each different letter they own at Silver or Gold (see
+  /// [Tuning.handSizeFor]).
+  int handSizeOf(PlayerState p) => t.handSizeFor(p.lettersAtStar(1).length);
 
   /// Fills the hand to hand size (plus any extra draw). Tiles kept in hand
   /// from last turn count.
@@ -406,14 +395,17 @@ class GameEngine {
     }
   }
 
-  /// Draws the top tile of the bag into the hand, shuffling the discard in
-  /// first if the bag is empty. False if there is nothing left to draw.
+  /// Draws the top tile of the bag into the hand. If the bag is empty, the
+  /// discard is shuffled into it first (a refill). False if there is
+  /// nothing left to draw.
   bool _drawOne(PlayerState p) {
     if (p.bag.isEmpty) {
       if (p.discard.isEmpty) return false;
       p.bag.addAll(p.discard);
       p.discard.clear();
       rng.shuffle(p.bag);
+      p.bagRefilled = true;
+      _stagedAfterRefill = _putOnTop(p, _stagedAfterRefill);
     }
     p.hand.add(p.bag.removeAt(0));
     return true;
@@ -783,24 +775,72 @@ class GameEngine {
     p.shopItem = item != null && itemDefs.containsKey(item) ? item : null;
   }
 
-  /// Puts tiles of [letters] on top of [p]'s bag, in that order, so they
-  /// are drawn next. Each comes from the bag or the discard, the most
-  /// valuable tile of that letter first; a letter [p] has no tile of left
-  /// in either is skipped.
+  /// Sets up the hand [p] draws next as [letters], without bending the
+  /// rules: a letter [p] has in the bag moves to the top of the bag; a
+  /// letter that is only in the discard comes to the top right after the
+  /// bag is refilled during the draw. So the script must name every tile
+  /// left in the bag before the first letter from the discard. The most
+  /// valuable tile of a letter is taken first; a letter [p] has no tile of
+  /// left in either is skipped. The hand is shown in the order of
+  /// [letters].
   void stageDraw(PlayerState p, List<String> letters) {
     final top = <Tile>[];
-    for (final l in letters) {
-      final candidates = [...p.bag, ...p.discard]
-          .where((x) => x.letter == l && !top.contains(x))
+    final later = <Tile>[];
+    Tile? best(List<Tile> zone, String letter) {
+      final found = zone
+          .where((x) =>
+              x.letter == letter && !top.contains(x) && !later.contains(x))
           .toList()
         ..sort((a, b) => b.baseValue(t).compareTo(a.baseValue(t)));
-      if (candidates.isEmpty) continue;
-      final x = candidates.first;
-      p.bag.remove(x);
-      p.discard.remove(x);
-      top.add(x);
+      return found.isEmpty ? null : found.first;
     }
+
+    for (final l in letters) {
+      final inBag = best(p.bag, l);
+      if (inBag != null) {
+        top.add(inBag);
+        continue;
+      }
+      final inDiscard = best(p.discard, l);
+      if (inDiscard != null) later.add(inDiscard);
+    }
+    _putOnTop(p, [for (final x in top) x.id]);
+    _stagedAfterRefill = [for (final x in later) x.id];
+    _stagedHand = List.of(letters);
+  }
+
+  /// Tile ids [stageDraw] wants on top of the bag after its next refill.
+  List<int> _stagedAfterRefill = const [];
+
+  /// The letters of the hand [stageDraw] set up, in the order to show them.
+  List<String> _stagedHand = const [];
+
+  /// Moves the bag tiles with [ids] to the top of [p]'s bag, in that order.
+  /// Returns an empty list (nothing left to stage).
+  List<int> _putOnTop(PlayerState p, List<int> ids) {
+    final top = [
+      for (final id in ids) ...p.bag.where((x) => x.id == id),
+    ];
+    p.bag.removeWhere(top.contains);
     p.bag.insertAll(0, top);
+    return const [];
+  }
+
+  /// Puts the hand in the order [stageDraw] asked for; tiles it did not
+  /// name come last.
+  void _orderStagedHand(PlayerState p) {
+    _stagedAfterRefill = const [];
+    if (_stagedHand.isEmpty) return;
+    final rest = List.of(p.hand);
+    final ordered = <Tile>[];
+    for (final l in _stagedHand) {
+      final i = rest.indexWhere((x) => x.letter == l);
+      if (i >= 0) ordered.add(rest.removeAt(i));
+    }
+    p.hand
+      ..clear()
+      ..addAll([...ordered, ...rest]);
+    _stagedHand = const [];
   }
 
   /// Puts [offers] face up in the current draft instead of random items

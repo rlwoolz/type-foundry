@@ -11,14 +11,12 @@ abstract final class TutorialIds {
   static const shopLetters = 'shop.letters';
   static String shopSlot(int i) => 'shop.slot.$i';
   static const shopItem = 'shop.item';
-  static const shopBench = 'shop.bench';
-  static const shopInPlay = 'shop.inPlay';
+  static const shopBag = 'shop.bag';
   static const shopTray = 'shop.tray';
   static const shopCoins = 'shop.coins';
   static const shopIncome = 'shop.income';
   static const shopReroll = 'shop.reroll';
   static const shopLock = 'shop.lock';
-  static const shopPutIntoPlay = 'shop.putIntoPlay';
   static const shopSell = 'shop.sell';
   static const shopDraw = 'shop.draw';
   static const spellArea = 'spell.area';

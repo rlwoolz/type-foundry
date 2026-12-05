@@ -205,7 +205,7 @@ class _BumpState extends State<Bump> with SingleTickerProviderStateMixin {
   }
 }
 
-/// A glow that flares out and fades behind its child, with a swell: a match 3.
+/// A glow that flares out and fades behind its child, with a swell: a forged tile.
 /// Plays once, when first built.
 class Burst extends StatefulWidget {
   const Burst({super.key, required this.child, this.radius});

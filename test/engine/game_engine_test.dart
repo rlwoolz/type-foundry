@@ -89,25 +89,19 @@ void main() {
           e.t.starters.length);
     });
 
-    test('each different Silver or Gold letter in play adds a tile, up to the cap',
+    test('each different Silver or Gold letter owned adds a tile, up to the cap',
         () {
       final e = newEngine();
       final t = e.t;
       final p = e.state.activePlayer;
       final step = t.handSizePerUpgradedLetter;
       expect(e.handSizeOf(p), t.handSize);
-      // A Silver on the bench does not count until it is in play.
       final silverK = shopTile(900, 'K', t, star: 1);
-      p.bench.add(silverK);
-      expect(e.handSizeOf(p), t.handSize);
-      expect(e.handSizeWith(p, silverK), t.handSize + step);
-      p.bench.remove(silverK);
       p.bag.add(silverK);
       expect(e.handSizeOf(p), t.handSize + step);
       // A second Silver of the same letter and a Lead tile add nothing.
       p.bag.addAll([shopTile(901, 'K', t, star: 1), shopTile(902, 'B', t)]);
       expect(e.handSizeOf(p), t.handSize + step);
-      expect(e.handSizeWith(p, silverK), t.handSize + step);
       // A Gold of another letter counts in the discard too.
       p.discard.add(shopTile(903, 'Z', t, star: 2));
       expect(e.handSizeOf(p), t.handSize + 2 * step);
@@ -130,7 +124,7 @@ void main() {
       final p = e.state.activePlayer;
       p.coins = 99;
       p.bag.add(shopTile(900, 'K', t, star: 1));
-      p.bench.addAll([shopTile(901, 'K', t), shopTile(902, 'K', t)]);
+      p.discard.addAll([shopTile(901, 'K', t), shopTile(902, 'K', t)]);
       p.shop[0] = shopTile(903, 'K', t);
       return (e, p);
     }

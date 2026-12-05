@@ -177,13 +177,12 @@ void main() {
     await tester.tap(ready);
     await tester.pumpAndSettle();
 
-    // The turn starts in the shop. Buying an offer moves it to the bench.
+    // The turn starts in the shop. A bought letter goes into the bag.
     Finder keyed(String prefix) => find.byWidgetPredicate((w) =>
         w.key is ValueKey<String> &&
         (w.key! as ValueKey<String>).value.startsWith(prefix));
     final starters = assets.tuning.starters.length;
     expect(keyed('shop-'), findsNWidgets(assets.tuning.shopSize));
-    expect(keyed('bench-'), findsNothing);
     expect(keyed('owned-'), findsNothing);
     // A letter for sale shows its item slot, as it will once bought.
     expect(
@@ -191,27 +190,39 @@ void main() {
             .widgetList<TileView>(keyed('shop-'))
             .every((w) => w.showSlots && w.slots > 0),
         isTrue);
-    // The In play row shows the whole deck: the starters to begin with.
-    expect(keyed('deck-'), findsNWidgets(starters));
+    // The Bag row shows every tile the player owns: the starters to begin
+    // with, all still to draw.
+    expect(keyed('bag-'), findsNWidgets(starters));
+    expect(find.text(Strings.bagLeft(starters, starters)), findsOneWidget);
+    final bought = tester.widget<TileView>(keyed('shop-').first).letter;
     await tester.tap(keyed('shop-').first);
     await tester.pumpAndSettle();
     expect(keyed('shop-'), findsNWidgets(assets.tuning.shopSize - 1));
-    expect(keyed('bench-'), findsOneWidget);
+    expect(keyed('bag-'), findsNWidgets(starters + 1));
+    expect(find.text(Strings.bagLeft(starters + 1, starters + 1)),
+        findsOneWidget);
 
     // Every remaining offer of the letter just bought is marked as owned.
-    final bought = tester.widget<TileView>(keyed('bench-')).letter;
     final sameLetter = tester
         .widgetList<TileView>(keyed('shop-'))
         .where((w) => w.letter == bought)
         .length;
     expect(keyed('owned-'), findsNWidgets(sameLetter));
 
-    // Put into play asks first; Cancel keeps the tile on the bench.
-    await tester.tap(keyed('bench-'));
+    // The bought tile is the only one in the bag with an item slot. Picked,
+    // it says it sells for full price; Sell asks first, and Cancel keeps it.
+    final mine = find.byWidgetPredicate((w) =>
+        w is TileView &&
+        w.key is ValueKey<String> &&
+        (w.key! as ValueKey<String>).value.startsWith('bag-') &&
+        w.slots > 0);
+    expect(mine, findsOneWidget);
+    await tester.tap(mine);
     await tester.pumpAndSettle();
-    await tester.tap(find.text(Strings.putIntoPlay));
+    expect(find.text(Strings.sellFullHint), findsOneWidget);
+    await tester.tap(find.textContaining('${Strings.sell}: +'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('into play?'), findsOneWidget);
+    expect(find.text(Strings.sellFullBody), findsOneWidget);
     // The question is a small panel, as wide as the theme says.
     final panel = find
         .descendant(of: find.byType(GameDialog), matching: find.byType(Material))
@@ -222,13 +233,7 @@ void main() {
         lessThan(tester.view.physicalSize.width / tester.view.devicePixelRatio / 2));
     await tester.tap(find.text(Strings.cancel));
     await tester.pumpAndSettle();
-    expect(keyed('bench-'), findsOneWidget);
-    await tester.tap(find.text(Strings.putIntoPlay));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text(Strings.putIntoPlay).last);
-    await tester.pumpAndSettle();
-    expect(keyed('bench-'), findsNothing);
-    expect(keyed('deck-'), findsNWidgets(starters + 1));
+    expect(keyed('bag-'), findsNWidgets(starters + 1));
 
     await tester.tap(find.text(Strings.drawCount(assets.tuning.handSize)));
     await tester.pumpAndSettle();
@@ -376,7 +381,7 @@ void main() {
         letter: 'K',
         kind: TileKind.shop,
         rarity: assets.tuning.rarityIndexOf('K'));
-    p.bench.add(k);
+    p.bag.add(k);
     p.itemTray.add('double_strike');
     await SaveStore().saveGame(e.state);
 
@@ -404,20 +409,20 @@ void main() {
     await tester.pumpAndSettle();
     final name = Strings.itemName('double_strike');
     expect(find.text(Strings.attachHint(name)), findsOneWidget);
-    await tester.tap(find.byKey(ValueKey('bench-${k.id}')));
+    await tester.tap(find.byKey(ValueKey('bag-${k.id}')));
     await tester.pumpAndSettle();
     await tester.tap(find.text(Strings.attach));
     await tester.pumpAndSettle();
     expect(_keyed('tray-'), findsNothing);
-    final bench = find.byKey(ValueKey('bench-${k.id}'));
-    expect(tester.widget<TileView>(bench).items, ['double_strike']);
+    final inBag = find.byKey(ValueKey('bag-${k.id}'));
+    expect(tester.widget<TileView>(inBag).items, ['double_strike']);
 
     // Hovering with a mouse shows the item card; leaving hides it.
     expect(find.byType(ItemPeekCard), findsNothing);
     final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
     await mouse.addPointer(location: Offset.zero);
     addTearDown(mouse.removePointer);
-    await mouse.moveTo(tester.getCenter(bench));
+    await mouse.moveTo(tester.getCenter(inBag));
     await tester.pump();
     expect(find.byType(ItemPeekCard), findsOneWidget);
     expect(find.text(name), findsOneWidget);
@@ -427,18 +432,18 @@ void main() {
 
     // Pressing and holding shows it too, without picking the tile.
     final hold = assets.theme.duration('peekHold');
-    final finger = await tester.startGesture(tester.getCenter(bench));
+    final finger = await tester.startGesture(tester.getCenter(inBag));
     await tester.pump(hold * 2);
     expect(find.byType(ItemPeekCard), findsOneWidget);
     await finger.up();
     await tester.pump();
     expect(find.byType(ItemPeekCard), findsNothing);
-    expect(find.text(Strings.benchTileHint), findsNothing);
+    expect(find.text(Strings.sellHalfHint), findsNothing);
 
-    // A short tap still picks it.
-    await tester.tap(bench);
+    // A short tap still picks it (owned before this turn: half price).
+    await tester.tap(inBag);
     await tester.pumpAndSettle();
-    expect(find.text(Strings.benchTileHint), findsOneWidget);
+    expect(find.text(Strings.sellHalfHint), findsOneWidget);
   });
 
   testWidgets('a Chameleon tile asks which letter to play it as',
@@ -797,7 +802,7 @@ void main() {
         findsOneWidget);
   });
 
-  testWidgets('a match 3 in the shop flares the new tile, with its sound',
+  testWidgets('forging in the shop flares the new tile, with its sound',
       (tester) async {
     _landscape(tester);
     final assets = _testAssets();
@@ -806,7 +811,7 @@ void main() {
     final p = e.state.activePlayer;
     final offer = p.shop.first!;
     for (var i = 0; i < 2; i++) {
-      p.bench.add(Tile(
+      p.discard.add(Tile(
           id: e.state.nextTileId++,
           letter: offer.letter,
           kind: TileKind.shop,
@@ -827,11 +832,10 @@ void main() {
     await tester.tap(find.byKey(ValueKey('shop-${offer.id}')));
     await tester.pump();
     expect(_keyed('fuse-'), findsOneWidget);
-    expect(find.text(Strings.fused(offer.letter, 1, onBench: true)),
-        findsOneWidget);
+    expect(find.text(Strings.fused(offer.letter, 1)), findsOneWidget);
     expect(log.played.last, Sfx.fuse);
 
-    // The match is also shown big in the middle: the tile turns over from
+    // The new tile is also shown big in the middle: it turns over from
     // a plain letter to a Silver one, then the reveal goes away by itself.
     final silverName = Strings.tileName(offer.letter, 1);
     expect(find.text(Strings.upgradeHeading), findsOneWidget);
@@ -847,10 +851,48 @@ void main() {
     expect(find.text(silverName), findsOneWidget);
     await tester.pumpAndSettle();
     expect(find.text(Strings.upgradeHeading), findsNothing);
-    expect(_keyed('bench-'), findsOneWidget);
+    // The Silver is in the bag, bright (still to draw); the tiles that were
+    // drawn before are not there any more.
+    final silver = tester
+        .widgetList<TileView>(_keyed('bag-'))
+        .where((w) => w.star == 1)
+        .single;
+    expect(silver.letter, offer.letter);
+    expect(silver.dimmed, isFalse);
+    expect(_keyed('bag-'), findsNWidgets(assets.tuning.starters.length + 1));
   });
 
-  testWidgets('match 3: only tiles in play grow the tile draw',
+  testWidgets('the Bag row dims the tiles already drawn and counts the rest',
+      (tester) async {
+    _landscape(tester);
+    final assets = _testAssets();
+    final e = _engine(assets);
+    e.beginTurn();
+    final p = e.state.activePlayer;
+    // Three starters were drawn last turn; the bag was refilled then.
+    final drawn = p.bag.sublist(0, 3);
+    p.bag.removeRange(0, 3);
+    p.discard.addAll(drawn);
+    p.bagRefilled = true;
+    final total = p.ownedTiles.length;
+    await SaveStore().saveGame(e.state);
+    await tester.pumpWidget(LexiCastApp(assets: assets, store: SaveStore()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(Strings.continueGame));
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining("I'm "));
+    await tester.pumpAndSettle();
+
+    expect(find.text(Strings.bagLeft(total - 3, total)), findsOneWidget);
+    expect(find.text(Strings.bagRefilled), findsOneWidget);
+    for (final x in p.ownedTiles) {
+      final view =
+          tester.widget<TileView>(find.byKey(ValueKey('bag-${x.id}')));
+      expect(view.dimmed, drawn.any((d) => d.id == x.id), reason: x.letter);
+    }
+  });
+
+  testWidgets('forging a letter\'s first Silver grows the tile draw',
       (tester) async {
     _landscape(tester);
     final assets = _testAssets();
@@ -859,16 +901,15 @@ void main() {
     e.beginTurn();
     final p = e.state.activePlayer;
     p.coins = 99;
-    // Offers of three different letters. Two copies of the first are in
-    // the bag and two of the second in the discard (in play); two of the
-    // third wait on the bench.
+    // Offers of two different letters. Two copies of the first are in the
+    // bag and two of the second in the discard.
     final offers = <Tile>[];
     for (final o in p.shop.whereType<Tile>()) {
       if (offers.every((x) => x.letter != o.letter)) offers.add(o);
     }
-    expect(offers.length, greaterThanOrEqualTo(3));
-    final [x, y, z, ...] = offers;
-    for (final (o, zone) in [(x, p.bag), (y, p.discard), (z, p.bench)]) {
+    expect(offers.length, greaterThanOrEqualTo(2));
+    final [x, y, ...] = offers;
+    for (final (o, zone) in [(x, p.bag), (y, p.discard)]) {
       for (var i = 0; i < 2; i++) {
         zone.add(Tile(
             id: e.state.nextTileId++,
@@ -886,7 +927,7 @@ void main() {
     await tester.pumpAndSettle();
 
     final base = t.handSize, step = t.handSizePerUpgradedLetter;
-    expect(base + 3 * step, lessThanOrEqualTo(t.maxHandSize));
+    expect(base + 2 * step, lessThanOrEqualTo(t.maxHandSize));
     String? note() {
       final f = find.byKey(const ValueKey('upgrade-note'));
       return f.evaluate().isEmpty ? null : tester.widget<Text>(f).data;
@@ -902,7 +943,7 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    // Two matches in play in one turn: the tile draw grows by one each time.
+    // Two in one turn: the tile draw grows by one each time, at once.
     await buy(x);
     expect(note(), Strings.tileDrawGrows(base + step, from: base));
     await skipReveal();
@@ -911,27 +952,9 @@ void main() {
     expect(note(), Strings.tileDrawGrows(base + 2 * step, from: base + step));
     await skipReveal();
     expect(find.text(Strings.drawCount(base + 2 * step)), findsOneWidget);
-
-    // A match on the bench counts only once it is put into play.
-    await buy(z);
-    expect(note(),
-        Strings.tileDrawIfInPlay(base + 3 * step, from: base + 2 * step));
-    await skipReveal();
-    expect(find.text(Strings.drawCount(base + 2 * step)), findsOneWidget);
-    await tester.tap(_keyed('bench-'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text(Strings.putIntoPlay));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text(Strings.putIntoPlay).last);
-    await tester.pumpAndSettle();
-    expect(
-        find.text(
-            Strings.tileDrawGrows(base + 3 * step, from: base + 2 * step)),
-        findsOneWidget);
-    expect(find.text(Strings.drawCount(base + 3 * step)), findsOneWidget);
   });
 
-  testWidgets('a tap skips the match-3 reveal', (tester) async {
+  testWidgets('a tap skips the forge reveal', (tester) async {
     _landscape(tester);
     final assets = _testAssets();
     final e = _engine(assets);
@@ -939,7 +962,7 @@ void main() {
     final p = e.state.activePlayer;
     final offer = p.shop.first!;
     for (var i = 0; i < 2; i++) {
-      p.bench.add(Tile(
+      p.discard.add(Tile(
           id: e.state.nextTileId++,
           letter: offer.letter,
           kind: TileKind.shop,
@@ -960,12 +983,12 @@ void main() {
     await tester.pump();
     expect(find.text(Strings.upgradeHeading), findsNothing);
     // The tap only closed the reveal: the shop is as it was.
-    expect(_keyed('bench-'), findsOneWidget);
+    expect(_keyed('bag-'), findsNWidgets(assets.tuning.starters.length + 1));
     await tester.pumpAndSettle();
   });
 
   /// A shop where buying the first offer makes a Gold (a Silver and two
-  /// plain copies of its letter on the bench), opened on screen. Returns
+  /// plain copies of its letter in the discard), opened on screen. Returns
   /// the offer and the player's starter E.
   Future<(Tile, Tile)> goldShop(
       WidgetTester tester, GameAssets assets, Sounds sounds) async {
@@ -975,7 +998,7 @@ void main() {
     final p = e.state.activePlayer;
     final offer = p.shop.first!;
     for (final star in [1, 0, 0]) {
-      p.bench.add(Tile(
+      p.discard.add(Tile(
           id: e.state.nextTileId++,
           letter: offer.letter,
           kind: TileKind.shop,
@@ -1021,7 +1044,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text(Strings.removeStarterTitle), findsNothing);
     expect(find.text(Strings.starterRemoved('E')), findsOneWidget);
-    expect(find.byKey(ValueKey('deck-${starterE.id}')), findsNothing);
+    expect(find.byKey(ValueKey('bag-${starterE.id}')), findsNothing);
     expect(log.played.last, Sfx.sell);
 
     // Saved: it does not come back.
@@ -1041,19 +1064,22 @@ void main() {
     await tester.tap(find.text(Strings.keepStarters));
     await tester.pumpAndSettle();
     expect(find.text(Strings.removeStarterTitle), findsNothing);
-    expect(find.byKey(ValueKey('deck-${starterE.id}')), findsOneWidget);
+    expect(find.byKey(ValueKey('bag-${starterE.id}')), findsOneWidget);
 
-    // The shop takes taps again: the Gold on the bench can be put into play.
+    // The shop takes taps again: the Gold can be picked. It was forged
+    // partly from older copies, so it sells for half.
     final gold = find.byWidgetPredicate((w) =>
+        w is TileView &&
         w.key is ValueKey<String> &&
-        (w.key! as ValueKey<String>).value.startsWith('bench-'));
+        (w.key! as ValueKey<String>).value.startsWith('bag-') &&
+        w.star == 2);
     expect(gold, findsOneWidget);
     await tester.tap(gold);
     await tester.pumpAndSettle();
-    expect(find.text(Strings.benchTileHint), findsOneWidget);
-    await tester.tap(find.text(Strings.putIntoPlay));
+    expect(find.text(Strings.sellHalfHint), findsOneWidget);
+    await tester.tap(find.textContaining('${Strings.sell}: +'));
     await tester.pumpAndSettle();
-    expect(find.text(Strings.putIntoPlayBody), findsOneWidget);
+    expect(find.text(Strings.sellHalfBody), findsOneWidget);
   });
 
   testWidgets('the controller plays each action\'s sound, or the refusal',
@@ -1314,18 +1340,12 @@ void main() {
       await tap(find.byKey(ValueKey('showdown-tile-${l.id}')));
     }
 
-    Future<void> intoPlay(String id) async {
-      await reach(id);
-      await tap(_keyed('bench-'));
-      await tap(target(TutorialIds.shopPutIntoPlay));
-      await tap(target(TutorialIds.dialogConfirm));
-    }
 
     Future<void> attach(String id, String letter) async {
       await reach(id);
       final x = me.ownedTiles
           .firstWhere((x) => x.letter == letter && !x.isStarter);
-      final zone = me.bench.contains(x) ? 'bench' : 'deck';
+
       // Holding the item shows its card off the tiles it can go on, and
       // above the tutorial's dimming.
       final finger = await tester.startGesture(tester.getCenter(_keyed('tray-')));
@@ -1354,22 +1374,19 @@ void main() {
       await tester.pumpAndSettle();
       expect(card, findsNothing);
       await tap(_keyed('tray-'));
-      await tap(find.byKey(ValueKey('$zone-${x.id}')));
+      await tap(find.byKey(ValueKey('bag-${x.id}')));
       await tap(target(TutorialIds.dialogConfirm));
     }
 
-    // Round 1: buy, put into play, buy a second L, spell, showdown.
+    // Round 1: buy an L (it goes into the bag), spell, showdown.
     await next('welcome');
     await next('hp');
     await next('shop');
     await next('coins');
     await tapStep('buyFirst', TutorialIds.shopSlot(0));
-    await next('bench');
-    await intoPlay('putIntoPlay');
-    await next('inPlay');
-    await tapStep('buySecond', TutorialIds.shopSlot(2));
+    await next('bag');
     await tapStep('draw', TutorialIds.shopDraw);
-    await spell('spell', 'SLATE');
+    await spell('spell', 'LEARN');
     expect(find.byType(TurnCountdown), findsNothing);
     await next('spellButtons');
     await tapStep('play', TutorialIds.spellPlay);
@@ -1379,9 +1396,15 @@ void main() {
     await next('income');
     await tapStep('nextRound', TutorialIds.showdownNext);
 
-    // Round 2: the computer goes first; a match 3 makes a Silver.
+    // Round 2: the computer goes first; the Bag row shows what is left; a
+    // second and a third L forge a Silver.
     await next('income2');
-    await tapStep('match', TutorialIds.shopSlot(1));
+    await reach('bagLeft');
+    expect(layer.director.value!.text, contains('4 of your 9 tiles'));
+    expect(find.text(Strings.bagLeft(4, 9)), findsOneWidget);
+    await next('bagLeft');
+    await tapStep('buySecond', TutorialIds.shopSlot(1));
+    await tapStep('forge', TutorialIds.shopSlot(3));
     expect(me.ownedTiles.where((x) => x.letter == 'L' && x.star == 1),
         hasLength(1));
     await next('silver');
@@ -1391,12 +1414,14 @@ void main() {
     await next('goldReward');
     await next('interest');
     await tapStep('draw2', TutorialIds.shopDraw);
-    await spell('spell2', 'STOLEN');
+    await spell('spell2', 'TONSIL');
     await tapStep('play2', TutorialIds.spellPlay);
     await next('result2');
     await tapStep('nextRound2', TutorialIds.showdownNext);
 
     // Round 3: reroll, buy an item, attach it, lock the shop; then a draft.
+    await reach('income3');
+    expect(find.text(Strings.bagLeft(3, 9)), findsOneWidget);
     await next('income3');
     await tapStep('reroll', TutorialIds.shopReroll);
     await tapStep('buyItem', TutorialIds.shopItem);
@@ -1404,7 +1429,7 @@ void main() {
     await attach('attach', 'L');
     await tapStep('lock', TutorialIds.shopLock);
     await tapStep('draw3', TutorialIds.shopDraw);
-    await spell('spell3', 'TONSIL');
+    await spell('spell3', 'RETAIL');
     await tapStep('play3', TutorialIds.spellPlay);
     await tapL('tapTile3');
     await reach('tileScore3');
@@ -1422,7 +1447,7 @@ void main() {
     // Round 4: the locked shop kept the K; a word of the player's own.
     await next('locked');
     await tapStep('buyK', TutorialIds.shopSlot(0));
-    await intoPlay('putIntoPlay4');
+
     await attach('attach4', 'K');
     await next('sell');
     await tapStep('draw4', TutorialIds.shopDraw);

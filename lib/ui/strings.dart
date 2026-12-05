@@ -124,10 +124,13 @@ abstract final class Strings {
 
   // ------------------------------------------------------------------ shop
   static const shopRow = 'Shop';
-  static const benchRow = 'Bench';
-  static const inPlayRow = 'In play';
+  static const bagRow = 'Bag';
+
+  /// Under the Bag row's name: how many tiles are still to draw before the
+  /// bag is refilled. Breaks only before "tiles".
+  static String bagLeft(int left, int total) =>
+      '$left\u00A0of\u00A0$total tiles\u00A0left';
   static String tileCount(int n) => '$n ${n == 1 ? 'tile' : 'tiles'}';
-  static const noneInPlay = 'None yet';
   static const ownedMark = '✓';
   static const ownedHint = '$ownedMark marks letters you already own';
   static const coins = 'coins';
@@ -136,7 +139,6 @@ abstract final class Strings {
   static const rerollFree = '$rerollName: free';
   static const lockShop = 'Lock shop';
   static const unlockShop = 'Unlock shop';
-  static const putIntoPlay = 'Put into play';
   static const sell = 'Sell';
   static String sellFor(int coins) => 'Sell: +$coins';
   static const drawTiles = 'Draw tiles';
@@ -159,21 +161,20 @@ abstract final class Strings {
         if (i.fromItems > 0) '${i.fromItems} from items',
       ].join(', ')}';
   static String tapToBuy(String name) => '$name, tap a letter to buy it';
-  static const matchHint = 'A highlighted letter completes a match 3!';
+  static const forgeHint = 'Buy a highlighted letter to forge a Silver tile';
   static const lockedHint =
       'Locked: your shop keeps these letters next turn and refills empty slots';
-  static const benchTileHint =
-      'Put it into play to draw it this turn, or sell it for full price';
-  static const inPlayTileHint = 'Tiles in play sell for half price';
+  static const sellFullHint =
+      'You bought this tile this turn, so it sells for full price';
+  static const sellHalfHint = 'This tile sells for half price';
+  static const bagRefilled =
+      'Your bag ran out last turn, so the tiles you had drawn went back into it';
   static const notEnoughCoins = 'Not enough coins';
-  static const benchFull = 'Your bench is full: sell a tile or put one into play';
   static const cannotDoThat = "You can't do that now";
   /// "A", "Silver A", "Gold A".
   static String tileName(String letter, int star) =>
       star == 0 ? letter : '${starName(star)} $letter';
-  static String putIntoPlayTitle(String tile) => 'Put $tile into play?';
-  static const putIntoPlayBody = 'It goes on top of your bag, so you will '
-      'draw it this turn. It cannot go back to the bench.';
+
   static String sellTitle(String tile, int coins) =>
       'Sell $tile for $coins ${coins == 1 ? 'coin' : 'coins'}?';
   static String buyItemTitle(String item, int coins) =>
@@ -181,22 +182,21 @@ abstract final class Strings {
   static String buyItemBody(String text) =>
       '$text The item goes to your item tray.';
   static const buy = 'Buy';
-  static const sellBenchBody =
-      'A tile on your bench sells for the full price you paid.';
-  static const sellInPlayBody =
-      'A tile in play sells for half the price you paid.';
-  /// Over the big tile of the match-3 reveal.
-  static const upgradeHeading = 'Match 3!';
+  static const sellFullBody =
+      'You bought this tile this turn, so it sells for the full price you '
+      'paid.';
+  static const sellHalfBody =
+      'This tile sells for half the price you paid. Only a tile you bought '
+      'this turn sells for the full price.';
 
-  /// Under it, when the match was a letter's first Silver in play; also
-  /// the message line after putting one into play.
+  /// Over the big tile of the forge reveal.
+  static const upgradeHeading = 'Forged!';
+
+  /// Under it, when the tile is a letter's first Silver.
   static String tileDrawGrows(int n, {required int from}) =>
       'Your tile draw increases from $from to $n tiles';
 
-  /// Under it, when the match left a letter's first Silver on the bench.
-  static String tileDrawIfInPlay(int n, {required int from}) =>
-      'Put it into play to increase your tile draw from $from to $n tiles';
-  // A Gold's reward: removing a starter (after the match-3 reveal).
+  // A Gold's reward: removing a starter (after the forge reveal).
   static const removeStarterTitle = 'Remove a starting tile?';
   static String removeStarterBody(String gold) =>
       'Because you made a $gold, you may permanently remove one of your '
@@ -207,10 +207,9 @@ abstract final class Strings {
   static String starterRemoved(String letter) =>
       'Your starting tile $letter has been removed from the game.';
 
-  static String fused(String letter, int star,
-          {required bool onBench, int returnedItems = 0}) =>
-      'Match 3! Your $letter is now ${starName(star)}. '
-      '${onBench ? 'It is on your bench.' : 'You will draw it this turn.'}'
+  static String fused(String letter, int star, {int returnedItems = 0}) =>
+      'Forged! Your $letter is now ${starName(star)}. '
+      'You will draw it this turn.'
       '${returnedItems > 0 ? ' ${returnedItems == 1 ? 'One item' : '$returnedItems items'} did not '
           'fit and went back to your tray.' : ''}';
 
@@ -365,7 +364,7 @@ abstract final class Strings {
         heading: 'Your shop',
         body: 'Your turn starts in your shop. Tap a letter to buy it. '
             'Letters cost $cheapest to $dearest coins. Rarer letters cost '
-            'more and score more. A letter you buy goes to your bench. If '
+            'more and score more. A letter you buy goes into your bag. If '
             'you do not want the letters on offer, tap '
             '$rerollName (${t.rerollCost} coins) to replace them with new '
             'letters. To keep the letters for your next turn, tap $lockShop. '
@@ -374,31 +373,35 @@ abstract final class Strings {
             '${t.rarerLettersRise ? ' $rarerLettersRise' : ''}',
       ),
       (
-        heading: 'The bench and tiles in play',
-        body: 'The bench holds tiles you have bought but are not using yet. '
-            'To use a bench tile, tap it and then tap $putIntoPlay. The tile '
-            'goes on top of your bag, so you draw it this turn. A tile in '
-            'play cannot go back to the bench. Your ${t.starters.length} '
-            'starting tiles are always in play. The $inPlayRow row shows '
-            'every tile you can draw.',
+        heading: 'Your bag',
+        body: 'Your bag holds every tile you own: your ${t.starters.length} '
+            'starting tiles and the tiles you buy. Each turn, you draw your '
+            'hand from the top of your bag. A tile you buy goes on top of '
+            'your bag, so you draw it this turn. After your turn, the tiles '
+            'you drew stay out of your bag, whether you played them or not. '
+            'The $bagRow row shows these tiles dimmed and says how many '
+            'tiles are left to draw. When your bag runs out, the dimmed '
+            'tiles go back into it in a new random order.',
       ),
       (
-        heading: 'Match $match',
-        body: 'When you own $match copies of the same bought letter, they '
-            'combine into one $silver tile. A $silver tile scores '
+        heading: 'Forging $silver and $gold tiles',
+        body: 'Collect $match copies of the same bought letter to forge '
+            'one $silver tile. A $silver tile scores '
             '${t.stars[1].valueMultiplier} times as many points as the plain '
-            'letter. ${t.fuseCount(1)} $silver tiles of the same letter '
-            'combine into a $gold tile, which scores '
+            'letter. Collect ${t.fuseCount(1)} $silver tiles of the same '
+            'letter to forge a $gold tile, which scores '
             '${t.stars[2].valueMultiplier} times as many points as the plain '
-            'letter. The shop highlights a letter that would complete a '
-            'match and marks letters you already own with $ownedMark. '
-            '${t.favourFromNextTurn ? 'Once a letter is in play, it appears '
+            'letter. The game forges the tile as soon as you buy the last '
+            'copy, and you draw the new tile this turn. The shop highlights '
+            'a letter that would forge a $silver tile and marks letters you '
+            'already own with $ownedMark. '
+            '${t.favourFromNextTurn ? 'Once you own a letter, it appears '
                 'in your shop about $often times as often, starting on your '
                 'next turn.' : 'Letters you own appear in your shop about '
                 '$often times as often.'}'
             '${t.topStarLeavesShop ? ' Once you own a $gold tile of a '
                 'letter, your shop stops offering that letter.' : ''}'
-            '${t.topStarRemovesStarter ? ' When you make a $gold tile, you '
+            '${t.topStarRemovesStarter ? ' When you forge a $gold tile, you '
                 'may also remove one of your starting tiles from the game, '
                 'so you draw your bought tiles more often.' : ''}',
       ),
@@ -418,18 +421,18 @@ abstract final class Strings {
           heading: tileDraw,
           body: 'Your tile draw is the number of tiles you draw each turn. '
               'It starts at ${t.handSize}. For each different letter you '
-              'have in play as a $silver or $gold tile, you draw $extraTiles '
-              'each turn, up to ${t.maxHandSize} tiles. A $silver or $gold '
-              'tile on your bench does not count until you put it into play. '
-              'A second $silver tile of the same letter does not add another. '
+              'own as a $silver or $gold tile, you draw $extraTiles each '
+              'turn, up to ${t.maxHandSize} tiles. A second $silver tile of '
+              'the same letter does not add another. '
               'If you sell the tile, your tile draw goes down again.',
         ),
       (
         heading: 'Selling tiles',
-        body: 'To sell a bought tile, tap it and then tap $sell. A tile on '
-            'your bench sells for the full price you paid. A tile in play '
-            'sells for half. You cannot sell starting tiles'
-            '${t.topStarRemovesStarter ? '. Only making a $gold tile lets '
+        body: 'To sell a bought tile, tap it in the $bagRow row and then tap '
+            '$sell. A tile you bought this turn sells for the full price '
+            'you paid, until you draw your tiles. Any other tile sells for '
+            'half. You cannot sell starting tiles'
+            '${t.topStarRemovesStarter ? '. Only forging a $gold tile lets '
                 'you remove one' : ''}.',
       ),
       (
@@ -487,13 +490,13 @@ abstract final class Strings {
         heading: 'Keeping items',
         body: t.oneOfEachItemPerTile
             ? 'Once attached, an item stays on its tile, and a tile cannot '
-                'hold two of the same item. When tiles combine in a match, '
-                'their items move to the new tile. An item that does not '
+                'hold two of the same item. When the game forges tiles into '
+                'one, their items move to the new tile. An item that does not '
                 'fit, or that the new tile already has, returns to your '
                 'item tray. If you sell a tile, its items also return to '
                 'your tray.'
-            : 'Once attached, an item stays on its tile. When tiles combine '
-                'in a match, their items move to the new tile. An item that '
+            : 'Once attached, an item stays on its tile. When the game forges '
+                'tiles into one, their items move to the new tile. An item that '
                 'does not fit returns to your item tray. If you sell a tile, '
                 'its items also return to your tray.',
       ),
@@ -841,20 +844,20 @@ abstract final class Strings {
           'more coins after every round. Coins you do not spend stay with '
           'you for later rounds.',
       'buyFirst' => 'Tap the L to buy it.',
-      'bench' => 'You bought the L, so it is now on your bench. Every letter '
-          'you buy goes to your bench first. The bench holds tiles you are '
-          'not using yet. To use a tile in your words, you must put it into '
-          'play.',
-      'putIntoPlay' => 'Tap the L on your bench, then tap $putIntoPlay. The '
-          'L will go on top of your bag, so you will draw it this turn.',
-      'inPlay' => 'The $inPlayRow row shows all the tiles you can draw. '
-          'Right now, they are your ${t.starters.length} starting tiles, '
-          'which score ${t.starterValue} ${plural(t.starterValue, 'point', 'points')} '
-          'each, and your new L.',
+      'bag' => 'You bought the L, so it is now in your bag. The $bagRow row '
+          'shows all your tiles: your ${t.starters.length} starting tiles, '
+          'which score ${t.starterValue} '
+          '${plural(t.starterValue, 'point', 'points')} each, and your new '
+          'L. Each turn, you draw your hand from your bag. You always draw '
+          'the tiles you bought this turn.',
+      'bagLeft' => 'The dimmed tiles in your $bagRow row are the tiles you '
+          'drew last turn. They stay out of your bag for now. The bright '
+          'tiles are still in your bag: ${me.tilesLeft} of your '
+          '${me.ownedTiles.length} tiles are left. When your bag runs out, '
+          'the dimmed tiles go back into it.',
       'buySecond' => 'The $ownedMark on this L shows that you already own an '
-          'L. Buy this L too, but leave it on your bench for now. When you '
-          'own $match copies of the same letter, they combine into a '
-          'stronger tile. You will see this next round.',
+          'L. Collect $match copies of the same letter to forge a stronger '
+          'tile. Tap this L to buy your second copy.',
       'draw' || 'draw2' || 'draw3' || 'draw4' => 'When you finish shopping, '
           'tap $drawNow to draw your hand from your bag.',
       'spell' || 'spell2' || 'spell3' => 'Tap the tiles in your hand to '
@@ -878,29 +881,29 @@ abstract final class Strings {
       'nextRound' || 'nextRound2' || 'toDraft' => 'Tap $nextRound.',
       'income2' => 'This line shows the coins you received after the last '
           'round.',
-      'match' => 'This L is highlighted because it would be your '
-          '${ordinal(match)} L. Buy it to complete a match $match.',
-      'silver' => 'Your $match Ls combined into one $silver L. It scores '
+      'forge' => 'This L is highlighted because it would be your '
+          '${ordinal(match)} L. Tap it to buy it and forge a $silver L.',
+      'silver' => 'You forged your $match Ls into one $silver L. It scores '
           '${t.stars[1].valueMultiplier} times as many points as a plain L '
-          'and can hold ${t.stars[1].itemSlots} items. Because one of your '
-          'Ls was in play, the $silver L is in play too.',
-      'handGrows' => 'A $silver or $gold tile in play also increases your '
+          'and can hold ${t.stars[1].itemSlots} items. The $silver L is on '
+          'top of your bag, so you will draw it this turn.',
+      'handGrows' => 'A $silver or $gold tile also increases your '
           '${tileDraw.toLowerCase()}, the number of tiles you draw each '
-          'turn. For each different letter you have in play as a $silver or '
+          'turn. For each different letter you own as a $silver or '
           '$gold, you draw $extraTiles. You now draw '
           '${tileCount(f.drawCount)} instead of '
           '${f.drawCount - t.handSizePerUpgradedLetter}.',
-      'gold' => '${t.fuseCount(1)} $silver tiles of the same letter combine '
-          'into a $gold tile. That takes ${t.copiesInStar(2)} copies of the '
+      'gold' => 'Collect ${t.fuseCount(1)} $silver tiles of the same letter '
+          'to forge a $gold tile. That takes ${t.copiesInStar(2)} copies of the '
           'letter in all. A $gold tile scores '
           '${t.stars[2].valueMultiplier} times as many points as the plain '
           'letter and can hold ${t.stars[2].itemSlots} items.',
       'supply' => 'You and $cpu buy from one shared supply of letters, and '
           'each letter has a limited number of copies. If you both collect '
           'the same letter, there may not be enough copies for both of you '
-          'to make a $gold tile.',
+          'to forge a $gold tile.',
       'goldReward' => t.topStarRemovesStarter
-          ? 'When you make a $gold tile, you may also remove one of your '
+          ? 'When you forge a $gold tile, you may also remove one of your '
               'starting tiles from the game. With fewer starting tiles, you '
               'draw your better tiles more often.'
           : 'A $gold tile is the strongest tile in the game.',
@@ -940,21 +943,20 @@ abstract final class Strings {
       'locked' => 'Because you locked your shop, it kept its letters from '
           'last turn. You now have enough coins to buy the K.',
       'buyK' => 'Tap the K to buy it.',
-      'putIntoPlay4' => 'Now put the K into play. Tap the K on your bench, '
-          'then tap $putIntoPlay.',
-      'attach4' => 'Now attach the item you picked in the draft. Tap the '
+      'attach4' => 'The K is now on top of your bag, so you will draw it this '
+          'turn. Now attach the item you picked in the draft. Tap the '
           'item, then tap a bought tile that has a free item slot. An empty '
           'square in a tile\'s corner is a free slot. To read the items '
           'on a tile, press and hold the tile, or point at it with a mouse.',
       'sell' => 'The last button is $sell. To sell a bought tile, tap the '
-          'tile, then tap $sell. A tile on your bench sells for the full '
-          'price you paid. A tile in play sells for half. You cannot sell '
-          'starting tiles.',
+          'tile, then tap $sell. A tile you bought this turn sells for the '
+          'full price you paid. Any other tile sells for half. You cannot '
+          'sell starting tiles.',
       'spell4' => 'This time, the word is your choice. Spell any word of '
           '${t.minWordLength} or more letters, then tap $playWord.',
       'end' => 'You have now seen every part of the game. Remember: $match '
-          'copies of a letter make a $silver, and ${t.fuseCount(1)} '
-          '${silver}s make a $gold. The first player to reach 0 HP loses. '
+          'copies of a letter forge a $silver, and ${t.fuseCount(1)} '
+          '${silver}s forge a $gold. The first player to reach 0 HP loses. '
           'Tap $keepPlaying to finish this game against $cpu, or tap '
           '$titleScreen to leave.',
       _ => '',

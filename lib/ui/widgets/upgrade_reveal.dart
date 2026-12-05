@@ -9,7 +9,7 @@ import '../theme/game_layout.dart';
 import '../theme/game_theme.dart';
 import 'tile_view.dart';
 
-/// A match 3, shown big in the middle of the screen so nobody misses it:
+/// A forged tile, shown big in the middle of the screen so nobody misses it:
 /// the tile turns over from its old star to its new one (once per step of a
 /// chain: Lead → Silver → Gold), glows, holds a moment and fades away.
 /// A tap anywhere skips it. Plays once, when first built, then calls
@@ -26,7 +26,7 @@ class UpgradeReveal extends StatefulWidget {
     this.note,
   });
 
-  /// The tiles the match made, in order (a chain: a Silver, then a Gold).
+  /// The tiles forged, in order (a chain: a Silver, then a Gold).
   final List<Tile> tiles;
   final Tuning tuning;
   final VoidCallback onDone;

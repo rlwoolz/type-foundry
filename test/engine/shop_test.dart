@@ -108,10 +108,10 @@ void main() {
       final e = inShop();
       final p = e.state.activePlayer;
       expect(p.ownedShopLetters, isEmpty); // only starters so far
-      p.bench.add(lead(e, 'Q'));
+      p.bag.add(lead(e, 'Q'));
       p.discard.add(lead(e, 'K', star: 1));
       expect(p.ownedShopLetters, {'Q', 'K'});
-      expect(p.deck.length, e.t.starters.length + 1); // bench not included
+      expect(p.ownedTiles.length, e.t.starters.length + 2);
     });
 
     test('letters the player owns are favoured by ownedLetterWeight', () {
@@ -138,21 +138,19 @@ void main() {
       expect(share(favoured: true), closeTo(w / (w + n - 1), 0.01));
     });
 
-    test('favour counts what was in play when the turn began, not new buys',
+    test('favour counts what was owned when the turn began, not new buys',
         () {
       final e = newEngine();
       final me = e.state.active;
       final p = e.state.activePlayer;
-      p.bag.add(lead(e, 'K')); // in play before the turn
-      p.bench.add(lead(e, 'Q')); // owned, but never put into play
+      p.bag.add(lead(e, 'K')); // owned before the turn
       e.beginTurn();
       expect(e.shopFavoured(p), {'K'});
 
-      // Bought and put into play this turn: not favoured on a reroll.
+      // Bought this turn: not favoured on a reroll.
       p.coins = 100;
       offer(e, 'D');
       e.buy(0);
-      e.putIntoPlay(p.bench.firstWhere((x) => x.letter == 'D').id);
       e.reroll();
       expect(e.shopFavoured(p), {'K'});
       // A resume mid-shop keeps the same favour.
@@ -180,7 +178,7 @@ void main() {
       final e = newEngine(tuning: t);
       e.beginTurn();
       final p = e.state.activePlayer;
-      p.bench.add(lead(e, 'Q'));
+      p.bag.add(lead(e, 'Q'));
       expect(e.shopFavoured(p), {'Q'});
     });
 
@@ -189,7 +187,7 @@ void main() {
       final p = e.state.activePlayer;
       final gold = e.t.maxStar;
       p.discard.add(lead(e, 'E', star: gold));
-      p.bench.add(lead(e, 'R', star: gold - 1)); // a Silver: still offered
+      p.bag.add(lead(e, 'R', star: gold - 1)); // a Silver: still offered
       expect(e.shopExcluded(p), {'E'});
       var sawR = false;
       for (var i = 0; i < 300; i++) {
@@ -273,69 +271,79 @@ void main() {
   });
 
   group('buying', () {
-    test('buy pays, moves the tile to the bench and empties the slot', () {
+    test('buy pays, puts the tile on top of the bag and empties the slot',
+        () {
       final e = inShop(coins: 20);
       final p = e.state.activePlayer;
       final tile = p.shop[0]!;
       expect(e.buy(0), isNull);
       expect(p.coins, 20 - e.costOf(tile));
-      expect(p.bench.single.id, tile.id);
+      expect(p.bag.first.id, tile.id);
+      expect(p.boughtThisTurn, {tile.id});
       expect(p.shop[0], isNull);
       expect(e.buy(0), Failure.emptySlot);
+      // So it is drawn this turn.
+      e.endShop();
+      expect(p.hand.map((x) => x.id), contains(tile.id));
+      expect(p.boughtThisTurn, isEmpty);
     });
 
-    test('too poor and full bench are refused', () {
+    test('too poor is refused; there is no limit on tiles owned', () {
       final e = inShop(coins: 0);
       expect(e.buy(0), Failure.notEnoughCoins);
 
       final e2 = inShop();
       final p = e2.state.activePlayer;
-      for (var i = 0; i < e2.t.benchSize; i++) {
-        p.bench.add(lead(e2, 'Q'));
+      for (final l in ['Q', 'Z', 'X', 'J', 'K', 'W', 'V', 'Y']) {
+        offer(e2, l);
+        expect(e2.buy(0), isNull);
       }
-      offer(e2, 'E');
-      expect(e2.buy(0), Failure.benchFull);
+      expect(p.bag.length, e2.t.starters.length + 8);
+      // The last one bought is on top.
+      expect(p.bag.first.letter, 'Y');
     });
 
-    test('a full bench still accepts a buy that completes a match 3', () {
+    test('a save from before the bench was removed: bench tiles go on top '
+        'of the bag', () {
       final e = inShop();
-      final p = e.state.activePlayer;
-      p.bench.addAll([lead(e, 'E'), lead(e, 'E')]);
-      while (p.bench.length < e.t.benchSize) {
-        p.bench.add(lead(e, 'Q'));
-      }
-      offer(e, 'E');
-      expect(e.wouldFuse(0), isTrue);
-      expect(e.buy(0), isNull);
-      expect(e.lastFused.single.star, 1);
+      final me = e.state.active;
+      final json = jsonDecode(jsonEncode(e.state.toJson())) as Map<String, dynamic>;
+      final player = (json['players'] as List)[me] as Map<String, dynamic>;
+      player['bench'] = [lead(e, 'Q').toJson()];
+      final p = GameState.fromJson(json).players[me];
+      expect(p.bag.first.letter, 'Q');
+      expect(p.bag.length, e.t.starters.length + 1);
     });
   });
 
-  group('match 3', () {
-    test('all three on the bench: the Silver stays on the bench', () {
-      final e = inShop();
-      final p = e.state.activePlayer;
-      p.bench.addAll([lead(e, 'R'), lead(e, 'R')]);
-      offer(e, 'R');
-      e.buy(0);
-      expect(p.bench.length, 1);
-      expect(p.bench.single.letter, 'R');
-      expect(p.bench.single.star, 1);
-      expect(p.bench.single.baseValue(e.t),
-          e.t.rarities[e.t.rarityIndexOf('R')].baseValue * e.t.stars[1].valueMultiplier);
-    });
-
-    test('any copy in play: the Silver goes on top of the bag and is drawn',
+  group('forging', () {
+    test('three copies bought in one turn: the Silver is on top of the bag',
         () {
       final e = inShop();
       final p = e.state.activePlayer;
-      p.bench.add(lead(e, 'R'));
+      for (var i = 0; i < 3; i++) {
+        offer(e, 'R');
+        e.buy(0);
+      }
+      final silver = p.bag.first;
+      expect(silver.letter, 'R');
+      expect(silver.star, 1);
+      expect(p.ownedTiles.where((x) => !x.isStarter), [silver]);
+      expect(silver.baseValue(e.t),
+          e.t.rarities[e.t.rarityIndexOf('R')].baseValue * e.t.stars[1].valueMultiplier);
+    });
+
+    test('copies in the bag and the discard: the Silver goes on top of the '
+        'bag and is drawn', () {
+      final e = inShop();
+      final p = e.state.activePlayer;
+      p.bag.add(lead(e, 'R'));
       p.discard.add(lead(e, 'R'));
       offer(e, 'R');
+      expect(e.wouldFuse(0), isTrue);
       e.buy(0);
-      expect(p.bench, isEmpty);
       expect(p.bag.first.star, 1);
-      expect(p.discard.where((x) => x.letter == 'R'), isEmpty);
+      expect(p.ownedTiles.where((x) => x.letter == 'R' && !x.isStarter).length, 1);
       final silverId = p.bag.first.id;
       e.endShop();
       expect(p.hand.map((x) => x.id), contains(silverId));
@@ -345,16 +353,16 @@ void main() {
       final e = inShop();
       final p = e.state.activePlayer;
       for (var i = 0; i < e.t.fuseCount(1) - 1; i++) {
-        p.bench.add(lead(e, 'K', star: 1));
+        p.discard.add(lead(e, 'K', star: 1));
       }
       for (var i = 0; i < e.t.fuseCount(0) - 1; i++) {
-        p.bench.add(lead(e, 'K'));
+        p.discard.add(lead(e, 'K'));
       }
       offer(e, 'K');
       e.buy(0);
       expect(e.lastFused.map((x) => x.star), [1, 2]);
-      expect(p.bench.single.star, 2);
-      expect(e.copiesIn(p.bench.single), e.t.copiesInStar(2));
+      expect(p.bag.first.star, 2);
+      expect(e.copiesIn(p.bag.first), e.t.copiesInStar(2));
     });
 
     test('two Silvers make a Gold with the shipped tuning', () {
@@ -369,14 +377,15 @@ void main() {
       final p = e.state.activePlayer;
       final a = lead(e, 'S')..items.add('serif');
       final b = lead(e, 'S')..items.add('gilded');
-      p.bench.addAll([a, b]);
+      p.discard.addAll([a, b]);
       offer(e, 'S');
       p.shop[0]!.items.add('lucky');
       e.buy(0);
-      final silver = p.bench.single;
-      // Items keep their order; the Silver has 2 slots, so the third goes back.
-      expect(silver.items, ['serif', 'gilded']);
-      expect(p.itemTray, ['lucky']);
+      final silver = p.bag.first;
+      // The copies are taken bag first, then the discard; the Silver has 2
+      // slots, so the third item goes back.
+      expect(silver.items, ['lucky', 'serif']);
+      expect(p.itemTray, ['gilded']);
       expect(e.lastReturnedItems, 1);
     });
 
@@ -385,7 +394,7 @@ void main() {
       final e = inShop();
       final p = e.state.activePlayer;
       p.bag.add(lead(e, 'S', star: 1)..items.addAll(['serif', 'gilded']));
-      p.bench.addAll([
+      p.discard.addAll([
         lead(e, 'S')..items.add('lucky'),
         lead(e, 'S')..items.add('magnet'),
       ]);
@@ -406,7 +415,7 @@ void main() {
       final e = inShop();
       final p = e.state.activePlayer;
       // The bag already holds a starter E.
-      p.bench.add(lead(e, 'E'));
+      p.discard.add(lead(e, 'E'));
       offer(e, 'E');
       expect(e.wouldFuse(0), isFalse);
       e.buy(0);
@@ -414,28 +423,93 @@ void main() {
     });
   });
 
-  group('selling and playing', () {
-    test('bench sells at full price, in play at half (rounded down)', () {
-      final e = inShop(coins: 0);
+  group('selling', () {
+    test('a tile bought this turn sells at full price, any other at half '
+        '(rounded down)', () {
+      final e = inShop(coins: 100);
       final p = e.state.activePlayer;
-      final k = lead(e, 'K'); // rare
-      final silverK = lead(e, 'K', star: 1);
-      final d = lead(e, 'D'); // uncommon
-      p.bench.addAll([k, silverK]);
-      p.bag.add(d);
-      final cost = e.t.rarities[e.t.rarityIndexOf('K')].cost;
+      final t = e.t;
+      expect(t.sellRefundSameTurn, 1.0);
+      final cost = t.rarities[t.rarityIndexOf('K')].cost;
+      final old = lead(e, 'D'); // uncommon, owned before this turn
+      p.discard.add(old);
 
+      offer(e, 'K');
+      e.buy(0);
+      final k = p.bag.first;
+      expect(e.boughtThisTurn(k), isTrue);
+      expect(e.sellValue(k), cost);
+      var coins = p.coins;
       final poolK = e.pool.count('K');
-      e.sell(k.id);
-      expect(p.coins, cost);
-      e.sell(silverK.id);
-      expect(p.coins, cost + cost * e.t.copiesInStar(1));
-      expect(e.pool.count('K'), poolK + 1 + e.t.copiesInStar(1));
+      expect(e.sell(k.id), isNull);
+      expect(p.coins, coins + cost);
+      expect(e.pool.count('K'), poolK + 1);
+      expect(p.boughtThisTurn, isEmpty);
 
-      final before = p.coins;
-      e.sell(d.id);
+      coins = p.coins;
+      e.sell(old.id);
       expect(p.coins,
-          before + (e.t.rarities[e.t.rarityIndexOf('D')].cost * e.t.sellRefundInPlay).floor());
+          coins + (t.rarities[t.rarityIndexOf('D')].cost * t.sellRefund).floor());
+    });
+
+    test('a Silver forged from three copies bought this turn sells in full; '
+        'with an older copy it sells at half', () {
+      final e = inShop(coins: 100);
+      final p = e.state.activePlayer;
+      final t = e.t;
+      final cost = t.rarities[t.rarityIndexOf('K')].cost;
+      for (var i = 0; i < 3; i++) {
+        offer(e, 'K');
+        e.buy(0);
+      }
+      final silver = p.bag.first;
+      expect(silver.star, 1);
+      expect(p.boughtThisTurn, {silver.id});
+      expect(e.sellValue(silver), cost * t.copiesInStar(1));
+
+      p.discard.add(lead(e, 'W')); // owned before this turn
+      for (var i = 0; i < 2; i++) {
+        offer(e, 'W');
+        e.buy(0);
+      }
+      final mixed = p.bag.first;
+      expect(mixed.letter, 'W');
+      expect(mixed.star, 1);
+      expect(e.boughtThisTurn(mixed), isFalse);
+      expect(p.boughtThisTurn, {silver.id});
+      final costW = t.rarities[t.rarityIndexOf('W')].cost;
+      expect(e.sellValue(mixed),
+          (costW * t.copiesInStar(1) * t.sellRefund).floor());
+    });
+
+    test('after the draw, a tile bought this turn sells at half; the save '
+        'keeps what was bought this turn', () {
+      final e = inShop(coins: 100);
+      final me = e.state.active;
+      final p = e.state.activePlayer;
+      offer(e, 'K');
+      e.buy(0);
+      final k = p.bag.first;
+      final full = e.sellValue(k);
+      final resumed =
+          GameState.fromJson(jsonDecode(jsonEncode(e.state.toJson())));
+      expect(resumed.players[me].boughtThisTurn, {k.id});
+
+      e.endShop();
+      e.pass();
+      while (!(e.state.phase == Phase.shop && e.state.active == me)) {
+        if (e.state.phase == Phase.showdown) {
+          e.continueFromShowdown();
+        } else if (e.state.phase == Phase.handoff) {
+          e.beginTurn();
+        } else if (e.state.phase == Phase.shop) {
+          e.endShop();
+        } else {
+          e.pass();
+        }
+      }
+      expect(e.boughtThisTurn(k), isFalse);
+      expect(e.sellValue(k), lessThan(full));
     });
 
     test('starters cannot be sold; sold items return to the tray', () {
@@ -443,22 +517,10 @@ void main() {
       final p = e.state.activePlayer;
       expect(e.sell(p.bag.first.id), Failure.cannotSellStarter);
       final x = lead(e, 'Z')..items.add('magnet');
-      p.bench.add(x);
+      p.discard.add(x);
       e.sell(x.id);
       expect(p.itemTray, ['magnet']);
       expect(e.sell(99999), Failure.tileNotFound);
-    });
-
-    test('put into play moves a bench tile to the top of the bag', () {
-      final e = inShop(coins: 20);
-      final p = e.state.activePlayer;
-      e.buy(0);
-      final id = p.bench.single.id;
-      expect(e.putIntoPlay(id), isNull);
-      expect(p.bench, isEmpty);
-      expect(p.bag.first.id, id);
-      e.endShop();
-      expect(p.hand.map((x) => x.id), contains(id));
     });
 
     test('shop actions are refused outside the shop phase', () {
@@ -466,6 +528,49 @@ void main() {
       expect(e.reroll(), Failure.wrongPhase);
       expect(e.buy(0), Failure.wrongPhase);
       expect(e.toggleLock(), Failure.wrongPhase);
+    });
+  });
+
+  group('the bag', () {
+    test('tilesLeft counts the bag; a refill during the draw is flagged '
+        'until the next draw', () {
+      final e = inShop();
+      final me = e.state.active;
+      final p = e.state.activePlayer;
+      final all = e.t.starters.length;
+      expect(p.tilesLeft, all);
+      expect(p.bagRefilled, isFalse);
+      e.endShop();
+      e.pass();
+      // Back in the shop: the hand went to the discard.
+      void toMyShop() {
+        while (!(e.state.phase == Phase.shop && e.state.active == me)) {
+          if (e.state.phase == Phase.showdown) {
+            e.continueFromShowdown();
+          } else if (e.state.phase == Phase.handoff) {
+            e.beginTurn();
+          } else if (e.state.phase == Phase.shop) {
+            e.endShop();
+          } else {
+            e.pass();
+          }
+        }
+      }
+
+      toMyShop();
+      expect(p.tilesLeft, all - e.t.handSize);
+      expect(p.bagRefilled, isFalse);
+      // The second draw runs the bag out (8 starters, 5 a turn).
+      e.endShop();
+      expect(p.bagRefilled, isTrue);
+      final resumed =
+          GameState.fromJson(jsonDecode(jsonEncode(e.state.toJson())));
+      expect(resumed.players[me].bagRefilled, isTrue);
+      e.pass();
+      toMyShop();
+      expect(p.bagRefilled, isTrue); // the shop can say so
+      // What the refill put back, less the tiles drawn after it.
+      expect(p.tilesLeft, e.t.handSize - (2 * e.t.handSize - all));
     });
   });
 
@@ -520,8 +625,8 @@ void main() {
           e.buy(i);
         }
         e.reroll();
-        if (p.bench.isNotEmpty) e.putIntoPlay(p.bench.first.id);
-        if (p.bench.length > 2) e.sell(p.bench.last.id);
+        final bought = p.ownedTiles.where((x) => !x.isStarter).toList();
+        if (bought.length > 2) e.sell(bought.last.id);
         expect(totalCopies(e), full);
         e.endShop();
         e.pass();

@@ -21,7 +21,7 @@ List<Tile> showOrder(Iterable<Tile> tiles) {
 }
 
 /// A look at every tile [player] owns, over the screen it was opened from
-/// (dimmed behind it): what they draw from, and their bench. Each tile shows
+/// (dimmed behind it): their bag. Each tile shows
 /// its item slots; hover or hold one to read its items. Close, or a tap
 /// outside the panel, hides it.
 class TilesPanel extends StatelessWidget {
@@ -88,11 +88,7 @@ class TilesPanel extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               SizedBox(height: gap),
-              row(Strings.inPlayRow, showOrder(player.deck)),
-              if (player.bench.isNotEmpty) ...[
-                SizedBox(height: pad),
-                row(Strings.benchRow, player.bench),
-              ],
+              row(Strings.bagRow, showOrder(player.ownedTiles)),
             ],
           ),
           actions: [

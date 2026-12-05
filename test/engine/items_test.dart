@@ -293,7 +293,7 @@ void main() {
       final p = e.state.activePlayer;
       p.itemTray.add('serif');
       final mine = _tile('K', t);
-      p.bench.add(mine);
+      p.discard.add(mine);
       expect(e.attachItem('serif', mine.id), Failure.wrongPhase);
       e.beginTurn();
       expect(e.attachItem('serif', p.bag.first.id), Failure.cannotHoldItems);
@@ -312,7 +312,7 @@ void main() {
       expect(e.attachItem('gilded', k.id), Failure.noFreeSlot);
     });
 
-    test('a tile holds one of each item; a match 3 sends a repeat back', () {
+    test('a tile holds one of each item; forging sends a repeat back', () {
       final e = _spelling((t) => [shopTile(_nextId++, 'K', t, star: 1)]);
       final p = e.state.activePlayer;
       p.itemTray.addAll(['lucky', 'lucky', 'serif']);
@@ -342,7 +342,7 @@ void main() {
       e.beginTurn();
       final p = e.state.activePlayer;
       final k = shopTile(_nextId++, 'K', loose, star: 1);
-      p.bench.add(k);
+      p.discard.add(k);
       p.itemTray.addAll(['lucky', 'lucky']);
       expect(e.attachItem('lucky', k.id), isNull);
       expect(e.attachItem('lucky', k.id), isNull);

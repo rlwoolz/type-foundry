@@ -3,7 +3,6 @@ import 'package:flutter/foundation.dart';
 import '../../engine/game_script.dart';
 import '../../engine/game_state.dart';
 import '../../engine/player_state.dart';
-import '../../engine/tile.dart';
 import '../game_controller.dart';
 import '../strings.dart';
 import 'tutorial.dart';
@@ -133,16 +132,10 @@ class TutorialDirector extends ChangeNotifier {
     final st = c.state;
     final p = _me;
     final mine = st.active == me;
-    bool has(Iterable<Tile> tiles) =>
-        tiles.any((x) => x.letter == s.letter && !x.isStarter);
     switch (s.until) {
       case TutorialUntil.next:
       case TutorialUntil.end:
         return false;
-      case TutorialUntil.onBench:
-        return has(p.bench);
-      case TutorialUntil.inPlay:
-        return has(p.deck);
       case TutorialUntil.owns:
         return p.ownedTiles
                 .where((x) => x.letter == s.letter && !x.isStarter)

@@ -105,7 +105,6 @@ class Tuning {
     required this.handSize,
     required this.handSizePerUpgradedLetter,
     required this.maxHandSize,
-    required this.benchSize,
     required this.shopSize,
     required this.minWordLength,
     required this.noRepeatWords,
@@ -125,8 +124,8 @@ class Tuning {
     required this.marginMinDifference,
     required this.lengthMultipliers,
     required this.maxExtraDraw,
-    required this.sellRefundFromBench,
-    required this.sellRefundInPlay,
+    required this.sellRefundSameTurn,
+    required this.sellRefund,
     required this.draftRounds,
     required this.draftSize,
     required this.oneOfEachItemPerTile,
@@ -146,13 +145,11 @@ class Tuning {
   /// Tiles drawn each turn at the start of the game. See [handSizeFor].
   final int handSize;
 
-  /// Extra tiles drawn for each different letter the player has in play at
-  /// the second star or above (a Silver or Gold letter; the bench does not
-  /// count), up to [maxHandSize].
+  /// Extra tiles drawn for each different letter the player owns at the
+  /// second star or above (a Silver or Gold letter), up to [maxHandSize].
   final int handSizePerUpgradedLetter;
   final int maxHandSize;
 
-  final int benchSize;
   final int shopSize;
   final int minWordLength;
   final bool noRepeatWords;
@@ -183,13 +180,16 @@ class Tuning {
   final List<LengthMultiplier> lengthMultipliers;
   final int maxExtraDraw;
 
-  final double sellRefundFromBench;
-  final double sellRefundInPlay;
+  /// The share of its price a sold tile pays back: [sellRefundSameTurn]
+  /// for a tile bought this turn (until the player draws), else
+  /// [sellRefund].
+  final double sellRefundSameTurn;
+  final double sellRefund;
 
   final List<int> draftRounds;
   final int draftSize;
 
-  /// True: a tile can't hold two of the same item. A match 3 sends a
+  /// True: a tile can't hold two of the same item. Forging sends a
   /// repeat back to the tray.
   final bool oneOfEachItemPerTile;
 
@@ -221,11 +221,10 @@ class Tuning {
   /// the pool. 1 means no favour.
   final double ownedLetterWeight;
 
-  /// True: [ownedLetterWeight] favours only letters the player had in play
-  /// (bag, hand or discard) when their turn began, so a tile bought or put
-  /// into play this turn counts from their next turn (rerolling right after
-  /// a buy gains nothing). False: every owned shop letter, bench included,
-  /// counts at once.
+  /// True: [ownedLetterWeight] favours only letters the player owned when
+  /// their turn began, so a tile bought this turn counts from their next
+  /// turn (rerolling right after a buy gains nothing). False: every owned
+  /// shop letter counts at once.
   final bool favourFromNextTurn;
 
   /// True: once a player owns a tile of a letter at the top star (Gold),
@@ -243,7 +242,6 @@ class Tuning {
     'handSize': 5,
     'handSizePerUpgradedLetter': 1,
     'maxHandSize': 9,
-    'benchSize': 5,
     'shopSize': 5,
     'minWordLength': 3,
     'noRepeatWords': true,
@@ -273,8 +271,8 @@ class Tuning {
       {'minLength': 9, 'multiplier': 2.5},
     ],
     'maxExtraDraw': 1,
-    'sellRefundFromBench': 1.0,
-    'sellRefundInPlay': 0.5,
+    'sellRefundSameTurn': 1.0,
+    'sellRefund': 0.5,
     'draftRounds': [3, 6, 9, 12],
     'draftSize': 4,
     'oneOfEachItemPerTile': true,
@@ -332,7 +330,6 @@ class Tuning {
       handSize: i('handSize'),
       handSizePerUpgradedLetter: i('handSizePerUpgradedLetter'),
       maxHandSize: i('maxHandSize'),
-      benchSize: i('benchSize'),
       shopSize: i('shopSize'),
       minWordLength: i('minWordLength'),
       noRepeatWords: v('noRepeatWords') as bool,
@@ -355,8 +352,8 @@ class Tuning {
           maps('lengthMultipliers').map(LengthMultiplier.fromJson).toList()
             ..sort((a, b) => a.minLength.compareTo(b.minLength)),
       maxExtraDraw: i('maxExtraDraw'),
-      sellRefundFromBench: d('sellRefundFromBench'),
-      sellRefundInPlay: d('sellRefundInPlay'),
+      sellRefundSameTurn: d('sellRefundSameTurn'),
+      sellRefund: d('sellRefund'),
       draftRounds: ints('draftRounds'),
       draftSize: i('draftSize'),
       oneOfEachItemPerTile: v('oneOfEachItemPerTile') as bool,
@@ -381,7 +378,6 @@ class Tuning {
         'handSize': handSize,
         'handSizePerUpgradedLetter': handSizePerUpgradedLetter,
         'maxHandSize': maxHandSize,
-        'benchSize': benchSize,
         'shopSize': shopSize,
         'minWordLength': minWordLength,
         'noRepeatWords': noRepeatWords,
@@ -401,8 +397,8 @@ class Tuning {
         'marginMinDifference': marginMinDifference,
         'lengthMultipliers': lengthMultipliers.map((e) => e.toJson()).toList(),
         'maxExtraDraw': maxExtraDraw,
-        'sellRefundFromBench': sellRefundFromBench,
-        'sellRefundInPlay': sellRefundInPlay,
+        'sellRefundSameTurn': sellRefundSameTurn,
+        'sellRefund': sellRefund,
         'draftRounds': draftRounds,
         'draftSize': draftSize,
         'oneOfEachItemPerTile': oneOfEachItemPerTile,
@@ -485,7 +481,7 @@ class Tuning {
   }
 
   /// Tiles drawn each turn by a player who has [upgradedLetters] different
-  /// letters in play at Silver or above.
+  /// letters owned at Silver or above.
   int handSizeFor(int upgradedLetters) =>
       (handSize + handSizePerUpgradedLetter * upgradedLetters)
           .clamp(handSize, maxHandSize);

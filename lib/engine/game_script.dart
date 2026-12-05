@@ -51,7 +51,8 @@ class ScriptedRound {
   final List<String>? rerollShop;
   final String? rerollItem;
 
-  /// Letters the person draws, in order.
+  /// Letters the person draws, in the order the hand shows them (see
+  /// [GameEngine.stageDraw]).
   final List<String>? draw;
 
   /// The word the person is asked to spell (null: their choice).
@@ -89,8 +90,8 @@ class ScriptedRound {
       );
 }
 
-/// The computer's turn in a script: its shop, what it buys (each bought
-/// tile goes into play), what it draws and the word it plays.
+/// The computer's turn in a script: its shop, what it buys, what it draws
+/// and the word it plays.
 class ScriptedTurn {
   const ScriptedTurn({
     this.shop = const [],
@@ -192,9 +193,7 @@ class TutorialScript extends GameScript {
     e.stageShop(p, turn.shop);
     for (final letter in turn.buy) {
       final slot = p.shop.indexWhere((x) => x?.letter == letter);
-      if (slot < 0 || e.buy(slot) != null) continue;
-      final bought = p.bench.where((x) => x.letter == letter).lastOrNull;
-      if (bought != null) e.putIntoPlay(bought.id);
+      if (slot >= 0) e.buy(slot);
     }
     e.stageDraw(p, turn.draw);
     e.endShop();

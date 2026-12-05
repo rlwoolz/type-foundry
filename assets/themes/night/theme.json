@@ -113,7 +113,7 @@
     "shopButtonWidth": 2.7,
     "shopColumnGap": 0.5,
     "shopMessageGap": 0.5,
-    "inPlayTile": 0.5,
+    "bagTile": 0.5,
 
     "slotMark": 0.12,
     "slotMarkGap": 0.02,

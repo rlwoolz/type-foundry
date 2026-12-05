@@ -2,7 +2,6 @@
   "handSize": 5,
   "handSizePerUpgradedLetter": 1,
   "maxHandSize": 9,
-  "benchSize": 5,
   "shopSize": 5,
   "minWordLength": 3,
   "noRepeatWords": true,
@@ -37,8 +36,8 @@
   ],
   "maxExtraDraw": 1,
 
-  "sellRefundFromBench": 1.0,
-  "sellRefundInPlay": 0.5,
+  "sellRefundSameTurn": 1.0,
+  "sellRefund": 0.5,
 
   "draftRounds": [3, 6, 9, 12],
   "draftSize": 4,

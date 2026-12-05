@@ -241,7 +241,7 @@ void main() {
     // Silver A (6, starter A too), K (5), E (2, starter E too), U (2).
     final a = shopTile(900, 'A', t, star: 1), k = shopTile(901, 'K', t);
     final ee = shopTile(902, 'E', t), u = shopTile(903, 'U', t);
-    p.bench
+    p.discard
       ..clear()
       ..addAll([a, k, ee, u]);
     p.itemTray

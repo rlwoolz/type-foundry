@@ -8,12 +8,6 @@ enum TutorialUntil {
   /// The last step: the player keeps playing or leaves.
   end,
 
-  /// A tile of [TutorialStep.letter] is on the bench.
-  onBench,
-
-  /// A bought tile of [TutorialStep.letter] is in play.
-  inPlay,
-
   /// The player owns [TutorialStep.count] bought tiles of the letter.
   owns,
 
@@ -41,7 +35,7 @@ enum TutorialUntil {
   /// The player's shop is open.
   myShop,
 
-  /// The match-3 reveal is over.
+  /// The forge reveal is over.
   revealDone,
 
   /// The player has rerolled.

@@ -145,8 +145,8 @@ class ItemTray extends StatelessWidget {
                     itemId: items[i],
                     selected: selected == i,
                     onTap: () => onTap(i),
-                    // The tiles to attach to are above the tray (In play
-                    // and the bench, or the hand): keep the card off them.
+                    // The tiles to attach to are above the tray (the Bag row
+                    // or the hand): keep the card off them.
                     cardBelow: true,
                   ),
               ],

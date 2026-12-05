@@ -29,7 +29,6 @@ class PlayerState {
     List<Tile>? bag,
     List<Tile>? discard,
     List<Tile>? hand,
-    List<Tile>? bench,
     List<String>? itemTray,
     List<String>? wordsPlayed,
     List<Tile?>? shop,
@@ -43,13 +42,15 @@ class PlayerState {
     this.botLevel,
     this.botSeed = 0,
     this.favouredLetters,
+    Set<int>? boughtThisTurn,
+    this.bagRefilled = false,
   })  : bag = bag ?? [],
         discard = discard ?? [],
         hand = hand ?? [],
-        bench = bench ?? [],
         itemTray = itemTray ?? [],
         wordsPlayed = wordsPlayed ?? [],
-        shop = shop ?? [];
+        shop = shop ?? [],
+        boughtThisTurn = boughtThisTurn ?? {};
 
   String name;
   int hp;
@@ -75,7 +76,7 @@ class PlayerState {
   /// bought). See `Tuning.shopItemFromRound`.
   String? shopItem;
 
-  /// Shop letters this player had in play when their latest turn began:
+  /// Shop letters this player owned when their latest turn began:
   /// the letters their shop favours this turn when
   /// `Tuning.favourFromNextTurn` is on. Null before their first turn (and
   /// in saves from before this rule).
@@ -101,8 +102,16 @@ class PlayerState {
   final List<Tile> bag;
   final List<Tile> discard;
   final List<Tile> hand;
-  final List<Tile> bench;
   final List<String> itemTray;
+
+  /// Ids of the tiles this player bought in the shop phase they are in.
+  /// They sell back at `Tuning.sellRefundSameTurn` until the player draws.
+  /// A fused tile is in here only if every copy it was made from was.
+  final Set<int> boughtThisTurn;
+
+  /// True if this player's bag ran out and was refilled from the discard
+  /// since their last shop phase ended (so their next shop can say so).
+  bool bagRefilled;
 
   /// Lower-case words this player has played this game.
   final List<String> wordsPlayed;
@@ -117,7 +126,9 @@ class PlayerState {
         'bag': tilesToJson(bag),
         'discard': tilesToJson(discard),
         'hand': tilesToJson(hand),
-        'bench': tilesToJson(bench),
+        if (boughtThisTurn.isNotEmpty)
+          'boughtThisTurn': (boughtThisTurn.toList()..sort()),
+        if (bagRefilled) 'bagRefilled': true,
         'itemTray': itemTray,
         'wordsPlayed': wordsPlayed,
         'shop': [for (final t in shop) t?.toJson()],
@@ -134,36 +145,24 @@ class PlayerState {
           'favoured': (favouredLetters!.toList()..sort()),
       };
 
-  /// Every shop tile and starter this player owns (not the shop offers).
-  Iterable<Tile> get ownedTiles => [...hand, ...bag, ...discard, ...bench];
+  /// Every tile this player owns (not the shop offers): hand, bag and
+  /// discard.
+  Iterable<Tile> get ownedTiles => [...hand, ...bag, ...discard];
 
-  /// Every tile this player draws from: hand, bag and discard (not bench).
-  Iterable<Tile> get deck => [...hand, ...bag, ...discard];
+  /// Tiles still to draw before the bag is refilled: the bag, and any tiles
+  /// kept in hand.
+  int get tilesLeft => bag.length + hand.length;
 
-  /// Letters of the shop tiles this player owns, any zone and star.
-  /// Starters do not count (they never fuse).
+  /// Letters of the shop tiles this player owns, any star. Starters do not
+  /// count (they never fuse).
   Set<String> get ownedShopLetters => {
         for (final x in ownedTiles)
           if (!x.isStarter) x.letter,
       };
 
-  /// Letters of the shop tiles this player has in play (hand, bag,
-  /// discard; not the bench).
-  Set<String> get inPlayShopLetters => {
-        for (final x in deck)
-          if (!x.isStarter) x.letter,
-      };
-
-  /// Letters this player owns a shop tile of at [star] or higher, any zone.
+  /// Letters this player owns a shop tile of at [star] or higher.
   Set<String> lettersAtStar(int star) => {
         for (final x in ownedTiles)
-          if (!x.isStarter && x.star >= star) x.letter,
-      };
-
-  /// Letters this player has a shop tile of at [star] or higher in play
-  /// (hand, bag, discard; not the bench).
-  Set<String> lettersInPlayAtStar(int star) => {
-        for (final x in deck)
           if (!x.isStarter && x.star >= star) x.letter,
       };
 
@@ -171,10 +170,13 @@ class PlayerState {
         name: j['name'] as String,
         hp: j['hp'] as int,
         coins: j['coins'] as int,
-        bag: tilesFromJson(j['bag']),
+        // A save from before the bench was removed: its bench tiles go on
+        // top of the bag.
+        bag: [...tilesFromJson(j['bench'] ?? const []), ...tilesFromJson(j['bag'])],
         discard: tilesFromJson(j['discard']),
         hand: tilesFromJson(j['hand']),
-        bench: tilesFromJson(j['bench']),
+        boughtThisTurn: Set<int>.from((j['boughtThisTurn'] ?? const []) as List),
+        bagRefilled: (j['bagRefilled'] ?? false) as bool,
         itemTray: List<String>.from(j['itemTray'] as List),
         wordsPlayed: List<String>.from(j['wordsPlayed'] as List),
         shop: [
