@@ -260,7 +260,7 @@ class TurnScreen extends StatelessWidget {
             GameButton(
               label: Strings.cancel,
               kind: GameButtonKind.secondary,
-              small: true,
+              size: GameButtonSize.small,
               onPressed: () => Navigator.of(context).pop(),
             ),
           ],

@@ -111,7 +111,10 @@
     "coinText": 0.55,
     "coinBorder": 0.07,
     "rowLabel": 1.3,
-    "shopButtonWidth": 3.2,
+    "shopButtonWidth": 2.7,
+    "shopButtonHeight": 0.55,
+    "shopButtonPadding": 0.2,
+    "shopButtonText": 0.24,
     "shopColumnGap": 0.5,
     "inPlayTile": 0.5,
 

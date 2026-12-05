@@ -254,6 +254,7 @@ class ShopScreen extends StatelessWidget {
           id: TutorialIds.shopReroll,
           child: GameButton(
             width: buttonWidth,
+            size: GameButtonSize.shop,
             kind: GameButtonKind.secondary,
             label: p.freeRerolls > 0
                 ? Strings.rerollFree
@@ -266,6 +267,7 @@ class ShopScreen extends StatelessWidget {
           id: TutorialIds.shopLock,
           child: GameButton(
             width: buttonWidth,
+            size: GameButtonSize.shop,
             kind: GameButtonKind.secondary,
             label: p.shopLocked ? Strings.unlockShop : Strings.lockShop,
             onPressed: c.toggleLock,
@@ -276,6 +278,7 @@ class ShopScreen extends StatelessWidget {
           id: TutorialIds.shopPutIntoPlay,
           child: GameButton(
             width: buttonWidth,
+            size: GameButtonSize.shop,
             kind: GameButtonKind.secondary,
             label: Strings.putIntoPlay,
             onPressed: onBench && selected != null
@@ -288,6 +291,7 @@ class ShopScreen extends StatelessWidget {
           id: TutorialIds.shopSell,
           child: GameButton(
             width: buttonWidth,
+            size: GameButtonSize.shop,
             kind: GameButtonKind.secondary,
             label: selected == null
                 ? Strings.sell
@@ -410,6 +414,7 @@ class ShopScreen extends StatelessWidget {
                             id: TutorialIds.shopDraw,
                             child: GameButton(
                               width: buttonWidth,
+                              size: GameButtonSize.shop,
                               label: Strings.drawCount(e.handSizeOf(p) +
                                   p.extraDraw.clamp(0, t.maxExtraDraw)),
                               onPressed: c.endShop,

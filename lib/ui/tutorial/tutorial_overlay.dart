@@ -156,7 +156,7 @@ class _TutorialOverlayState extends State<TutorialOverlay> {
                     key: const ValueKey('end-tutorial'),
                     label: Strings.endTutorial,
                     kind: GameButtonKind.secondary,
-                    small: true,
+                    size: GameButtonSize.small,
                     onPressed: widget.director.leave,
                   ),
                 ),
@@ -194,19 +194,19 @@ class _Bubble extends StatelessWidget {
           GameButton(
             label: Strings.titleScreen,
             kind: GameButtonKind.secondary,
-            small: true,
+            size: GameButtonSize.small,
             onPressed: director.leave,
           ),
           GameButton(
             label: Strings.keepPlaying,
-            small: true,
+            size: GameButtonSize.small,
             onPressed: () => director.keepPlaying(),
           ),
         ],
       TutorialUntil.next => [
           GameButton(
               label: Strings.tutorialNext,
-              small: true,
+              size: GameButtonSize.small,
               onPressed: director.next),
         ],
       _ => <Widget>[],

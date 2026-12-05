@@ -35,7 +35,7 @@ Future<bool> confirmAction(
             child: GameButton(
               label: Strings.cancel,
               kind: GameButtonKind.secondary,
-              small: true,
+              size: GameButtonSize.small,
               onPressed: () => Navigator.of(ctx).pop(false),
             ),
           ),
@@ -43,7 +43,7 @@ Future<bool> confirmAction(
             id: TutorialIds.dialogConfirm,
             child: GameButton(
               label: confirmLabel,
-              small: true,
+              size: GameButtonSize.small,
               onPressed: () => Navigator.of(ctx).pop(true),
             ),
           ),
