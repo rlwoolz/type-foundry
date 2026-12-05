@@ -59,6 +59,7 @@ class ItemTile extends StatelessWidget {
     this.selected = false,
     this.onTap,
     this.explain = true,
+    this.cardBelow = false,
   });
 
   final String itemId;
@@ -70,6 +71,9 @@ class ItemTile extends StatelessWidget {
 
   /// Whether hovering or holding shows the item card.
   final bool explain;
+
+  /// Shows the card below the item rather than above it.
+  final bool cardBelow;
 
   @override
   Widget build(BuildContext context) {
@@ -95,6 +99,7 @@ class ItemTile extends StatelessWidget {
     return PeekTouch(
       onTap: onTap,
       peek: explain ? (context) => ItemPeekCard(items: [itemId]) : null,
+      below: cardBelow,
       child: tile,
     );
   }
@@ -140,6 +145,9 @@ class ItemTray extends StatelessWidget {
                     itemId: items[i],
                     selected: selected == i,
                     onTap: () => onTap(i),
+                    // The tiles to attach to are above the tray (In play
+                    // and the bench, or the hand): keep the card off them.
+                    cardBelow: true,
                   ),
               ],
             ),

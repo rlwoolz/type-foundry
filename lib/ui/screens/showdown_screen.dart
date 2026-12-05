@@ -248,7 +248,9 @@ class _ShowdownScreenState extends State<ShowdownScreen> {
                         ]),
                         style: layout.textStyle('smallText', theme.textMuted)),
                     // How the tapped tile scored (or how to see it).
-                    Padding(
+                    TutorialTarget(
+                      id: TutorialIds.showdownTile,
+                      child: Padding(
                       key: const ValueKey('tile-detail'),
                       padding: EdgeInsets.only(top: layout.px('tileGap')),
                       child: Column(
@@ -266,6 +268,7 @@ class _ShowdownScreenState extends State<ShowdownScreen> {
                                         : null)),
                         ],
                       ),
+                    ),
                     ),
                   ],
                 ),

@@ -117,7 +117,10 @@ class _LexiCastAppState extends State<LexiCastApp> {
               child: Listener(
                 behavior: HitTestBehavior.translucent,
                 onPointerDown: (_) => widget.sounds.unlock(),
-                child: OrientationGate(child: TutorialLayer(child: child!)),
+                // Item cards (`PeekTouch`) go in this overlay, above the
+                // tutorial's dimming, so they can always be read.
+                child: OrientationGate(
+                    child: Overlay.wrap(child: TutorialLayer(child: child!))),
               ),
             ),
           ),

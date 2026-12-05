@@ -50,6 +50,7 @@
     { "id": "play", "targets": ["spell.play"], "until": "submitted" },
     { "id": "watch", "hidden": true, "until": "showdownDone" },
     { "id": "tapTile", "targets": ["showdown.words"], "until": "tileExplained" },
+    { "id": "tileScore", "targets": ["showdown.tile"], "until": "next" },
     { "id": "result", "targets": ["showdown.result", "showdown.hp"], "until": "next" },
     { "id": "income", "targets": ["showdown.result"], "until": "next" },
     { "id": "nextRound", "targets": ["showdown.next"], "until": "round", "round": 2 },
@@ -81,6 +82,7 @@
     { "id": "play3", "targets": ["spell.play"], "until": "submitted" },
     { "id": "watch3", "hidden": true, "until": "showdownDone" },
     { "id": "tapTile3", "targets": ["showdown.words"], "until": "tileExplained" },
+    { "id": "tileScore3", "targets": ["showdown.tile"], "until": "next" },
     { "id": "result3", "targets": ["showdown.result", "showdown.hp"], "until": "next" },
     { "id": "toDraft", "targets": ["showdown.next"], "until": "drafting" },
 

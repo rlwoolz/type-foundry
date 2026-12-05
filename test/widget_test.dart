@@ -1217,6 +1217,33 @@ void main() {
       final x = me.ownedTiles
           .firstWhere((x) => x.letter == letter && !x.isStarter);
       final zone = me.bench.contains(x) ? 'bench' : 'deck';
+      // Holding the item shows its card off the tiles it can go on, and
+      // above the tutorial's dimming.
+      final finger = await tester.startGesture(tester.getCenter(_keyed('tray-')));
+      await tester.pump(assets.theme.duration('peekHold') * 2);
+      final card = find.byType(ItemPeekCard);
+      expect(card, findsOneWidget);
+      // Below the item or beside it (the test font is too wide to say
+      // more: its card is much taller than the real one).
+      final cardRect = tester.getRect(card);
+      final itemRect = tester.getRect(_keyed('tray-'));
+      expect(
+          cardRect.top >= itemRect.bottom ||
+              cardRect.left >= itemRect.right ||
+              cardRect.right <= itemRect.left,
+          isTrue,
+          reason: '$id: card $cardRect, item $itemRect');
+      // Drawn outside the tutorial layer (which holds the dimming), so on
+      // top of it.
+      final layerBox = tester.renderObject(find.byType(TutorialLayer));
+      var inLayer = false;
+      for (RenderObject? r = tester.renderObject(card); r != null; r = r.parent) {
+        if (identical(r, layerBox)) inLayer = true;
+      }
+      expect(inLayer, isFalse, reason: '$id: the card is under the dimming');
+      await finger.up();
+      await tester.pumpAndSettle();
+      expect(card, findsNothing);
       await tap(_keyed('tray-'));
       await tap(find.byKey(ValueKey('$zone-${x.id}')));
       await tap(target(TutorialIds.dialogConfirm));
@@ -1237,6 +1264,7 @@ void main() {
     await next('spellButtons');
     await tapStep('play', TutorialIds.spellPlay);
     await tapL('tapTile');
+    await next('tileScore');
     await next('result');
     await next('income');
     await tapStep('nextRound', TutorialIds.showdownNext);
@@ -1269,6 +1297,10 @@ void main() {
     await spell('spell3', 'TONSIL');
     await tapStep('play3', TutorialIds.spellPlay);
     await tapL('tapTile3');
+    await reach('tileScore3');
+    expect(layer.director.value!.text, contains('Silver L'));
+    expect(layer.director.value!.text, contains('which makes 12'));
+    await next('tileScore3');
     expect(find.byKey(const ValueKey('tile-detail')), findsOneWidget);
     await next('result3');
     await tapStep('toDraft', TutorialIds.showdownNext);

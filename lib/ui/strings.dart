@@ -733,6 +733,9 @@ abstract final class Strings {
       'play' || 'play2' || 'play3' => '${_previewText(f)} Tap $playWord.',
       'tapTile' => 'The game scored both words one tile at a time. Tap one '
           'of your tiles to see how it scored.',
+      'tileScore' => 'These lines show how the tile you tapped scored. In '
+          'every showdown, you can tap a tile to see how it scored.',
+      'tileScore3' => _itemTileText(f),
       'result' => _resultText(f, explainHp: true),
       'result2' || 'result3' || 'result4' => _resultText(f),
       'income' => 'After each showdown, both players receive coins. Each '
@@ -848,6 +851,32 @@ abstract final class Strings {
         '${length == 1 ? '' : ' A $n-letter word earns a length bonus of '
             '${multiplier(length)}'
             '${rounded ? ', which makes ${number(raw)}, rounded to ${b.total}' : ''}.'}';
+  }
+
+  /// How the person's tile with an item scored in the last showdown: its
+  /// letter, its star, then each item that multiplied it.
+  static String _itemTileText(TutorialFacts f) {
+    final b = f.state.lastResult?.scores[TutorialScript.person];
+    if (b == null) return '';
+    final i = b.tiles.indexWhere((x) => x.items.isNotEmpty);
+    if (i < 0) return '';
+    final tile = b.tiles[i];
+    final name = tileName(tile.letter, tile.star);
+    final letter = f.t.rarities[tile.rarity].baseValue;
+    final times = f.t.stars[tile.star].valueMultiplier;
+    final items = [
+      for (final s in b.steps)
+        if (s.kind == ScoreStepKind.tileMultiplier &&
+            s.tileIndex == i &&
+            s.itemId != null)
+          '${itemName(s.itemId!)} then multiplies it by ${number(s.amount)}',
+    ];
+    return 'These lines show how your $name scored. A plain ${tile.letter} '
+        'scores ${number(letter)}. '
+        '${tile.star == 0 ? '' : 'A $name scores ${number(times)} times that, '
+            'which makes ${number(letter * times)}. '}'
+        '${items.isEmpty ? '' : '${items.join('. ')}, which makes '
+            '${number(b.tileValues[i])}.'}';
   }
 
   /// Who won the last round, with both scores, and the HP lost. With

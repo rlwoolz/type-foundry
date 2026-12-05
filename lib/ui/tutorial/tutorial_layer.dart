@@ -27,6 +27,9 @@ abstract final class TutorialIds {
   static const showdownWords = 'showdown.words';
   static const showdownResult = 'showdown.result';
   static const showdownHp = 'showdown.hp';
+
+  /// The lines saying how the tapped showdown tile scored.
+  static const showdownTile = 'showdown.tile';
   static const showdownNext = 'showdown.next';
   static const draftItems = 'draft.items';
   static const draftTake = 'draft.take';
