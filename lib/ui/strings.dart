@@ -121,7 +121,8 @@ abstract final class Strings {
       ].join(', ')}';
   static String tapToBuy(String name) => '$name, tap a letter to buy it';
   static const matchHint = 'A highlighted letter completes a match 3!';
-  static const lockedHint = 'Locked: these letters stay for your next turn';
+  static const lockedHint =
+      'Locked: these letters stay for your next turn; empty slots refill';
   static const benchTileHint =
       'Put it into play to draw it this turn, or sell it for full price';
   static const inPlayTileHint = 'Tiles in play sell for half price';
@@ -242,7 +243,8 @@ abstract final class Strings {
       'Your turn starts in your shop. Tap a letter to buy it ($cheapest to '
           '$dearest coins; rarer letters are worth more). It goes to your '
           'bench. Reroll (${t.rerollCost} coins) for new letters, or lock '
-          'the shop to keep its letters for your next turn.'
+          'the shop to keep its letters for your next turn (any you buy are '
+          'replaced).'
           '${t.rarerLettersRise ? ' $rarerLettersRise' : ''}',
       'Bench tiles are not in your bag yet. Tap one and choose '
           '${Strings.putIntoPlay}: it goes on top of your bag, so you draw it '

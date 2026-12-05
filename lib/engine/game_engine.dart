@@ -126,15 +126,20 @@ class GameEngine {
   // ---------------------------------------------------------------- turn
 
   /// The active player has the device: start their shop phase. The shop
-  /// refills for free unless the player locked it last turn; a lock keeps
-  /// the offers for one turn, then releases.
+  /// refills for free. If the player locked it last turn, the offers they
+  /// did not buy stay and only the empty slots (and a bought item) are
+  /// filled; a lock lasts one turn.
   Failure? beginTurn() {
     if (state.phase != Phase.handoff) return Failure.wrongPhase;
     final p = state.activePlayer;
     // What is in play now is what this turn's shop favours (see
     // Tuning.favourFromNextTurn).
     p.favouredLetters = p.inPlayShopLetters;
-    if (!p.shopLocked || p.shop.isEmpty) _rollShop(p, avoidRepeat: false);
+    if (p.shopLocked && p.shop.isNotEmpty) {
+      _fillShop(p);
+    } else {
+      _rollShop(p, avoidRepeat: false);
+    }
     p.shopLocked = false;
     state.phase = Phase.shop;
     return null;
@@ -186,6 +191,25 @@ class GameEngine {
       ..clear()
       ..addAll([for (final l in letters) _newShopTile(l)]);
     p.shopItem = _rollShopItem(avoid: avoidRepeat ? p.shopItem : null);
+  }
+
+  /// Fills the empty slots of a locked shop, and the item for sale if it
+  /// was bought. The offers still there stay where they are.
+  void _fillShop(PlayerState p) {
+    final favoured = shopFavoured(p);
+    final excluded = shopExcluded(p);
+    for (var i = 0; i < t.shopSize; i++) {
+      if (i < p.shop.length && p.shop[i] != null) continue;
+      final l = pool.roll(t, state.round, rng,
+          favoured: favoured, excluded: excluded);
+      final tile = l == null ? null : _newShopTile(l);
+      if (i < p.shop.length) {
+        p.shop[i] = tile;
+      } else {
+        p.shop.add(tile);
+      }
+    }
+    p.shopItem ??= _rollShopItem();
   }
 
   /// A random item for the shop to sell, other than [avoid] if there is

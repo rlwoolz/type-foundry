@@ -246,6 +246,30 @@ void main() {
       // The lock lasts one turn.
       expect(e.state.players[me].shopLocked, isFalse);
     });
+
+    test('a locked shop fills the slots that were bought', () {
+      final e = inShop();
+      final me = e.state.active;
+      final p = e.state.players[me];
+      final kept = [p.shop[0]!.id, p.shop[2]!.id, p.shop[4]!.id];
+      expect(e.buy(1), isNull);
+      expect(e.buy(3), isNull);
+      expect(p.shop[1], isNull);
+      e.toggleLock();
+      e.endShop();
+      e.pass();
+      toSpell(e);
+      e.pass();
+      e.continueFromShowdown();
+      while (e.state.active != me) {
+        toSpell(e);
+        e.pass();
+      }
+      e.beginTurn();
+      expect([p.shop[0]!.id, p.shop[2]!.id, p.shop[4]!.id], kept);
+      expect(p.shop.whereType<Tile>().length, e.t.shopSize);
+      expect(totalCopies(e), Pool.full(e.t).total);
+    });
   });
 
   group('buying', () {

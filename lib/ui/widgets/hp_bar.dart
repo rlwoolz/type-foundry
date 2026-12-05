@@ -21,6 +21,16 @@ class HpBar extends StatelessWidget {
   final int? from;
   final bool highlighted;
 
+  /// Green, then yellow, then red as HP runs low (the theme says when).
+  /// [fraction] is HP left over starting HP; [shown] the HP shown.
+  static Color colourFor(GameTheme theme, int shown, double fraction) {
+    if (shown <= 0 || fraction <= theme.size('hpDangerAt')) {
+      return theme.color('hpDanger');
+    }
+    if (fraction <= theme.size('hpWarnAt')) return theme.color('hpWarn');
+    return theme.hp;
+  }
+
   @override
   Widget build(BuildContext context) {
     final layout = GameLayout.of(context);
@@ -64,7 +74,7 @@ class HpBar extends StatelessWidget {
               child: FractionallySizedBox(
                 widthFactor: fraction,
                 heightFactor: 1,
-                child: ColoredBox(color: shown <= 0 ? theme.danger : theme.hp),
+                child: ColoredBox(color: colourFor(theme, shown, fraction)),
               ),
             ),
           ],

@@ -11,6 +11,8 @@
     "ok": "#7FE0A8",
     "hp": "#4FD1A5",
     "hpBack": "#0A0F1C",
+    "hpWarn": "#FFD166",
+    "hpDanger": "#FF6B6B",
     "button": "#FFC857",
     "buttonText": "#1A1F33",
     "buttonSecondary": "#26315A",
@@ -89,6 +91,8 @@
     "topBarHeight": 0.8,
     "hpBarWidth": 2.2,
     "hpBarHeight": 0.16,
+    "hpWarnAt": 0.5,
+    "hpDangerAt": 0.25,
 
     "nameColumn": 1.8,
     "multiplierColumn": 1.5,

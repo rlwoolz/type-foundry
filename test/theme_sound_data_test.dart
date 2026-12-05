@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:ui' show Color;
 
 import 'package:flutter_test/flutter_test.dart';
 
@@ -8,6 +9,7 @@ import 'package:type_foundry/engine/tuning.dart';
 import 'package:type_foundry/ui/sound/sounds.dart';
 import 'package:type_foundry/ui/strings.dart';
 import 'package:type_foundry/ui/theme/game_theme.dart';
+import 'package:type_foundry/ui/widgets/hp_bar.dart';
 
 Map<String, dynamic> _json(String path) =>
     Map<String, dynamic>.from(jsonDecode(File(path).readAsStringSync()) as Map);
@@ -42,6 +44,21 @@ void main() {
       expect(theme.starBorders.length, tuning.stars.length);
       expect(pubspec, contains('- assets/themes/$id/'),
           reason: 'pubspec.yaml must list the theme folder');
+    });
+
+    test('theme "$id": HP bars go green, yellow, red as HP runs low', () {
+      final theme = GameTheme.fromJson(_json('assets/themes/$id/theme.json'),
+          basePath: 'assets/themes/$id/');
+      final warn = theme.size('hpWarnAt');
+      final danger = theme.size('hpDangerAt');
+      expect(danger, lessThan(warn));
+      Color at(double f) => HpBar.colourFor(theme, 1, f);
+      expect(at(1), theme.hp);
+      expect(at(warn), theme.color('hpWarn'));
+      expect(at(danger), theme.color('hpDanger'));
+      expect(HpBar.colourFor(theme, 0, 0), theme.color('hpDanger'));
+      expect({theme.hp, theme.color('hpWarn'), theme.color('hpDanger')},
+          hasLength(3));
     });
   }
 

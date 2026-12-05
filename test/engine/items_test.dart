@@ -407,6 +407,29 @@ void main() {
       e.beginTurn();
       expect(p.shopItem, id);
     });
+
+    test('a locked shop offers a new item if its item was bought', () {
+      final e = newEngine(tuning: selling(1), items: loadItems());
+      e.beginTurn();
+      final p = e.state.activePlayer;
+      p.coins = 100;
+      final letters = p.shop.map((x) => x?.id).toList();
+      expect(e.buyItem(), isNull);
+      expect(p.shopItem, isNull);
+      e.toggleLock();
+      toSpell(e);
+      e.pass();
+      toSpell(e);
+      e.pass();
+      e.continueFromShowdown();
+      while (e.state.activePlayer != p) {
+        toSpell(e);
+        e.pass();
+      }
+      e.beginTurn();
+      expect(p.shopItem, isNotNull);
+      expect(p.shop.map((x) => x?.id).toList(), letters);
+    });
   });
 
   group('when-played items', () {
