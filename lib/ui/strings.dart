@@ -256,6 +256,17 @@ abstract final class Strings {
                 '${plural(t.stars[i].itemSlots, 'item', 'items')}'
             : 'a ${starName(i)} holds ${t.stars[i].itemSlots}',
     ]);
+    // Copies of each letter in the shared supply, by what the letter costs
+    // (the price is how a player tells rarities apart).
+    final costsByCopies = <int, List<int>>{};
+    for (final r in t.rarities) {
+      (costsByCopies[r.poolCopies] ??= []).add(r.cost);
+    }
+    final supply = listAnd([
+      for (final e in costsByCopies.entries)
+        '${e.key} copies of each letter that costs ${listOr(e.value)} '
+            '${plural(e.value.last, 'coin', 'coins')}',
+    ]);
     return [
       (
         heading: 'The game',
@@ -306,6 +317,17 @@ abstract final class Strings {
             '${t.topStarRemovesStarter ? ' When you make a $gold tile, you '
                 'may also remove one of your starting tiles from the game, '
                 'so you draw your bought tiles more often.' : ''}',
+      ),
+      (
+        heading: 'The shared supply of letters',
+        body: 'Both players buy from one shared supply of letter tiles. The '
+            'supply holds $supply. A $gold tile takes ${t.copiesInStar(2)} '
+            'copies of a letter. If both players collect the same letter, '
+            'there may not be enough copies for both to make a $gold tile. '
+            'When the supply runs out of a letter, that letter stops '
+            'appearing in the shops. If a player sells a tile, its copies '
+            'return to the supply. Starting tiles are not part of the '
+            'supply.',
       ),
       if (growing)
         (
@@ -708,6 +730,10 @@ abstract final class Strings {
           'letter in all. A $gold tile scores '
           '${t.stars[2].valueMultiplier} times as many points as the plain '
           'letter and can hold ${t.stars[2].itemSlots} items.',
+      'supply' => 'You and $cpu buy from one shared supply of letters, and '
+          'each letter has a limited number of copies. If you both collect '
+          'the same letter, there may not be enough copies for both of you '
+          'to make a $gold tile.',
       'goldReward' => t.topStarRemovesStarter
           ? 'When you make a $gold tile, you may also remove one of your '
               'starting tiles from the game. With fewer starting tiles, you '
@@ -824,6 +850,11 @@ abstract final class Strings {
   static String listAnd(List<Object> xs) => xs.length < 2
       ? xs.join()
       : '${xs.sublist(0, xs.length - 1).join(', ')} and ${xs.last}';
+
+  /// "4", "4 or 5", "3, 4 or 5".
+  static String listOr(List<Object> xs) => xs.length < 2
+      ? xs.join()
+      : '${xs.sublist(0, xs.length - 1).join(', ')} or ${xs.last}';
 
   /// A number without a trailing ".0".
   static String number(num m) => _trim(m);

@@ -52,5 +52,6 @@ Flutter web draws to a canvas: drive it with screenshots and coordinates. The de
 - December 2026, after the tutorial: HP bars turn yellow at half HP and red at a quarter (theme `hpWarn`, `hpDanger`, `hpWarnAt`, `hpDangerAt`); a locked shop keeps its unbought letters and refills bought slots and a bought item (DESIGN.md 3.4).
 - December 2026: renamed LexiCast (Robert; DESIGN.md 4.4). The package, repo, web address and saved-game keys keep `type_foundry` / `type-foundry`. Published (with the HP colours and lock refill) from `8099d52`.
 - December 2026, wording: every text rewritten in plain language (Robert; the rules are DESIGN.md 4.4 "Writing style", follow them for any new text). How to play is sections with headings; the tutorial's Gold step is two steps. Published from `43e0ece`.
+- December 2026, the shared supply: How to play and the tutorial now say that both players buy from one limited supply of each letter and compete for copies (Robert; DESIGN.md 3.4). Not published yet.
 - Next: M6 Android (optional).
 - Git identity is repo-local: name `rlwoolz`, email = Robert's GitHub noreply address. Robert does not want his Gmail public: never commit with it.

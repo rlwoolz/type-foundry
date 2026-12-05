@@ -1020,6 +1020,7 @@ void main() {
     await next('silver');
     await next('handGrows');
     await next('gold');
+    await next('supply');
     await next('goldReward');
     await next('interest');
     await tapStep('draw2', TutorialIds.shopDraw);
