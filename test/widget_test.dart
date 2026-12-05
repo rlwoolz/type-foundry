@@ -844,6 +844,83 @@ void main() {
     expect(_keyed('bench-'), findsOneWidget);
   });
 
+  testWidgets('match 3: only tiles in play grow the tile draw',
+      (tester) async {
+    _landscape(tester);
+    final assets = _testAssets();
+    final t = assets.tuning;
+    final e = _engine(assets);
+    e.beginTurn();
+    final p = e.state.activePlayer;
+    p.coins = 99;
+    // Offers of three different letters. Two copies of the first are in
+    // the bag and two of the second in the discard (in play); two of the
+    // third wait on the bench.
+    final offers = <Tile>[];
+    for (final o in p.shop.whereType<Tile>()) {
+      if (offers.every((x) => x.letter != o.letter)) offers.add(o);
+    }
+    expect(offers.length, greaterThanOrEqualTo(3));
+    final [x, y, z, ...] = offers;
+    for (final (o, zone) in [(x, p.bag), (y, p.discard), (z, p.bench)]) {
+      for (var i = 0; i < 2; i++) {
+        zone.add(Tile(
+            id: e.state.nextTileId++,
+            letter: o.letter,
+            kind: TileKind.shop,
+            rarity: o.rarity));
+      }
+    }
+    await SaveStore().saveGame(e.state);
+    await tester.pumpWidget(LexiCastApp(assets: assets, store: SaveStore()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(Strings.continueGame));
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining("I'm "));
+    await tester.pumpAndSettle();
+
+    final base = t.handSize, step = t.handSizePerUpgradedLetter;
+    expect(base + 3 * step, lessThanOrEqualTo(t.maxHandSize));
+    String? note() {
+      final f = find.byKey(const ValueKey('upgrade-note'));
+      return f.evaluate().isEmpty ? null : tester.widget<Text>(f).data;
+    }
+
+    Future<void> buy(Tile offer) async {
+      await tester.tap(find.byKey(ValueKey('shop-${offer.id}')));
+      await tester.pump();
+    }
+
+    Future<void> skipReveal() async {
+      await tester.tap(find.text(Strings.upgradeHeading));
+      await tester.pumpAndSettle();
+    }
+
+    // Two matches in play in one turn: the tile draw grows by one each time.
+    await buy(x);
+    expect(note(), Strings.tileDrawGrows(base + step));
+    await skipReveal();
+    expect(find.text(Strings.drawCount(base + step)), findsOneWidget);
+    await buy(y);
+    expect(note(), Strings.tileDrawGrows(base + 2 * step));
+    await skipReveal();
+    expect(find.text(Strings.drawCount(base + 2 * step)), findsOneWidget);
+
+    // A match on the bench counts only once it is put into play.
+    await buy(z);
+    expect(note(), Strings.tileDrawIfInPlay(base + 3 * step));
+    await skipReveal();
+    expect(find.text(Strings.drawCount(base + 2 * step)), findsOneWidget);
+    await tester.tap(_keyed('bench-'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(Strings.putIntoPlay));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(Strings.putIntoPlay).last);
+    await tester.pumpAndSettle();
+    expect(find.text(Strings.tileDrawGrows(base + 3 * step)), findsOneWidget);
+    expect(find.text(Strings.drawCount(base + 3 * step)), findsOneWidget);
+  });
+
   testWidgets('a tap skips the match-3 reveal', (tester) async {
     _landscape(tester);
     final assets = _testAssets();

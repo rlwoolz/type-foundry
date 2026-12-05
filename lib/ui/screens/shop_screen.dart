@@ -341,6 +341,10 @@ class ShopScreen extends StatelessWidget {
           Strings.starterRemoved(c.removedStarter!),
           theme.highlight
         ),
+      null when c.drawGrewTo != null => (
+          Strings.tileDrawGrows(c.drawGrewTo!),
+          theme.highlight
+        ),
       null when pickedItem != null => (
           Strings.attachHint(Strings.itemName(pickedItem)),
           theme.highlight
@@ -444,9 +448,10 @@ class ShopScreen extends StatelessWidget {
               key: ValueKey('upgrade-${c.upgrades.last.id}'),
               tiles: c.upgrades,
               tuning: t,
-              note: switch (c.upgradeHandSize) {
-                final int n => Strings.handGrows(n),
-                null => null,
+              note: switch ((c.upgradeHandSize, c.upgradeHandSizeIfInPlay)) {
+                (final int n, _) => Strings.tileDrawGrows(n),
+                (null, final int n) => Strings.tileDrawIfInPlay(n),
+                (null, null) => null,
               },
               onDone: c.dismissUpgrade,
             ),

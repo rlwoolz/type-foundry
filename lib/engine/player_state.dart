@@ -160,6 +160,13 @@ class PlayerState {
           if (!x.isStarter && x.star >= star) x.letter,
       };
 
+  /// Letters this player has a shop tile of at [star] or higher in play
+  /// (hand, bag, discard; not the bench).
+  Set<String> lettersInPlayAtStar(int star) => {
+        for (final x in deck)
+          if (!x.isStarter && x.star >= star) x.letter,
+      };
+
   factory PlayerState.fromJson(Map<String, dynamic> j) => PlayerState(
         name: j['name'] as String,
         hp: j['hp'] as int,

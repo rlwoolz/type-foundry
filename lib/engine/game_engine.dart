@@ -384,9 +384,18 @@ class GameEngine {
     return null;
   }
 
-  /// Tiles [p] draws each turn: the starting hand size, plus one for each
-  /// different letter they own at Silver or Gold (see [Tuning.handSizeFor]).
-  int handSizeOf(PlayerState p) => t.handSizeFor(p.lettersAtStar(1).length);
+  /// Tiles [p] draws each turn (their tile draw): the starting hand size,
+  /// plus one for each different letter they have in play at Silver or
+  /// Gold (see [Tuning.handSizeFor]). Tiles on the bench do not count.
+  int handSizeOf(PlayerState p) =>
+      t.handSizeFor(p.lettersInPlayAtStar(1).length);
+
+  /// [p]'s tile draw if [tile] (for example a Silver on the bench) were in
+  /// play too.
+  int handSizeWith(PlayerState p, Tile tile) => t.handSizeFor({
+        ...p.lettersInPlayAtStar(1),
+        if (!tile.isStarter && tile.star >= 1) tile.letter,
+      }.length);
 
   /// Fills the hand to hand size (plus any extra draw). Tiles kept in hand
   /// from last turn count.

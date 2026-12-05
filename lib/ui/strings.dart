@@ -135,6 +135,10 @@ abstract final class Strings {
   /// The shop's draw button: how many tiles this turn's hand holds.
   static String drawCount(int n) => 'Draw ${tileCount(n)}';
 
+  /// The name for how many tiles a player draws each turn. Always this,
+  /// never "hand size" or "word length".
+  static const tileDraw = 'Tile draw';
+
   /// Under the coins in the shop: what the last showdown paid, part by part.
   static String incomeLine(Income i) => 'Last round +${i.total}: ${[
         '${i.perRound} per round',
@@ -172,8 +176,13 @@ abstract final class Strings {
   /// Over the big tile of the match-3 reveal.
   static const upgradeHeading = 'Match 3!';
 
-  /// Under it, when the match was a letter's first Silver.
-  static String handGrows(int n) => 'Your hand grows to $n tiles';
+  /// Under it, when the match was a letter's first Silver in play; also
+  /// the message line after putting one into play.
+  static String tileDrawGrows(int n) => 'Your tile draw increases to $n tiles';
+
+  /// Under it, when the match left a letter's first Silver on the bench.
+  static String tileDrawIfInPlay(int n) =>
+      'Put it into play to increase your tile draw to $n tiles';
   // A Gold's reward: removing a starter (after the match-3 reveal).
   static const removeStarterTitle = 'Remove a starting tile?';
   static String removeStarterBody(String gold) =>
@@ -350,12 +359,14 @@ abstract final class Strings {
       ),
       if (growing)
         (
-          heading: 'Hand size',
-          body: 'You draw ${t.handSize} tiles each turn at first. For each '
-              'different letter you own as a $silver or $gold tile, you draw '
-              '$extraTiles each turn, up to ${t.maxHandSize} tiles. A second '
-              '$silver tile of the same letter does not add another. If you '
-              'sell the tile, your hand shrinks again.',
+          heading: tileDraw,
+          body: 'Your tile draw is the number of tiles you draw each turn. '
+              'It starts at ${t.handSize}. For each different letter you '
+              'have in play as a $silver or $gold tile, you draw $extraTiles '
+              'each turn, up to ${t.maxHandSize} tiles. A $silver or $gold '
+              'tile on your bench does not count until you put it into play. '
+              'A second $silver tile of the same letter does not add another. '
+              'If you sell the tile, your tile draw goes down again.',
         ),
       (
         heading: 'Selling tiles',
@@ -752,9 +763,11 @@ abstract final class Strings {
           '${t.stars[1].valueMultiplier} times as many points as a plain L '
           'and can hold ${t.stars[1].itemSlots} items. Because one of your '
           'Ls was in play, the $silver L is in play too.',
-      'handGrows' => 'A $silver or $gold tile also increases your hand size. '
-          'For each different letter you own as a $silver or $gold, you draw '
-          '$extraTiles each turn. You now draw ${tileCount(f.drawCount)}.',
+      'handGrows' => 'A $silver or $gold tile in play also increases your '
+          '${tileDraw.toLowerCase()}, the number of tiles you draw each '
+          'turn. For each different letter you have in play as a $silver or '
+          '$gold, you draw $extraTiles. You now draw '
+          '${tileCount(f.drawCount)}.',
       'gold' => '${t.fuseCount(1)} $silver tiles of the same letter combine '
           'into a $gold tile. That takes ${t.copiesInStar(2)} copies of the '
           'letter in all. A $gold tile scores '

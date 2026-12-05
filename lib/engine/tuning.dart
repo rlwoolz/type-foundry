@@ -145,8 +145,9 @@ class Tuning {
   /// Tiles drawn each turn at the start of the game. See [handSizeFor].
   final int handSize;
 
-  /// Extra tiles drawn for each different letter the player owns at the
-  /// second star or above (a Silver or Gold letter), up to [maxHandSize].
+  /// Extra tiles drawn for each different letter the player has in play at
+  /// the second star or above (a Silver or Gold letter; the bench does not
+  /// count), up to [maxHandSize].
   final int handSizePerUpgradedLetter;
   final int maxHandSize;
 
@@ -468,8 +469,8 @@ class Tuning {
     return damageForRound(round) + bonus;
   }
 
-  /// Tiles drawn each turn by a player who owns [upgradedLetters] different
-  /// letters at Silver or above.
+  /// Tiles drawn each turn by a player who has [upgradedLetters] different
+  /// letters in play at Silver or above.
   int handSizeFor(int upgradedLetters) =>
       (handSize + handSizePerUpgradedLetter * upgradedLetters)
           .clamp(handSize, maxHandSize);

@@ -154,15 +154,24 @@ class GameController extends ChangeNotifier {
   /// computer's turn stays private.
   List<Tile> upgrades = const [];
 
-  /// The hand size a match 3 in [upgrades] grew this player's hand to (a
-  /// letter's first Silver), or null if it did not grow.
+  /// The tile draw a match 3 in [upgrades] grew this player's to (a
+  /// letter's first Silver, in play), or null if it did not grow.
   int? upgradeHandSize;
+
+  /// The tile draw the player would reach by putting the tile a match 3
+  /// left on the bench into play, or null (not on the bench, or no gain).
+  int? upgradeHandSizeIfInPlay;
+
+  /// The tile draw that putting a tile into play just grew to (for the
+  /// message line), or null.
+  int? drawGrewTo;
 
   /// The match-3 reveal is over (or was skipped).
   void dismissUpgrade() {
     if (upgrades.isEmpty) return;
     upgrades = const [];
     upgradeHandSize = null;
+    upgradeHandSizeIfInPlay = null;
     notifyListeners();
   }
 
@@ -600,16 +609,27 @@ class GameController extends ChangeNotifier {
   /// Runs an engine action; plays [sound] if it worked (or the match-3
   /// sound if a buy fused tiles), the refusal sound if not.
   void _act(Failure? Function() action, Sfx sound, {bool isBuy = false}) {
-    final handBefore = _engine.handSizeOf(state.activePlayer);
+    final drawBefore = _engine.handSizeOf(state.activePlayer);
     removedStarter = null;
+    drawGrewTo = null;
     final failed = action();
     failure = failed;
     justFused = failed == null && isBuy ? List.of(_engine.lastFused) : const [];
     justReturnedItems = justFused.isEmpty ? 0 : _engine.lastReturnedItems;
+    final p = state.activePlayer;
+    final drawAfter = _engine.handSizeOf(p);
+    final grew = failed == null && drawAfter > drawBefore ? drawAfter : null;
     if (justFused.isNotEmpty) {
       upgrades = justFused;
-      final handAfter = _engine.handSizeOf(state.activePlayer);
-      upgradeHandSize = handAfter > handBefore ? handAfter : null;
+      upgradeHandSize = grew;
+      // A match 3 made on the bench counts once it is put into play.
+      final made = justFused.last;
+      final onBench = p.bench.any((x) => x.id == made.id);
+      final ifInPlay = _engine.handSizeWith(p, made);
+      upgradeHandSizeIfInPlay =
+          onBench && ifInPlay > drawAfter ? ifInPlay : null;
+    } else {
+      drawGrewTo = grew;
     }
     if (failed == null) {
       if (selectedTile == null) _selectedId = null;
@@ -625,6 +645,7 @@ class GameController extends ChangeNotifier {
     failure = null;
     justFused = const [];
     removedStarter = null;
+    drawGrewTo = null;
   }
 
   void _resetTurnUi() {
