@@ -399,7 +399,9 @@ class ShopScreen extends StatelessWidget {
                       textAlign: TextAlign.center,
                       style: layout.textStyle('bodyText', color,
                           weight: FontWeight.bold)),
-                  SizedBox(height: pad),
+                  // Room for the price coins, which stick out above the
+                  // shop's letters.
+                  SizedBox(height: layout.px('shopMessageGap')),
                   Row(
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.start,

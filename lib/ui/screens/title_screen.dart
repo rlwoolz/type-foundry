@@ -134,7 +134,7 @@ class _TitleScreenState extends State<TitleScreen> with RouteAware {
     final gap = SizedBox(height: layout.px('padding'));
 
     // The title spelled in tiles, each with its real letter value, dealt
-    // one after another.
+    // one after another. Some are starting tiles, for variety.
     final words = Strings.gameTitle.toUpperCase().split(' ');
     var dealt = 0;
     Widget titleWord(String w) => TileRow(
@@ -144,7 +144,12 @@ class _TitleScreenState extends State<TitleScreen> with RouteAware {
               Appear(
                 entrance: Entrance.flip,
                 order: dealt++,
-                child: _titleTile(ch, tuning.rarityIndexOf(ch), tileSize),
+                child: _titleTile(
+                    ch,
+                    Strings.titleStarterLetters.contains(ch)
+                        ? -1
+                        : tuning.rarityIndexOf(ch),
+                    tileSize),
               ),
           ],
         );
@@ -207,6 +212,7 @@ class _TitleScreenState extends State<TitleScreen> with RouteAware {
     );
   }
 
+  /// A title tile: a starting tile if [rarity] is below 0.
   Widget _titleTile(String letter, int rarity, double size) {
     final tuning = widget.assets.tuning;
     if (rarity < 0) {

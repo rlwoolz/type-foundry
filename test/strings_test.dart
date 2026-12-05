@@ -16,6 +16,21 @@ void main() {
           Tile(id: i, letter: word[i], kind: TileKind.starter),
       ];
 
+  test('no two title tiles of one colour sit side by side', () {
+    final title = Strings.gameTitle.toUpperCase().replaceAll(' ', '');
+    for (final ch in Strings.titleStarterLetters.split('')) {
+      expect(title, contains(ch));
+    }
+    // A starting tile, or the letter's rarity.
+    int colour(String ch) => Strings.titleStarterLetters.contains(ch)
+        ? -1
+        : t.rarityIndexOf(ch);
+    for (var i = 1; i < title.length; i++) {
+      expect(colour(title[i]), isNot(colour(title[i - 1])),
+          reason: '${title[i - 1]}${title[i]}');
+    }
+  });
+
   group('the score line while spelling', () {
     test('shows the length bonus, and the rounding when there is some', () {
       final b = scoreWord(starters('SLATE'), 'SLATE', t);
