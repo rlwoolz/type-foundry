@@ -6,6 +6,7 @@ import '../strings.dart';
 import '../theme/game_layout.dart';
 import '../theme/game_theme.dart';
 import '../theme/item_glyphs.dart';
+import 'labelled_row.dart';
 import 'peek.dart';
 
 /// An item's picture: the theme's image for it if there is one, otherwise
@@ -128,13 +129,12 @@ class ItemTray extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final layout = GameLayout.of(context);
-    final theme = context.gameTheme;
     final gap = layout.px('tileGap');
     return SizedBox(
       width: width,
       child: items.isEmpty
-          ? Text(emptyText ?? '',
-              style: layout.textStyle('smallText', theme.textMuted))
+          // Centred where a line of items would be, and as high as one.
+          ? EmptyRowText(emptyText ?? '', lineHeight: layout.px('itemTile'))
           : Wrap(
               spacing: gap,
               runSpacing: gap,

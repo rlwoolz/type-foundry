@@ -12,6 +12,7 @@ import '../widgets/coin_badge.dart';
 import '../widgets/confirm_dialog.dart';
 import '../widgets/game_button.dart';
 import '../widgets/item_tile.dart';
+import '../widgets/labelled_row.dart';
 import '../widgets/motion.dart';
 import '../widgets/starter_picker.dart';
 import '../widgets/tile_view.dart';
@@ -178,15 +179,8 @@ class ShopScreen extends StatelessWidget {
       return SizedBox(
         width: rowWidth,
         child: shown.isEmpty
-            // At least as high as a row of tiles, so the rows keep their
-            // places.
-            ? Container(
-                constraints: BoxConstraints(minHeight: small),
-                alignment: Alignment.centerLeft,
-                child: Text(emptyText,
-                    key: ValueKey('empty-$zone'),
-                    style: layout.textStyle('smallText', theme.textMuted)),
-              )
+            ? EmptyRowText(emptyText,
+                lineHeight: small, textKey: ValueKey('empty-$zone'))
             : Wrap(
                 spacing: tileGap,
                 runSpacing: tileGap,
@@ -199,37 +193,11 @@ class ShopScreen extends StatelessWidget {
     final bagRow = ownedRow('bag', inBag, Strings.bagEmpty);
     final drawnRow = ownedRow('drawn', p.discard, Strings.drawnEmpty);
 
+    // Each row's name is centred on the row's first line: the tiles, or the
+    // text of an empty row.
     Widget labelled(String label, Widget row,
-            {String? note, bool top = false}) =>
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: note == null && !top
-              ? CrossAxisAlignment.center
-              : CrossAxisAlignment.start,
-          children: [
-            SizedBox(
-              width: layout.px('rowLabel'),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(label,
-                      style: layout.textStyle('bodyText', theme.textMuted,
-                          weight: FontWeight.bold)),
-                  // The note ("8 of 8 tiles left") sits a little apart from
-                  // the row's name, its own lines close together.
-                  if (note != null) ...[
-                    SizedBox(height: layout.px('rowNoteGap')),
-                    Text(note,
-                        key: const ValueKey('row-note'),
-                        style: layout.textStyle('smallText', theme.textMuted,
-                            height: theme.size('rowNoteLineHeight'))),
-                  ],
-                ],
-              ),
-            ),
-            row,
-          ],
-        );
+            {required double firstLine, String? note}) =>
+        LabelledRow(label: label, firstLine: firstLine, note: note, child: row);
 
     // ---------------------------------------------------------- buttons
     final buttonWidth = layout.px('shopButtonWidth');
@@ -413,7 +381,8 @@ class ShopScreen extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           SizedBox(height: badge / 2),
-                          labelled(Strings.shopRow, shopRow),
+                          labelled(Strings.shopRow, shopRow,
+                              firstLine: layout.unit),
                           SizedBox(height: pad),
                           // The tutorial lights up both rows with their
                           // names and the count of tiles left.
@@ -424,6 +393,7 @@ class ShopScreen extends StatelessWidget {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 labelled(Strings.bagRow, bagRow,
+                                    firstLine: small,
                                     note: Strings.bagLeft(p.tilesLeft,
                                         p.ownedTiles.length)),
                                 Container(
@@ -434,12 +404,14 @@ class ShopScreen extends StatelessWidget {
                                       vertical: layout.px('dividerGap')),
                                   color: theme.color('divider'),
                                 ),
-                                labelled(Strings.drawnRow, drawnRow, top: true),
+                                labelled(Strings.drawnRow, drawnRow,
+                                    firstLine: small),
                               ],
                             ),
                           ),
                           SizedBox(height: pad),
-                          labelled(Strings.itemsRow, trayRow, top: true),
+                          labelled(Strings.itemsRow, trayRow,
+                              firstLine: itemSize),
                         ],
                       ),
                       SizedBox(width: layout.px('shopColumnGap')),

@@ -8,6 +8,7 @@ import '../theme/game_layout.dart';
 import '../theme/game_theme.dart';
 import 'confirm_dialog.dart';
 import 'game_button.dart';
+import 'labelled_row.dart';
 import 'tile_view.dart';
 
 /// Tiles in the order the game shows them: A to Z, and within a letter the
@@ -46,31 +47,27 @@ class TilesPanel extends StatelessWidget {
     final label = layout.px('rowLabel');
     final size = layout.px('panelTile');
 
-    Widget row(String name, List<Tile> tiles, String emptyText) => Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            SizedBox(
-              width: label,
-              child: Text(name,
-                  style: layout.textStyle('bodyText', theme.textMuted,
-                      weight: FontWeight.bold)),
-            ),
-            SizedBox(
-              width: width - label,
-              child: tiles.isEmpty
-                  ? Text(emptyText,
-                      style: layout.textStyle('smallText', theme.textMuted))
-                  : Wrap(
-                      spacing: gap,
-                      runSpacing: gap,
-                      children: [
-                        for (final x in tiles)
-                          TileView.forTile(x, tuning,
-                              key: ValueKey('panel-${x.id}'), size: size),
-                      ],
-                    ),
-            ),
-          ],
+    // Each row's name is centred on its first line of tiles, as in the
+    // shop.
+    Widget row(String name, List<Tile> tiles, String emptyText) =>
+        LabelledRow(
+          label: name,
+          labelWidth: label,
+          firstLine: size,
+          child: SizedBox(
+            width: width - label,
+            child: tiles.isEmpty
+                ? EmptyRowText(emptyText, lineHeight: size)
+                : Wrap(
+                    spacing: gap,
+                    runSpacing: gap,
+                    children: [
+                      for (final x in tiles)
+                        TileView.forTile(x, tuning,
+                            key: ValueKey('panel-${x.id}'), size: size),
+                    ],
+                  ),
+          ),
         );
 
     // A tap on the dimming (outside the panel) closes it; the panel itself

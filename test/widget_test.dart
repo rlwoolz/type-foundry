@@ -33,6 +33,7 @@ import 'package:type_foundry/ui/tutorial/tutorial_layer.dart';
 import 'package:type_foundry/ui/widgets/coin_badge.dart';
 import 'package:type_foundry/ui/widgets/confirm_dialog.dart';
 import 'package:type_foundry/ui/widgets/item_tile.dart';
+import 'package:type_foundry/ui/widgets/labelled_row.dart';
 import 'package:type_foundry/ui/widgets/tile_view.dart';
 import 'package:type_foundry/ui/widgets/turn_countdown.dart';
 
@@ -98,6 +99,16 @@ Finder _keyed(String prefix) => find.byWidgetPredicate((w) =>
 /// row.
 Finder _ownTile(int id) => find.byWidgetPredicate((w) =>
     w.key == ValueKey('bag-$id') || w.key == ValueKey('drawn-$id'));
+
+/// The height of the middle of [f]'s first line on screen: for a text, half
+/// a line below its top (the test font is wide, so names and notes may
+/// wrap); for anything else, its middle.
+double _firstLineMid(WidgetTester tester, Finder f) {
+  final w = tester.widget(f);
+  if (w is! Text) return tester.getCenter(f).dy;
+  return tester.getTopLeft(f).dy +
+      lineHeightOf(tester.element(f), w.data!, w.style!) / 2;
+}
 
 void _landscape(WidgetTester tester) {
   tester.view.physicalSize = const Size(1180, 820);
@@ -219,6 +230,18 @@ void main() {
         greaterThan(tester.getBottomLeft(keyed('bag-').first).dy));
     expect(tester.getCenter(line).dy,
         lessThan(tester.getTopLeft(find.text(Strings.drawnRow)).dy));
+    // Each row's name is centred on the row's first line: the tiles, or
+    // the text of an empty row.
+    double mid(Finder f) => _firstLineMid(tester, f);
+    expect(mid(find.text(Strings.shopRow)),
+        closeTo(mid(keyed('shop-').first), 0.5));
+    expect(mid(find.text(Strings.bagRow)),
+        closeTo(mid(keyed('bag-').first), 0.5));
+    expect(mid(find.text(Strings.drawnRow)),
+        closeTo(mid(find.text(Strings.drawnEmpty)), 0.5));
+    expect(mid(find.text(Strings.itemsRow)),
+        closeTo(mid(find.text(Strings.noItemsYet(assets.tuning.draftRounds))),
+            0.5));
     // The count sits a little below the row's name, its lines close.
     final note = find.byKey(const ValueKey('row-note'));
     final noteLayout = GameLayout.of(tester.element(note));
@@ -928,6 +951,12 @@ void main() {
     expect(find.text(Strings.bagLeft(total - 4, total)), findsOneWidget);
     expect(find.text(Strings.bagRefilled), findsOneWidget);
     expect(find.text(Strings.drawnEmpty), findsNothing);
+    // The rows' names are centred on their first lines of tiles.
+    double mid(Finder f) => _firstLineMid(tester, f);
+    expect(mid(find.text(Strings.drawnRow)),
+        closeTo(mid(find.byKey(ValueKey('drawn-${drawn.first.id}'))), 0.5));
+    expect(mid(find.text(Strings.itemsRow)),
+        closeTo(mid(_keyed('tray-')), 0.5));
     // Each tile is in its row, the Drawn row under the Bag row, and no tile
     // is dimmed.
     final lineTop =
