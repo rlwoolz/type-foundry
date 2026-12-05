@@ -276,6 +276,36 @@ Robert asked whether to add coins now that items compete with Golds for them. Th
 - Two coins for losing is the mildest: Golds 0.84, style win rates almost unchanged, and it can only help the player who is behind.
 - Interest 2 per step makes saving the one right answer (saver 69%, roller 30%). Not recommended.
 
+### 3.17 Should the shop odds change by round? (December 2026)
+Robert asked whether rarer letters should get more common as the game goes on (3.4). In autobattlers the odds rise because rarer units are simply stronger and players choose when to level up. Here a rarer letter scores more but is harder to fit into a word, and nobody chooses the odds. The worry: buy a rare letter early and rarely see another.
+
+Chance that one shop (5 letters) offers at least one more copy of a letter you own, by round (owned letters weigh 1.5; before copies run low):
+
+| Letter you own | Rounds 1-2 | 3-4 | 5-6 | 7-8 | 9-10 | 11+ | Same odds all game (44/26/17/13) |
+|---|---|---|---|---|---|---|---|
+| T (common) | 43% | 36% | 28% | 23% | 17% | 13% | 28% |
+| D (uncommon) | 23% | 27% | 30% | 30% | 30% | 27% | 23% |
+| K (rare) | 0% | 13% | 21% | 27% | 33% | 37% | 21% |
+| Z (epic) | 0% | 0% | 5% | 13% | 19% | 27% | 20% |
+
+So an early K is hard to match at first, but its copies keep getting easier to find, and over the rest of the game the rising odds offer more copies than flat odds would.
+
+Simulation (4000 games per line, casual v casual, current coins; "reaches Silver" counts letters first bought by round 6; Q is its win-rate lift in points; win % by shop style):
+
+| Shop odds | Rare reaches Silver | Epic reaches Silver | Passes, rounds 4-6 | Score, rounds 4-6 | Golds per game | Q | Saver | Balanced | Roller | Opportunist | Chaser | Collector | Strong v casual |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| current (rising) | 49% | 23% | 3% | 12.0 | 0.73 | -7 | 45 | 55 | 41 | 63 | 52 | 45 | 63% |
+| same all game, as the pool (44/26/17/13) | 37% | 28% | 6% | 10.3 | 0.70 | -10 | 51 | 53 | 37 | 62 | 48 | 49 | 64% |
+| same all game, current average (42/32/19/7) | 42% | 13% | 5% | 10.6 | 0.78 | -13 | 51 | 54 | 37 | 63 | 52 | 44 | 62% |
+| gentler rise (55/30/12/3, 42/32/19/7 from round 5, 32/32/24/12 from 9) | 44% | 18% | 4% | 11.2 | 0.76 | -8 | 45 | 54 | 39 | 63 | 55 | 44 | 61% |
+
+- Median game 13 rounds in every line; comebacks 29-30%; the skill gaps barely move.
+- Flat odds make the worry worse, not better: more players buy rare letters early, and fewer copies come later to complete them (rare reaching Silver 49% → 37-42%).
+- They also put hard letters into small early hands: more passes in rounds 4-6 and lower mid-game scores, and an early Q becomes a trap (-10 to -13).
+- Why rising odds suit this game: the hand grows from 5 to about 8.5 tiles over the game, and harder letters need bigger hands. The rise matches letter difficulty to hand size rather than gating power.
+- The same four odds with 2 coins for losing gave the same picture (Golds 0.84-0.88 in every line).
+- Ranking letters into tiers by how easy they are to use (Robert's alternative) would add a second ladder beside value; the letter win rates suggest value already prices difficulty fairly, except that the four epic letters (J Q X Z, -4 to -7) lag a little.
+
 ## 4. Parameterization
 
 **Rule: no gameplay number, content list, colour, size, duration or user-facing string is a literal in logic or widget code.**
