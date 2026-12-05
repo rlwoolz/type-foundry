@@ -443,7 +443,7 @@ void main() {
     await tester.pumpAndSettle();
     // An early paragraph: the list builds lazily, so later ones may not exist.
     expect(
-        find.textContaining('Reroll (${assets.tuning.rerollCost} coins)'),
+        find.textContaining('${Strings.rerollName} (${assets.tuning.rerollCost} coins)'),
         findsOneWidget);
   });
 
@@ -1020,6 +1020,7 @@ void main() {
     await next('silver');
     await next('handGrows');
     await next('gold');
+    await next('goldReward');
     await next('interest');
     await tapStep('draw2', TutorialIds.shopDraw);
     await spell('spell2', 'STOLEN');

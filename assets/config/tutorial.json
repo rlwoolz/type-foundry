@@ -61,6 +61,7 @@
     { "id": "silver", "targets": ["shop.inPlay"], "until": "next" },
     { "id": "handGrows", "targets": ["shop.draw"], "until": "next" },
     { "id": "gold", "until": "next" },
+    { "id": "goldReward", "until": "next" },
     { "id": "interest", "targets": ["shop.coins"], "until": "next" },
     { "id": "draw2", "targets": ["shop.draw"], "until": "spelling" },
     { "id": "spell2", "targets": ["spell.area"], "until": "word" },

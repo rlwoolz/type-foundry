@@ -9,6 +9,7 @@ Robert's stated preferences:
 - Matches should feel a little rare and exciting, not automatic.
 - Avoid snowballing; the better speller should not also get richer.
 - Ask before adding any new mechanic. Tune numbers freely in the tuning file.
+- Plain wording in the game (December 2026; details in 4.4): clear, professional sentences that anyone understands on first reading.
 
 **Considered and rejected. Do not re-add without asking:**
 flop/community tiles · extra letters or alternate faces on upgraded tiles · item combining/crafting · per-letter innate abilities · "Partner owns 2" badge · buy-XP/levels · coins for word length · selling, merging or itemising starter tiles (exception, Robert, December 2026: removing one starter as the reward for making a Gold is fine, because it is rare and earned; see 3.14) · an "Echo/retrigger" item (Robert, December 2026: still no; "the tile to its right ×2" instead; Mirror, which copies a neighbour's value, he chose to test) · moving tiles from bag back to bench.
@@ -88,7 +89,7 @@ rounds 1–2: 75/25/0/0 · 3–4: 60/30/10/0 · 5–6: 45/35/17/3 · 7–8: 35/3
 
 Length multiplier (Robert, December 2026: a straight line, +0.25 per letter after 4, with a little extra for the longest words): 3–4 letters ×1 · 5 ×1.25 · 6 ×1.5 · 7 ×1.75 · 8 ×2 · 9+ ×2.5. Before: 7 ×2, 8+ ×3 (8 was only reachable with Magnet).
 
-**Saying it in the game** (Robert, December 2026: it was not clear whether Double Strike also doubles a Twin or Lucky bonus). How to play has a "How a score adds up" paragraph built from the items that are on, naming the items at each step: a tile's + bonuses first (Serif), then every × on it (Double Strike, Lucky, Arrow, Twin, Bridge). The ×s multiply each other and the + bonuses too: Double Strike ×2 and Twin ×4 on one tile make ×8, and a Serif beside a Double Strike tile adds +4, not +2. Then the tiles are added, the word's + bonuses (Consonance), then the length bonus and every word × (Capital, Full Stop, Short Hand). Mirror copies only the number shown on its neighbour. Every item card ends with "+ counts first, then all × multiply together." Which step an effect acts at is `EffectKind.scoreLevel` (`lib/engine/item.dart`), so a new item lands in the right list.
+**Saying it in the game** (Robert, December 2026: it was not clear whether Double Strike also doubles a Twin or Lucky bonus). How to play has a "How item bonuses combine" section built from the items that are on, naming the items at each step: a tile's + bonuses first (Serif), then every × on it (Double Strike, Lucky, Arrow, Twin, Bridge). The ×s multiply each other and the + bonuses too: Double Strike ×2 and Twin ×4 on one tile make ×8, and a Serif beside a Double Strike tile adds +4, not +2. Then the tiles are added, the word's + bonuses (Consonance), then the length bonus and every word × (Capital, Full Stop, Short Hand). Mirror copies only the number shown on its neighbour. Every item card ends with "First + bonuses are added, then every × multiplies the result." Which step an effect acts at is `EffectKind.scoreLevel` (`lib/engine/item.dart`), so a new item lands in the right list.
 
 ### 3.7 Damage
 - Loser takes damage by round: 2 (rounds 1–3), 3 (4–6), 4 (7–9), 5 (10–12), then +1 each round.
@@ -320,7 +321,7 @@ Simulation (4000 games per line, casual v casual, current coins; "reaches Silver
 - Why rising odds suit this game: the hand grows from 5 to about 8.5 tiles over the game, and harder letters need bigger hands. The rise matches letter difficulty to hand size rather than gating power.
 - The same four odds with 2 coins for losing gave the same picture (Golds 0.84-0.88 in every line).
 - Ranking letters into tiers by how easy they are to use (Robert's alternative) would add a second ladder beside value; the letter win rates suggest value already prices difficulty fairly, except that the four epic letters (J Q X Z, -4 to -7) lag a little.
-- **Kept (Robert, December 2026): the rising odds.** How to play now says "Rarer letters turn up more often as the game goes on" (only while `Tuning.rarerLettersRise`, i.e. the last odds row has a bigger share of non-common letters than the first), so an early rare letter reads as an investment.
+- **Kept (Robert, December 2026): the rising odds.** How to play now says "Rarer letters appear more often as the game goes on" (only while `Tuning.rarerLettersRise`, i.e. the last odds row has a bigger share of non-common letters than the first), so an early rare letter reads as an investment.
 
 ### 3.18 New items, round two (December 2026)
 Robert switched off Chameleon, Spinner, Full Stop's coins, Blotter, Gilded and Anchor, moved Long Tail to count from the 3rd letter, and asked to test Twin, Bridge, Short Hand, Mirror, Bookmark, Umlaut (+1 per vowel), Consonance (+1 per consonant), Full Stop as word ×1.5 when last, and a bonus for a letter that is in the word twice in three forms (Twin: tile ×3, Pair: tile +4, Ditto: word ×1.5). Then cut back to about 13.
@@ -373,7 +374,7 @@ The old 13 in the same conditions: Chameleon 56, Double Strike 55, Magnet 51, Lu
 Robert: How to play is a lot to read; a short, set-up game against the computer that points at each part of the screen and waits for the player to do it. "Play the tutorial" is on the How to play screen (top and bottom), not on the title.
 - Four rounds against the computer (level 1), the person first. Rounds 1 to 3 are scripted: the person's shop (and its item for sale, and what a reroll brings), the letters they draw and the word they are asked for, the computer's whole turn, the draft's items and the computer's pick. In round 4 the computer plays for itself and the person spells what they like.
 - Round 1: HP; the shop and its prices; buy an L, the bench, Put into play (with its confirm), the In play row; buy a second L (the ✓ mark) and keep it on the bench; draw; spell SLATE; Clear, Shuffle and Pass; the score preview (the tiles' sum × the length bonus, and the rounding); the showdown; tap a tile to see how it scored; the result and damage; income.
-- Round 2 (the computer goes first): last round's income; the highlighted L completes a match 3 and the reveal plays; the Silver (worth ×3, 2 item slots, on top of the bag); the hand grows to 6; Golds in words only (2 Silvers of a letter, so 6 copies, worth ×7, 3 items, and removing a starter); interest (keep the 6 coins). STOLEN beats the computer's RAIN.
+- Round 2 (the computer goes first): last round's income; the highlighted L completes a match 3 and the reveal plays; the Silver (worth ×3, 2 item slots, on top of the bag); the hand grows to 6; Golds in words only, in two steps (2 Silvers of a letter, so 6 copies, worth ×7, 3 items; then removing a starter); interest (keep the 6 coins). STOLEN beats the computer's RAIN.
 - Round 3: income with interest; reroll, which brings the K and Double Strike for sale; buy it and attach it to the Silver L; lock the shop (the K costs 4, the player has 3); TONSIL; tap the L to see Double Strike's ×2; the draft, where the computer picks first because it has less HP.
 - Round 4: the locked shop kept its letters, so the K is affordable; buy it, put it into play, attach the drafted item; Sell in words; a word of the player's own; the result. Then Title screen, or Keep playing to finish the game against the same computer.
 - End tutorial leaves at any step. The tutorial's game is not saved unless the player keeps playing; if that would replace a saved game, it asks first.
@@ -406,7 +407,15 @@ Computer opponent: `assets/config/bots.json` → `BotConfig` (`lib/engine/bot.da
 - Sizes come from one `GameLayout` helper based on screen size; no fixed pixel sizes in widgets.
 
 ### 4.4 Words: `lib/ui/strings.dart`
-Game title, star names, item names and text, button labels, the How to play text (which reads its numbers from tuning). One place to rename anything.
+Game title, star names, item names and text, button labels, the How to play text (which reads its numbers from tuning). One place to rename anything. How to play is a list of short sections, each with a heading (`Strings.howToPlaySections`).
+
+**Writing style** (Robert, December 2026: the first texts were "not very human"; examples he gave: "you will try everything once", and "The lower score each round loses some", where the score, not the player, lost HP). Rules for every text in the game:
+- The player (or the game) is the subject of the sentence and does the action: "the player whose word scores less loses HP".
+- One idea per sentence. No chains of colons and semicolons, no "Done shopping?" fragments, no idioms ("pays off", "for good", "plays the shop hard").
+- Name the thing: "loses HP", not "loses some"; "2 extra coins", not "2 more".
+- One word per thing, everywhere: tiles **combine** in a match 3 (not "fuse"), a player **loses N HP** (not "takes damage"), coins are **saved** and players **receive** them, a letter **scores** points, players **pick** in the draft.
+- Say what to tap last, with the button's exact name ("then tap Put into play").
+- A tutorial box holds at most about four short sentences; split a longer step in two (the widget test fails if a box does not fit the screen).
 
 **Name:** LexiCast (Robert, December 2026; lexicon + casting metal type, and casting a word like a spell). It was Type Foundry until then. The Dart package (`type_foundry`), the repo, the web address (`rlwoolz.github.io/type-foundry/`) and the saved-game and settings keys (`flutter.type_foundry.*`) keep the old name, so Home Screen links, saved games and settings carry over. The name appears in `Strings.gameTitle` (also the title tiles), `web/index.html`, `web/manifest.json` and the Android label; the Home Screen icon is an L tile.
 

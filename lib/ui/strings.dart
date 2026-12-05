@@ -5,6 +5,9 @@ import '../engine/player_state.dart';
 import '../engine/scoring.dart';
 import '../engine/tuning.dart';
 
+/// A section of the How to play screen.
+typedef HelpSection = ({String heading, String body});
+
 /// Every user-facing word in one place. Rename anything here.
 abstract final class Strings {
   static const gameTitle = 'LexiCast';
@@ -57,11 +60,11 @@ abstract final class Strings {
     'Very hard',
   ];
   static const botLevelNotes = [
-    'Knows only the commonest words and shops carelessly.',
+    'Knows only the most common words and shops carelessly.',
     'Knows everyday words and shops sensibly.',
     'A fair match for a casual speller.',
-    'Knows most words and goes for Golds.',
-    'Finds the best word every time and plays the shop hard.',
+    'Knows most words and aims for Gold tiles.',
+    'Always finds the best word and shops skilfully.',
   ];
   static String botLevel(int level) =>
       '${botLevelNames[level - 1]}: ${botLevelNotes[level - 1]}';
@@ -100,8 +103,9 @@ abstract final class Strings {
   static const ownedMark = '✓';
   static const ownedHint = '$ownedMark marks letters you already own';
   static const coins = 'coins';
-  static String reroll(int cost) => 'Reroll: $cost ${cost == 1 ? 'coin' : 'coins'}';
-  static const rerollFree = 'Reroll: free';
+  static const rerollName = 'Reroll';
+  static String reroll(int cost) => '$rerollName: ${coinCount(cost)}';
+  static const rerollFree = '$rerollName: free';
   static const lockShop = 'Lock shop';
   static const unlockShop = 'Unlock shop';
   static const putIntoPlay = 'Put into play';
@@ -122,7 +126,7 @@ abstract final class Strings {
   static String tapToBuy(String name) => '$name, tap a letter to buy it';
   static const matchHint = 'A highlighted letter completes a match 3!';
   static const lockedHint =
-      'Locked: these letters stay for your next turn; empty slots refill';
+      'Locked: your shop keeps these letters next turn and refills empty slots';
   static const benchTileHint =
       'Put it into play to draw it this turn, or sell it for full price';
   static const inPlayTileHint = 'Tiles in play sell for half price';
@@ -133,8 +137,8 @@ abstract final class Strings {
   static String tileName(String letter, int star) =>
       star == 0 ? letter : '${starName(star)} $letter';
   static String putIntoPlayTitle(String tile) => 'Put $tile into play?';
-  static const putIntoPlayBody = 'It goes on top of your bag, so you draw it '
-      'this turn. It cannot go back to the bench.';
+  static const putIntoPlayBody = 'It goes on top of your bag, so you will '
+      'draw it this turn. It cannot go back to the bench.';
   static String sellTitle(String tile, int coins) =>
       'Sell $tile for $coins ${coins == 1 ? 'coin' : 'coins'}?';
   static String buyItemTitle(String item, int coins) =>
@@ -143,8 +147,9 @@ abstract final class Strings {
       '$item: $text. It goes to your item tray.';
   static const buy = 'Buy';
   static const sellBenchBody =
-      'From the bench you get back everything you paid for it.';
-  static const sellInPlayBody = 'Tiles in play sell for half price.';
+      'A tile on your bench sells for the full price you paid.';
+  static const sellInPlayBody =
+      'A tile in play sells for half the price you paid.';
   /// Over the big tile of the match-3 reveal.
   static const upgradeHeading = 'Match 3!';
 
@@ -153,20 +158,20 @@ abstract final class Strings {
   // A Gold's reward: removing a starter (after the match-3 reveal).
   static const removeStarterTitle = 'Remove a starting tile?';
   static String removeStarterBody(String gold) =>
-      'Earning a $gold lets you permanently remove one of your starting '
-      'tiles from the game.';
+      'Because you made a $gold, you may permanently remove one of your '
+      'starting tiles from the game.';
   static const keepStarters = 'Keep them all';
   static const removeStarter = 'Remove';
   static String removeStarterNamed(String letter) => 'Remove $letter';
   static String starterRemoved(String letter) =>
-      'Starting tile $letter is out of the game.';
+      'Your starting tile $letter has been removed from the game.';
 
   static String fused(String letter, int star,
           {required bool onBench, int returnedItems = 0}) =>
-      'Match 3! $letter is now ${starName(star)}. '
+      'Match 3! Your $letter is now ${starName(star)}. '
       '${onBench ? 'It is on your bench.' : 'You will draw it this turn.'}'
-      '${returnedItems > 0 ? ' No room for ${returnedItems == 1 ? 'one item' : '$returnedItems items'}: '
-          '${returnedItems == 1 ? 'it is' : 'they are'} back in your tray.' : ''}';
+      '${returnedItems > 0 ? ' ${returnedItems == 1 ? 'One item' : '$returnedItems items'} did not '
+          'fit and went back to your tray.' : ''}';
 
   // ------------------------------------------------------------------ turn
   static const yourTurn = 'Spell a word';
@@ -180,7 +185,7 @@ abstract final class Strings {
   static String alreadyPlayed(String w) => 'You already played $w';
   static String wordScore(String w, int score) => '$w scores $score';
   static const passConfirmTitle = 'Pass this round?';
-  static const passConfirmBody = 'Your word will score 0.';
+  static const passConfirmBody = 'You will score 0 this round.';
   static const cancel = 'Cancel';
 
   // -------------------------------------------------------------- showdown
@@ -190,8 +195,8 @@ abstract final class Strings {
   static String plus(num n) => '+${_trim(n)}';
   static String minus(num n) => '−${_trim(n)}';
   static String roundWinner(String winner, String loser, int damage) =>
-      '$winner wins the round. $loser takes $damage damage.';
-  static const tie = 'Tie. No damage.';
+      '$winner wins the round. $loser loses $damage HP.';
+  static const tie = 'Tie. Nobody loses HP.';
   static String income(List<(String, int)> paid) =>
       'Coins: ${[for (final (name, n) in paid) '$name +$n'].join(', ')}';
   static const nextRound = 'Next round';
@@ -224,9 +229,10 @@ abstract final class Strings {
   // ----------------------------------------------------------- how to play
   static const howToPlayHeading = 'How to play';
   static const rarerLettersRise =
-      'Rarer letters turn up more often as the game goes on.';
+      'Rarer letters appear more often as the game goes on.';
 
-  static List<String> howToPlayParagraphs(Tuning t,
+  /// The rules, one short section per topic, with numbers from the tuning.
+  static List<HelpSection> howToPlaySections(Tuning t,
       {List<ItemDef> items = const []}) {
     final mults = [
       for (final m in t.lengthMultipliers)
@@ -237,94 +243,169 @@ abstract final class Strings {
     final growing = t.handSizePerUpgradedLetter > 0 && t.maxHandSize > t.handSize;
     final silver = starName(1), gold = starName(2);
     final cheapest = t.rarities.first.cost, dearest = t.rarities.last.cost;
+    final match = t.fuseCount(0);
+    final often = number(t.ownedLetterWeight);
+    final extraTiles = '${t.handSizePerUpgradedLetter} more '
+        '${plural(t.handSizePerUpgradedLetter, 'tile', 'tiles')}';
+    final interest = '${t.interestPerStep} extra '
+        '${plural(t.interestPerStep, 'coin', 'coins')}';
+    final slots = listAnd([
+      for (var i = 0; i < t.stars.length; i++)
+        i == 0
+            ? 'A bought tile holds ${t.stars[i].itemSlots} '
+                '${plural(t.stars[i].itemSlots, 'item', 'items')}'
+            : 'a ${starName(i)} holds ${t.stars[i].itemSlots}',
+    ]);
     return [
-      'Each round, both players secretly build up their letters and spell a '
-          'word. Then you reveal the words together in a showdown.',
-      'Your turn starts in your shop. Tap a letter to buy it ($cheapest to '
-          '$dearest coins; rarer letters are worth more). It goes to your '
-          'bench. Reroll (${t.rerollCost} coins) for new letters, or lock '
-          'the shop to keep its letters for your next turn (any you buy are '
-          'replaced).'
-          '${t.rarerLettersRise ? ' $rarerLettersRise' : ''}',
-      'Bench tiles are not in your bag yet. Tap one and choose '
-          '${Strings.putIntoPlay}: it goes on top of your bag, so you draw it '
-          'this turn. Your ${t.starters.length} starting tiles are always in '
-          'play. The In play row shows every tile you draw from.',
-      'Match 3: own ${t.fuseCount(0)} of the same shop letter and they fuse '
-          'into one $silver tile worth ${t.stars[1].valueMultiplier} times as '
-          'much. ${t.fuseCount(1)} ${silver}s make a $gold, worth '
-          '${t.stars[2].valueMultiplier} times as much as the plain letter. A '
-          'highlighted letter in the shop completes a match. Letters you '
-          'already own are marked $ownedMark'
-          '${t.favourFromNextTurn ? '. Once a letter is in play, it turns up '
-              'in your shop about ${number(t.ownedLetterWeight)} times as '
-              'often from your next turn on.' : ' and turn up in your shop '
-              'about ${number(t.ownedLetterWeight)} times as often.'}'
-          '${t.topStarLeavesShop ? ' Once you have a $gold of a letter, your '
-              'shop stops offering it.' : ''}'
-          '${t.topStarRemovesStarter ? ' Making a $gold also lets you remove '
-              'one of your starting tiles from the game, so you draw your '
-              'bought tiles more often.' : ''}',
+      (
+        heading: 'The game',
+        body: '$gameTitle is a word duel for two players. Each player starts '
+            'with ${t.startingHp} HP and ${coinCount(t.startingCoins)}. Each '
+            'round, both players shop for letter tiles and then secretly '
+            'spell a word. The two words are revealed together in a '
+            'showdown, and the player with the lower score loses HP. The '
+            'first player to reach 0 HP loses the game.',
+      ),
+      (
+        heading: 'Your shop',
+        body: 'Your turn starts in your shop. Tap a letter to buy it. '
+            'Letters cost $cheapest to $dearest coins. Rarer letters cost '
+            'more and score more. A letter you buy goes to your bench. If '
+            'you do not want the letters on offer, tap '
+            '$rerollName (${t.rerollCost} coins) to replace them with new '
+            'letters. To keep the letters for your next turn, tap $lockShop. '
+            'A locked shop keeps the letters you did not buy and refills '
+            'its empty slots.'
+            '${t.rarerLettersRise ? ' $rarerLettersRise' : ''}',
+      ),
+      (
+        heading: 'The bench and tiles in play',
+        body: 'The bench holds tiles you have bought but are not using yet. '
+            'To use a bench tile, tap it and then tap $putIntoPlay. The tile '
+            'goes on top of your bag, so you draw it this turn. A tile in '
+            'play cannot go back to the bench. Your ${t.starters.length} '
+            'starting tiles are always in play. The $inPlayRow row shows '
+            'every tile you can draw.',
+      ),
+      (
+        heading: 'Match $match',
+        body: 'When you own $match copies of the same bought letter, they '
+            'combine into one $silver tile. A $silver tile scores '
+            '${t.stars[1].valueMultiplier} times as many points as the plain '
+            'letter. ${t.fuseCount(1)} $silver tiles of the same letter '
+            'combine into a $gold tile, which scores '
+            '${t.stars[2].valueMultiplier} times as many points as the plain '
+            'letter. The shop highlights a letter that would complete a '
+            'match and marks letters you already own with $ownedMark. '
+            '${t.favourFromNextTurn ? 'Once a letter is in play, it appears '
+                'in your shop about $often times as often, starting on your '
+                'next turn.' : 'Letters you own appear in your shop about '
+                '$often times as often.'}'
+            '${t.topStarLeavesShop ? ' Once you own a $gold tile of a '
+                'letter, your shop stops offering that letter.' : ''}'
+            '${t.topStarRemovesStarter ? ' When you make a $gold tile, you '
+                'may also remove one of your starting tiles from the game, '
+                'so you draw your bought tiles more often.' : ''}',
+      ),
       if (growing)
-        'Your hand grows: each different letter you own as a $silver or '
-            '$gold lets you draw ${t.handSizePerUpgradedLetter} more '
-            '${plural(t.handSizePerUpgradedLetter, 'tile', 'tiles')} each turn, '
-            'from ${t.handSize} up to ${t.maxHandSize}. A second $silver of '
-            'the same letter adds nothing, and selling the tile takes the '
-            'extra away again.',
-      'Sell a tile from the bench for what you paid, or from play for half. '
-          'Starting tiles cannot be sold${t.topStarRemovesStarter ? ' (only a '
-              '$gold can remove one)' : ''}.',
-      'When you are done shopping, tap ${Strings.drawTiles}: you draw your '
-          'hand from your bag${growing ? ' (the button says how many tiles)' : ': ${t.handSize} tiles'}. Tap tiles to spell a word '
-          'of at least ${t.minWordLength} letters, then tap ${Strings.playWord}. '
-          'You cannot play the same word twice in a game.',
-      'Your score is the sum of your tile values, multiplied by a length '
-          'bonus: $mults.',
-      'The lower score loses HP. Damage starts at ${t.damageForRound(1)} and '
-          'grows as the game goes on. Winning by a lot adds a little more. '
-          'After the showdown, tap any tile to see how it scored.',
-      'Each player starts with ${t.startingHp} HP and ${t.startingCoins} '
-          'coins. Reach 0 HP and you lose.',
-      'After each showdown you both get coins: ${t.stipendForRound(1)} at '
-          'first, rising to ${t.stipendByRound.last}. You also get '
-          '${t.interestPerStep} for every '
-          '${t.interestStep} coins you kept, up to '
-          '${t.interestCap * t.interestPerStep} (so '
-          'keeping ${t.interestStep * t.interestCap} coins earns '
-          '${t.interestCap * t.interestPerStep} more), and the round\'s loser gets '
-          '${t.loserBonus} more. Your shop shows what you got last round.',
-      'Items: after rounds ${listAnd(t.draftRounds)} there is an item draft. '
-          '${t.draftSize} items are put face up. The player with less HP '
-          'takes one first, then the other player takes one of the rest.'
-          '${t.shopItemFromRound > 0 ? ' From round ${t.shopItemFromRound} '
-              'your shop also sells one item, for ${coinCount(t.shopItemCost)}. '
-              'A reroll changes it too.' : ''}',
-      'To use an item, attach it to one of your bought tiles: in your shop or '
-          'while spelling, tap the item, then the tile. '
-          '${listAnd([
-            for (var i = 0; i < t.stars.length; i++)
-              i == 0
-                  ? 'A bought tile holds ${t.stars[i].itemSlots} '
-                      '${plural(t.stars[i].itemSlots, 'item', 'items')}'
-                  : 'a ${starName(i)} ${t.stars[i].itemSlots}',
-          ])} (the dots in its corner). Starting tiles cannot hold items.',
-      t.oneOfEachItemPerTile
-          ? 'An item stays on its tile for good, and a tile can\'t hold two of '
-              'the same item. Items move along when tiles match (if the new '
-              'tile has no room, or already has that item, it goes back to '
-              'your tray), and come back to you if you sell the tile.'
-          : 'An item stays on its tile for good. It moves along when tiles '
-              'match (if the new tile has no room, it goes back to your tray), '
-              'and comes back to you if you sell the tile.',
-      if (items.isNotEmpty) scoreRule(items),
-      'To see what the items on a tile do, point at the tile with a mouse, '
-          'or press and hold it.',
-      'Pass the device when the screen tells you to. ${Strings.noPeeking}',
-      'To play alone, choose $vsComputer on the $newGameHeading screen and '
-          'pick how strong it is, from 1 (${botLevelNames.first.toLowerCase()}) '
-          'to ${botLevelNames.length} (${botLevelNames.last.toLowerCase()}). '
-          'It plays by the same rules and sees only its own tiles.',
+        (
+          heading: 'Hand size',
+          body: 'You draw ${t.handSize} tiles each turn at first. For each '
+              'different letter you own as a $silver or $gold tile, you draw '
+              '$extraTiles each turn, up to ${t.maxHandSize} tiles. A second '
+              '$silver tile of the same letter does not add another. If you '
+              'sell the tile, your hand shrinks again.',
+        ),
+      (
+        heading: 'Selling tiles',
+        body: 'To sell a bought tile, tap it and then tap $sell. A tile on '
+            'your bench sells for the full price you paid. A tile in play '
+            'sells for half. You cannot sell starting tiles'
+            '${t.topStarRemovesStarter ? '. Only making a $gold tile lets '
+                'you remove one' : ''}.',
+      ),
+      (
+        heading: 'Spelling your word',
+        body: 'When you finish shopping, tap $drawTiles to draw your hand '
+            'from your bag. '
+            '${growing ? 'The button shows how many tiles you will draw.' : 'You draw ${t.handSize} tiles.'} '
+            'Tap tiles to spell a word of at least ${t.minWordLength} '
+            'letters, then tap $playWord. You cannot play the same word '
+            'twice in one game.',
+      ),
+      (
+        heading: 'Scoring',
+        body: 'Your score is the total of the points on your tiles, '
+            'multiplied by a length bonus for longer words: $mults. After '
+            'the showdown, tap any tile to see how it scored.',
+      ),
+      (
+        heading: 'Losing HP',
+        body: 'The player with the lower score loses HP. The loser loses '
+            '${t.damageForRound(1)} HP in the first rounds and more in '
+            'later rounds. A player who loses by a wide margin loses extra '
+            'HP. In a tie, nobody loses HP.',
+      ),
+      (
+        heading: 'Coins',
+        body: 'After each showdown, both players receive coins: '
+            '${t.stipendForRound(1)} in the first rounds, rising to '
+            '${t.stipendByRound.last} later. You also earn interest: '
+            '$interest for every ${t.interestStep} coins you have saved, up '
+            'to ${t.interestCap * t.interestPerStep} extra coins. The player '
+            'who lost the round receives ${t.loserBonus} more '
+            '${plural(t.loserBonus, 'coin', 'coins')}. Your shop shows what '
+            'you received after the last round.',
+      ),
+      (
+        heading: 'Getting items',
+        body: 'After rounds ${listAnd(t.draftRounds)}, there is an item '
+            'draft. The game shows ${t.draftSize} items. The player with '
+            'less HP picks one first, and then the other player picks one '
+            'of the remaining items.'
+            '${t.shopItemFromRound > 0 ? ' From round ${t.shopItemFromRound} '
+                'on, your shop also sells one item each turn for '
+                '${coinCount(t.shopItemCost)}. A reroll replaces the item '
+                'too.' : ''}',
+      ),
+      (
+        heading: 'Using items',
+        body: 'To use an item, attach it to one of your bought tiles. In '
+            'your shop or while spelling, tap the item and then tap the '
+            'tile. $slots. The small marks in a tile\'s corner show its item '
+            'slots. Starting tiles cannot hold items. To read what the items '
+            'on a tile do, press and hold the tile, or point at it with a '
+            'mouse.',
+      ),
+      (
+        heading: 'Keeping items',
+        body: t.oneOfEachItemPerTile
+            ? 'Once attached, an item stays on its tile, and a tile cannot '
+                'hold two of the same item. When tiles combine in a match, '
+                'their items move to the new tile. An item that does not '
+                'fit, or that the new tile already has, returns to your '
+                'item tray. If you sell a tile, its items also return to '
+                'your tray.'
+            : 'Once attached, an item stays on its tile. When tiles combine '
+                'in a match, their items move to the new tile. An item that '
+                'does not fit returns to your item tray. If you sell a tile, '
+                'its items also return to your tray.',
+      ),
+      if (items.isNotEmpty)
+        (heading: 'How item bonuses combine', body: scoreRule(items)),
+      (
+        heading: 'Two players',
+        body: 'Pass the device when the screen tells you to. $noPeeking',
+      ),
+      (
+        heading: 'Playing alone',
+        body: 'To play alone, choose $vsComputer on the $newGameHeading '
+            'screen. Then choose a difficulty from 1 '
+            '(${botLevelNames.first.toLowerCase()}) to '
+            '${botLevelNames.length} (${botLevelNames.last.toLowerCase()}). '
+            'The computer follows the same rules and sees only its own '
+            'tiles.',
+      ),
     ];
   }
 
@@ -363,9 +444,10 @@ abstract final class Strings {
   static const ifLetterTwice = 'If its letter is in the word twice';
 
   /// One line under the item card: the order items count in.
-  static const scoreRuleShort = '+ counts first, then all × multiply together.';
+  static const scoreRuleShort =
+      'First + bonuses are added, then every × multiplies the result.';
 
-  /// How a score adds up, naming the items that act at each step.
+  /// How a score is worked out, naming the items that act at each step.
   static String scoreRule(List<ItemDef> items) {
     String named(ScoreLevel level) {
       final names = [
@@ -407,16 +489,18 @@ abstract final class Strings {
       for (final d in items)
         if (d.effect == EffectKind.copyBestNeighbour) itemName(d.id)
     ];
-    return 'How a score adds up: each tile starts at the number shown on it. '
-        'Bonuses with + are added first${named(ScoreLevel.tileAdd)}, then '
-        'every × multiplies it${named(ScoreLevel.tileMultiply)}. The ×s '
-        'multiply each other and the + bonuses too'
-        '${example.isEmpty ? '' : ': ${example.join(', and ')}'}. Then the '
-        'tiles are added up, + bonuses for the word are added'
-        '${named(ScoreLevel.wordAdd)}, and the length bonus and every word ×'
-        '${named(ScoreLevel.wordMultiply)} multiply the total.'
+    return 'The game scores each tile first. A tile starts with the number '
+        'shown on it. Next, the game adds every + bonus on the tile'
+        '${named(ScoreLevel.tileAdd)}. Then every × on the tile multiplies '
+        'the result${named(ScoreLevel.tileMultiply)}. Because × comes after '
+        '+, each × multiplies the + bonuses and the other ×s too.'
+        '${example.isEmpty ? '' : ' For example, ${example.join(', and ')}.'} '
+        'The game then adds up the tiles and adds any + bonuses for the '
+        'whole word${named(ScoreLevel.wordAdd)}. Last, the length bonus and '
+        'every word × multiply that total${named(ScoreLevel.wordMultiply)}.'
         '${mirror.isEmpty ? '' : ' ${mirror.first} copies only the number '
-            'shown on the tile beside it, not what its items add.'}';
+            'shown on the tile beside it, not the bonuses from that tile\'s '
+            'items.'}';
   }
 
   /// An item's one-line effect, built from its numbers in items.json.
@@ -475,8 +559,8 @@ abstract final class Strings {
       'Tap a tile with a free slot to attach $item';
   static String attachTitle(String item, String tile) =>
       'Attach $item to $tile?';
-  static const attachBody = 'Items cannot be moved once attached. If you sell '
-      'the tile, the item comes back to you.';
+  static const attachBody = 'An attached item cannot be moved to another '
+      'tile. If you sell the tile, the item returns to your item tray.';
   static const attach = 'Attach';
   static const noFreeSlot = 'That tile has no free item slot';
   static const oneOfEachItem = "A tile can't hold two of the same item.";
@@ -484,7 +568,8 @@ abstract final class Strings {
       'That tile already has $item. $oneOfEachItem';
   static const startersNoItems = 'Starting tiles cannot hold items';
   static const itemTrayHint =
-      'Tap an item, then a tile, to attach it. Hold or hover to read it.';
+      'To attach an item, tap it, then tap a tile. Press and hold an item '
+      'to read it.';
   static String itemSummary(String name, String text) => '$name: $text';
 
   // --------------------------------------------------- items while spelling
@@ -492,7 +577,7 @@ abstract final class Strings {
   static const swapHint = 'Tap a tile in your hand to swap it for a new one';
   static String playAsTitle(String letter) => 'Play $letter as…';
   static String wordScoreLucky(String w, int score) =>
-      '$w scores $score, maybe more if Lucky';
+      '$w scores $score, or more if Lucky hits';
 
   // ----------------------------------------------------------------- draft
   static const draftHeading = 'Item draft';
@@ -545,7 +630,7 @@ abstract final class Strings {
   static const keepPlaying = 'Keep playing';
   static const keepGameTitle = 'Keep playing this game?';
   static const keepGameBody =
-      'It replaces the game in progress, which is saved now.';
+      'This will replace your saved game in progress.';
 
   /// The text of tutorial step [id] (see tutorial.json), with numbers from
   /// the tuning and the game so far.
@@ -558,101 +643,127 @@ abstract final class Strings {
     final costs = [for (final r in t.rarities) r.cost];
     final drawNow = drawCount(f.drawCount);
     String item(String? id) => id == null ? '' : itemName(id);
+    final match = t.fuseCount(0);
+    final attached = me.itemTray.isEmpty ? null : me.itemTray.first;
+    final extraTiles = '${t.handSizePerUpgradedLetter} more '
+        '${plural(t.handSizePerUpgradedLetter, 'tile', 'tiles')}';
+    final interestMost = t.interestCap * t.interestPerStep;
     return switch (id) {
-      'welcome' => 'Welcome! In this short game against the computer you '
-          'will try everything once. Tap $tutorialNext to go on. You can '
-          'leave at any time with $endTutorial.',
-      'hp' => 'You both start with ${t.startingHp} HP. The lower score each '
-          'round loses some; reach 0 and you lose the game.',
-      'shop' => 'This is your shop. A letter costs '
-          '${costs.reduce((a, b) => a < b ? a : b)} to '
-          '${costs.reduce((a, b) => a > b ? a : b)} coins (the number on its '
-          'coin). Rarer letters cost more and are worth more. You have '
-          '${coinCount(me.coins)}.',
+      'welcome' => 'Welcome to $gameTitle! This short game against the '
+          'computer teaches you how to play. Tap $tutorialNext to continue. '
+          'You can leave at any time by tapping $endTutorial.',
+      'hp' => 'You and $cpu each start with ${t.startingHp} HP. Each round, '
+          'the player whose word scores less loses HP. The first player to '
+          'reach 0 HP loses the game.',
+      'shop' => 'This is your shop. The coin on each letter shows its price '
+          '(${costs.reduce((a, b) => a < b ? a : b)} to '
+          '${costs.reduce((a, b) => a > b ? a : b)} coins). The small number '
+          'on the tile shows the points it scores. Rarer letters cost more '
+          'and score more. You have ${coinCount(me.coins)}.',
       'buyFirst' => 'Tap the L to buy it.',
-      'bench' => 'It went to your bench. Bench tiles are yours, but you only '
-          'draw them once you put them into play.',
-      'putIntoPlay' => 'Tap the L on your bench, then $putIntoPlay. It goes '
-          'on top of your bag, so you draw it this turn.',
-      'inPlay' => 'The $inPlayRow row shows every tile you draw from: your '
-          '${t.starters.length} starting tiles, worth ${t.starterValue} '
-          'each, and now your L.',
-      'buySecond' => 'The mark on this L means you own one already. Buy it '
-          'too, and leave it on your bench: owning ${t.fuseCount(0)} of the '
-          'same letter pays off, as you will see next round.',
-      'draw' || 'draw2' || 'draw3' || 'draw4' =>
-        'Done shopping? Tap $drawNow to draw your hand from your bag.',
-      'spell' || 'spell2' || 'spell3' => 'Tap tiles to spell $word. Tap a '
-          'letter in the word to send it back.',
-      'spellButtons' => '$clear empties the word, $shuffle mixes up your '
-          'hand and $pass skips the round (you score 0).',
+      'bench' => 'The L is now on your bench. The bench holds tiles you have '
+          'bought but are not using yet. To use a tile in your words, you '
+          'must put it into play.',
+      'putIntoPlay' => 'Tap the L on your bench, then tap $putIntoPlay. The '
+          'L will go on top of your bag, so you will draw it this turn.',
+      'inPlay' => 'The $inPlayRow row shows all the tiles you can draw. '
+          'Right now, they are your ${t.starters.length} starting tiles, '
+          'which score ${t.starterValue} ${plural(t.starterValue, 'point', 'points')} '
+          'each, and your new L.',
+      'buySecond' => 'The $ownedMark on this L shows that you already own an '
+          'L. Buy this L too, but leave it on your bench for now. When you '
+          'own $match copies of the same letter, they combine into a '
+          'stronger tile. You will see this next round.',
+      'draw' || 'draw2' || 'draw3' || 'draw4' => 'When you finish shopping, '
+          'tap $drawNow to draw your hand from your bag.',
+      'spell' || 'spell2' || 'spell3' => 'Tap the tiles in your hand to '
+          'spell $word. To remove a letter from the word, tap it.',
+      'spellButtons' => '$clear removes every letter from your word. '
+          '$shuffle rearranges your hand. $pass skips the round, and you '
+          'score 0.',
       'play' || 'play2' || 'play3' => '${_previewText(f)} Tap $playWord.',
-      'tapTile' => 'Both words were scored, tile by tile. Tap one of your '
-          'tiles to see how it scored.',
-      'result' || 'result2' || 'result3' || 'result4' => _resultText(f),
-      'income' => 'After each showdown you both get coins: '
-          '${t.stipendForRound(1)} now, rising to ${t.stipendByRound.last} '
-          'later. The loser gets ${t.loserBonus} more, so losing still helps.',
+      'tapTile' => 'The game scored both words one tile at a time. Tap one '
+          'of your tiles to see how it scored.',
+      'result' => _resultText(f, explainHp: true),
+      'result2' || 'result3' || 'result4' => _resultText(f),
+      'income' => 'After each showdown, both players receive coins. Each '
+          'player receives ${t.stipendForRound(1)} coins now, and '
+          '${t.stipendByRound.last} in later rounds. The player who lost the '
+          'round receives ${t.loserBonus} extra '
+          '${plural(t.loserBonus, 'coin', 'coins')}.',
       'nextRound' || 'nextRound2' || 'toDraft' => 'Tap $nextRound.',
-      'income2' => 'Your shop shows what the last showdown paid you.',
-      'match' => 'This L is highlighted: it would be your '
-          '${ordinal(t.fuseCount(0))}. Buy it to match ${t.fuseCount(0)}!',
-      'silver' => 'Your ${t.fuseCount(0)} Ls fused into one $silver L, worth '
-          '${t.stars[1].valueMultiplier} times as much, with room for '
-          '${t.stars[1].itemSlots} items. One L was in play, so the $silver '
-          'went on top of your bag.',
-      'handGrows' => 'Each letter you own as a $silver or $gold also lets '
-          'you draw ${t.handSizePerUpgradedLetter} more '
-          '${plural(t.handSizePerUpgradedLetter, 'tile', 'tiles')} each turn, '
-          'so now you draw ${f.drawCount}.',
-      'gold' => 'Later, ${t.fuseCount(1)} ${silver}s of the same letter fuse '
-          'into a $gold: ${t.copiesInStar(2)} copies in all. A $gold is worth '
-          '${t.stars[2].valueMultiplier} times the plain letter and holds '
-          '${t.stars[2].itemSlots} items.'
-          '${t.topStarRemovesStarter ? ' Making one also lets you remove one '
-              'of your starting tiles, so you draw your best tiles more often.' : ''}',
-      'interest' => 'You have ${coinCount(me.coins)}. Coins you keep earn '
-          'interest at the showdown: ${t.interestPerStep} for every '
-          '${t.interestStep} you hold, up to '
-          '${t.interestCap * t.interestPerStep}. Keep these for now.',
-      'income3' => 'Last round you got ${t.stipendForRound(2)}, plus '
-          'interest for the coins you kept.',
-      'reroll' => 'Nothing you need here? Tap Reroll: ${coinCount(t.rerollCost)} '
-          'for ${t.shopSize} new letters.',
-      'buyItem' => 'From round ${t.shopItemFromRound} your shop also sells an '
-          'item, for ${coinCount(t.shopItemCost)}. Tap ${item(me.shopItem)} '
-          'and buy it.',
-      'attach' => 'Items make a tile stronger. Tap '
-          '${item(me.itemTray.isEmpty ? null : me.itemTray.first)} in your '
-          '$itemsRow row, then your $silver L. An item stays on its tile for '
-          'good.',
-      'lock' => 'The K would help, but it costs ${_costOf(f, 'K')} and you '
-          'have ${me.coins}. Tap $lockShop: next turn your shop keeps these '
-          'letters instead of new ones.',
-      'tapTile3' => 'Tap your L to see what its item did.',
-      'draft' => 'After rounds ${listAnd(t.draftRounds)} comes an item '
-          'draft: ${t.draftSize} items face up. Whoever has less HP picks '
-          'first, so $cpu took ${item(f.state.draft?.taken.firstOrNull)}. '
-          'Now you choose.',
-      'draftChoose' => 'Tap an item to read what it does.',
-      'draftTake' => 'Tap $take to keep it, or tap another item first.',
-      'locked' => 'You locked your shop, so it kept its letters. Now you can '
-          'afford the K.',
+      'income2' => 'This line shows the coins you received after the last '
+          'round.',
+      'match' => 'This L is highlighted because it would be your '
+          '${ordinal(match)} L. Buy it to complete a match $match.',
+      'silver' => 'Your $match Ls combined into one $silver L. It scores '
+          '${t.stars[1].valueMultiplier} times as many points as a plain L '
+          'and can hold ${t.stars[1].itemSlots} items. Because one of your '
+          'Ls was in play, the $silver L is in play too.',
+      'handGrows' => 'A $silver or $gold tile also increases your hand size. '
+          'For each different letter you own as a $silver or $gold, you draw '
+          '$extraTiles each turn. You now draw ${tileCount(f.drawCount)}.',
+      'gold' => '${t.fuseCount(1)} $silver tiles of the same letter combine '
+          'into a $gold tile. That takes ${t.copiesInStar(2)} copies of the '
+          'letter in all. A $gold tile scores '
+          '${t.stars[2].valueMultiplier} times as many points as the plain '
+          'letter and can hold ${t.stars[2].itemSlots} items.',
+      'goldReward' => t.topStarRemovesStarter
+          ? 'When you make a $gold tile, you may also remove one of your '
+              'starting tiles from the game. With fewer starting tiles, you '
+              'draw your better tiles more often.'
+          : 'A $gold tile is the strongest tile in the game.',
+      'interest' => 'You have ${coinCount(me.coins)}. Coins that you save '
+          'earn interest. After each showdown, you receive '
+          '${t.interestPerStep} extra '
+          '${plural(t.interestPerStep, 'coin', 'coins')} for every '
+          '${t.interestStep} coins you have saved, up to $interestMost extra '
+          'coins. Save your coins this turn.',
+      'income3' => 'After the last round you received '
+          '${coinCount(t.stipendForRound(2))}, plus interest on the coins '
+          'you saved.',
+      'reroll' => 'If the shop has nothing you want, you can pay '
+          '${coinCount(t.rerollCost)} to replace its letters with '
+          '${t.shopSize} new ones. Tap the $rerollName button now.',
+      'buyItem' => 'From round ${t.shopItemFromRound} on, your shop also '
+          'sells one item each turn for ${coinCount(t.shopItemCost)}. Tap '
+          '${item(me.shopItem)}, then tap $buy.',
+      'attach' => 'Items make tiles stronger. To attach ${item(attached)}, '
+          'tap it in your $itemsRow row, then tap your $silver L. Once '
+          'attached, an item cannot be moved to another tile.',
+      'lock' => 'The K is a valuable letter, but it costs '
+          '${coinCount(_costOf(f, 'K'))} and you have only ${me.coins}. Tap '
+          '$lockShop. Your shop will keep these letters for your next turn, '
+          'when you can afford the K.',
+      'tapTile3' => 'Tap your L to see how its item changed its score.',
+      'draft' => 'After rounds ${listAnd(t.draftRounds)}, each player picks '
+          'one free item from a set of ${t.draftSize}. This is the item '
+          'draft. The player with less HP picks first, so $cpu has already '
+          'taken ${item(f.state.draft?.taken.firstOrNull)}. Now it is your '
+          'turn to pick.',
+      'draftChoose' => 'Tap an item to see what it does.',
+      'draftTake' => 'Tap the $take button to keep this item, or tap another '
+          'item to read about it first.',
+      'locked' => 'Because you locked your shop, it kept its letters from '
+          'last turn. You now have enough coins to buy the K.',
       'buyK' => 'Tap the K to buy it.',
-      'putIntoPlay4' => 'Put it into play: tap the K on your bench, then '
-          '$putIntoPlay.',
-      'attach4' => 'Now attach the item you picked: tap it, then a bought '
-          'tile with a free slot (the marks in its corner). Point at a tile, '
-          'or hold it, to read its items.',
-      'sell' => 'One more button: $sell. Tap a bought tile, then $sell to get '
-          'back what you paid if it is on your bench, or half if it is in '
-          'play. Starting tiles cannot be sold.',
-      'spell4' => 'This time it is up to you: spell any word you like and '
-          'play it.',
-      'end' => 'That is the whole game. ${t.fuseCount(0)} of a letter make a '
-          '$silver, ${t.fuseCount(1)} ${silver}s a $gold. The first player '
-          'down to 0 HP loses. Tap $keepPlaying to finish this game against '
-          '$cpu, or go back to the title screen.',
+      'putIntoPlay4' => 'Now put the K into play. Tap the K on your bench, '
+          'then tap $putIntoPlay.',
+      'attach4' => 'Now attach the item you picked in the draft. Tap the '
+          'item, then tap a bought tile that has a free item slot. The small '
+          'marks in a tile\'s corner show its item slots. To read the items '
+          'on a tile, press and hold the tile, or point at it with a mouse.',
+      'sell' => 'The last button is $sell. To sell a bought tile, tap the '
+          'tile, then tap $sell. A tile on your bench sells for the full '
+          'price you paid. A tile in play sells for half. You cannot sell '
+          'starting tiles.',
+      'spell4' => 'This time, the word is your choice. Spell any word of '
+          '${t.minWordLength} or more letters, then tap $playWord.',
+      'end' => 'You have now seen every part of the game. Remember: $match '
+          'copies of a letter make a $silver, and ${t.fuseCount(1)} '
+          '${silver}s make a $gold. The first player to reach 0 HP loses. '
+          'Tap $keepPlaying to finish this game against $cpu, or tap '
+          '$titleScreen to leave.',
       _ => '',
     };
   }
@@ -679,14 +790,16 @@ abstract final class Strings {
         !b.steps.any((s) =>
             s.kind == ScoreStepKind.wordFlat ||
             s.kind == ScoreStepKind.wordMultiplier);
-    return '${b.word} scores ${b.total}: its tiles add up to ${number(sum)}'
-        '${boosted.isEmpty ? '' : ' (${boosted.first})'}'
-        '${length == 1 ? '' : ', and a $n-letter word gets ${multiplier(length)}'}'
-        '${rounded ? ' (${number(raw)}, rounded to ${b.total})' : ''}.';
+    return '${b.word} scores ${b.total}. Its tiles add up to ${number(sum)}'
+        '${boosted.isEmpty ? '' : ', because ${boosted.first}'}.'
+        '${length == 1 ? '' : ' A $n-letter word earns a length bonus of '
+            '${multiplier(length)}'
+            '${rounded ? ', which makes ${number(raw)}, rounded to ${b.total}' : ''}.'}';
   }
 
-  /// Who won the last round, by how much, and the damage.
-  static String _resultText(TutorialFacts f) {
+  /// Who won the last round, with both scores, and the HP lost. With
+  /// [explainHp], also what makes a round cost more HP.
+  static String _resultText(TutorialFacts f, {bool explainHp = false}) {
     final r = f.state.lastResult;
     if (r == null) return '';
     if (r.isTie) return tie;
@@ -695,12 +808,13 @@ abstract final class Strings {
     final mine = r.scores[me], theirs = r.scores[1 - me];
     final won = r.winner == me;
     final extra = r.damage - f.t.damageForRound(r.round);
-    return '${won ? 'Your ${mine.word} beat $cpu\'s ${theirs.word}' : '$cpu\'s ${theirs.word} beat your ${mine.word}'}'
-        ', ${won ? mine.total : theirs.total} to '
-        '${won ? theirs.total : mine.total}, so '
-        '${won ? '$cpu takes' : 'you take'} ${r.damage} damage.'
-        '${extra > 0 ? ' Winning by that much added $extra.' : ' Damage grows '
-            'as the game goes on, and a big win adds a little more.'}';
+    final theirWord = '$cpu\'s word ${theirs.word} scored ${theirs.total}';
+    return '${won ? 'Your word ${mine.word} scored ${mine.total}, and $theirWord' : '$theirWord, and your word ${mine.word} scored ${mine.total}'}. '
+        '${won ? 'You won the round, so $cpu loses' : '$cpu won the round, so you lose'} '
+        '${r.damage} HP.'
+        '${extra > 0 ? ' That includes $extra extra HP for winning by a wide margin.' : ''}'
+        '${explainHp && extra <= 0 ? ' The loser of a round loses more HP in '
+            'later rounds, and extra HP when the scores are far apart.' : ''}';
   }
 
   static int _costOf(TutorialFacts f, String letter) =>

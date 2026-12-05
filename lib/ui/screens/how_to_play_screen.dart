@@ -57,9 +57,13 @@ class HowToPlayScreen extends StatelessWidget {
                   ],
                 ),
                 gap,
-                for (final p
-                    in Strings.howToPlayParagraphs(tuning, items: items)) ...[
-                  Text(p, style: layout.textStyle('bodyText', theme.text)),
+                for (final s
+                    in Strings.howToPlaySections(tuning, items: items)) ...[
+                  Text(s.heading,
+                      style: layout.textStyle('bodyText', theme.highlight,
+                          weight: FontWeight.bold)),
+                  SizedBox(height: layout.px('tileGap')),
+                  Text(s.body, style: layout.textStyle('bodyText', theme.text)),
                   gap,
                 ],
                 Align(
