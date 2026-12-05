@@ -69,10 +69,11 @@ void main() {
       expect(l.skill.vocabulary, inInclusiveRange(0, 1));
       expect(l.skill.sight, inInclusiveRange(0, 1));
     }
+    // The computer drafts only items that are switched on.
     final items = {
       for (final i in jsonDecode(File('assets/config/items.json')
           .readAsStringSync()) as List)
-        (i as Map)['id']
+        if ((i as Map)['enabled'] != false) i['id']
     };
     expect(items.containsAll(bots.draftOrder), isTrue);
     expect(Strings.aiNames, isNotEmpty);

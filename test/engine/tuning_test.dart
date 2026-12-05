@@ -91,7 +91,7 @@ void main() {
     final json =
         jsonDecode(File('assets/config/items.json').readAsStringSync()) as List;
     final items = parseItems(json);
-    expect(items.length, 17);
+    expect(items.length, 13);
     // Ids are unique, switched-off items included.
     expect(json.map((e) => (e as Map)['id']).toSet().length, json.length);
   });
