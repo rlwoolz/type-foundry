@@ -144,8 +144,8 @@ abstract final class Strings {
   // A Gold's reward: removing a starter (after the match-3 reveal).
   static const removeStarterTitle = 'Remove a starting tile?';
   static String removeStarterBody(String gold) =>
-      'Your $gold earns it: one starting tile leaves the game for good, so '
-      'you draw your bought tiles more often.';
+      'Earning a $gold lets you permanently remove one of your starting '
+      'tiles from the game.';
   static const keepStarters = 'Keep them all';
   static const removeStarter = 'Remove';
   static String removeStarterNamed(String letter) => 'Remove $letter';
