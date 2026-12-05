@@ -112,6 +112,13 @@ double _firstLineMid(WidgetTester tester, Finder f) {
       lineHeightOf(tester.element(f), w.data!, w.style!) / 2;
 }
 
+/// Closes the forge reveal: lets the tile finish turning, then taps.
+Future<void> _closeReveal(WidgetTester tester) async {
+  await tester.pumpAndSettle();
+  await tester.tap(find.text(Strings.upgradeHeading));
+  await tester.pumpAndSettle();
+}
+
 void _landscape(WidgetTester tester) {
   tester.view.physicalSize = const Size(1180, 820);
   tester.view.devicePixelRatio = 1.0;
@@ -898,7 +905,7 @@ void main() {
     expect(log.played.last, Sfx.fuse);
 
     // The new tile is also shown big in the middle: it turns over from
-    // a plain letter to a Silver one, then the reveal goes away by itself.
+    // a plain letter to a Silver one, then stays until a tap.
     final silverName = Strings.tileName(offer.letter, 1);
     expect(find.text(Strings.upgradeHeading), findsOneWidget);
     TileView big() =>
@@ -911,6 +918,13 @@ void main() {
     expect(big().star, 1);
     expect(big().letter, offer.letter);
     expect(find.text(silverName), findsOneWidget);
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 10));
+    expect(find.text(Strings.upgradeHeading), findsOneWidget);
+    expect(big().star, 1);
+    expect(find.text(silverName), findsOneWidget);
+    expect(find.text(Strings.tapToContinue), findsOneWidget);
+    await tester.tap(find.text(Strings.upgradeHeading));
     await tester.pumpAndSettle();
     expect(find.text(Strings.upgradeHeading), findsNothing);
     // The Silver is in the bag, bright (still to draw); the tiles that were
@@ -1060,6 +1074,26 @@ void main() {
         .first;
     expect(tester.getTopLeft(firstLine).dy - barBottom,
         greaterThanOrEqualTo(layout.px('padding') - 0.5));
+
+    // The empty bag's two lines sit close together, like the note under
+    // the row's name.
+    expect(tester.widget<Text>(find.text(Strings.bagEmpty)).style!.height,
+        assets.theme.size('rowNoteLineHeight'));
+    // The coins, and Draw, stand a little apart from the shop's buttons.
+    Rect rectOf(String id) => tester.getRect(find
+        .byWidgetPredicate((w) => w is TutorialTarget && w.id == id)
+        .last);
+    expect(
+        rectOf(TutorialIds.shopReroll).top -
+            rectOf(TutorialIds.shopCoins).bottom,
+        closeTo(layout.px('shopCoinsGap'), 0.5));
+    expect(
+        rectOf(TutorialIds.shopDraw).top - rectOf(TutorialIds.shopSell).bottom,
+        closeTo(layout.px('shopDrawGap'), 0.5));
+    // The buttons end above the last row beside them, so the gaps do not
+    // make the shop any taller.
+    expect(rectOf(TutorialIds.shopDraw).bottom,
+        lessThan(tester.getRect(find.text(Strings.itemsRow)).bottom));
   });
 
   testWidgets('the shop counts the draw up to the most tiles allowed',
@@ -1160,24 +1194,23 @@ void main() {
       await tester.pump();
     }
 
-    Future<void> skipReveal() async {
-      await tester.tap(find.text(Strings.upgradeHeading));
-      await tester.pumpAndSettle();
-    }
-
     // Two in one turn: the tile draw grows by one each time, at once.
     await buy(x);
     expect(note(), Strings.tileDrawGrows(base + step, from: base));
-    await skipReveal();
+    await _closeReveal(tester);
     expect(find.text(Strings.drawCount(base + step)), findsOneWidget);
     await buy(y);
     expect(note(), Strings.tileDrawGrows(base + 2 * step, from: base + step));
-    await skipReveal();
+    await _closeReveal(tester);
     expect(find.text(Strings.drawCount(base + 2 * step)), findsOneWidget);
   });
 
-  testWidgets('a tap skips the forge reveal', (tester) async {
-    _landscape(tester);
+  testWidgets('a tap shows the end of the forge reveal, the next closes it',
+      (tester) async {
+    // Wide and short: the reveal shrinks to fit (it would overflow).
+    tester.view.physicalSize = const Size(937, 520);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
     final assets = _testAssets();
     final e = _engine(assets);
     e.beginTurn();
@@ -1200,11 +1233,21 @@ void main() {
 
     await tester.tap(find.byKey(ValueKey('shop-${offer.id}')));
     await tester.pump();
-    expect(find.text(Strings.upgradeHeading), findsOneWidget);
+    TileView big() =>
+        tester.widget<TileView>(find.byKey(const ValueKey('upgrade-tile')));
+    expect(big().star, 0);
+    // A tap while the tile turns shows the Silver at once; it stays.
     await tester.tap(find.text(Strings.upgradeHeading));
     await tester.pump();
+    expect(big().star, 1);
+    expect(find.text(Strings.tileName(offer.letter, 1)), findsOneWidget);
+    await tester.pumpAndSettle();
+    expect(find.text(Strings.upgradeHeading), findsOneWidget);
+    // A tap anywhere closes it.
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pump();
     expect(find.text(Strings.upgradeHeading), findsNothing);
-    // The tap only closed the reveal: the shop is as it was.
+    // The taps only closed the reveal: the shop is as it was.
     expect(_keyed('bag-'), findsNWidgets(assets.tuning.starters.length + 1));
     await tester.pumpAndSettle();
   });
@@ -1252,8 +1295,9 @@ void main() {
     // The reveal comes first; the question waits until it is over.
     expect(find.text(Strings.upgradeHeading), findsOneWidget);
     expect(find.text(Strings.removeStarterTitle), findsNothing);
-    await tester.tap(find.text(Strings.upgradeHeading));
     await tester.pumpAndSettle();
+    expect(find.text(Strings.removeStarterTitle), findsNothing);
+    await _closeReveal(tester);
     expect(find.text(Strings.removeStarterTitle), findsOneWidget);
 
     // Remove does nothing until a starter is picked.
@@ -1281,8 +1325,7 @@ void main() {
     final (offer, starterE) = await goldShop(tester, assets, _SoundLog());
     await tester.tap(find.byKey(ValueKey('shop-${offer.id}')));
     await tester.pump();
-    await tester.tap(find.text(Strings.upgradeHeading));
-    await tester.pumpAndSettle();
+    await _closeReveal(tester);
     await tester.tap(find.text(Strings.keepStarters));
     await tester.pumpAndSettle();
     expect(find.text(Strings.removeStarterTitle), findsNothing);
@@ -1633,6 +1676,9 @@ void main() {
     await tapStep('forge', TutorialIds.shopSlot(3));
     expect(me.ownedTiles.where((x) => x.letter == 'L' && x.star == 1),
         hasLength(1));
+    // The reveal stays until a tap; the tutorial waits for it.
+    expect(layer.director.value!.step!.id, 'reveal');
+    await _closeReveal(tester);
     await next('silver');
     await next('handGrows');
     await next('gold');

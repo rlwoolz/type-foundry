@@ -106,7 +106,10 @@ class EmptyRowText extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final layout = GameLayout.of(context);
-    final style = layout.textStyle('smallText', context.gameTheme.textMuted);
+    final theme = context.gameTheme;
+    // Lines close together, like the note under a row's name.
+    final style = layout.textStyle('smallText', theme.textMuted,
+        height: theme.size('rowNoteLineHeight'));
     final drop = (lineHeight - lineHeightOf(context, text, style)) / 2;
     return ConstrainedBox(
       constraints: BoxConstraints(minHeight: lineHeight),

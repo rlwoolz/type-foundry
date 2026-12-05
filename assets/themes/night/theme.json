@@ -119,6 +119,8 @@
     "shopButtonWidth": 2.7,
     "shopColumnGap": 0.5,
     "shopMessageGap": 0.5,
+    "shopCoinsGap": 0.25,
+    "shopDrawGap": 0.55,
     "bagTile": 0.5,
     "dividerLine": 0.025,
     "dividerGap": 0.12,

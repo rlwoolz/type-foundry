@@ -227,7 +227,8 @@ class ShopScreen extends StatelessWidget {
             ],
           ),
         ),
-        SizedBox(height: tileGap),
+        // The coins stand a little apart from the buttons.
+        SizedBox(height: layout.px('shopCoinsGap')),
         TutorialTarget(
           id: TutorialIds.shopReroll,
           child: GameButton(
@@ -426,7 +427,8 @@ class ShopScreen extends StatelessWidget {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           buttons,
-                          SizedBox(height: layout.px('sectionGap')),
+                          // Draw stands apart from the shop's own buttons.
+                          SizedBox(height: layout.px('shopDrawGap')),
                           TutorialTarget(
                             id: TutorialIds.shopDraw,
                             child: GameButton(

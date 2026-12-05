@@ -203,6 +203,9 @@ abstract final class Strings {
   static String tileDrawGrows(int n, {required int from}) =>
       'Your tile draw increases from $from to $n tiles';
 
+  /// At the foot of the forge reveal, which stays until a tap.
+  static const tapToContinue = 'Tap anywhere to continue';
+
   // A Gold's reward: removing a starter (after the forge reveal).
   static const removeStarterTitle = 'Remove a starting tile?';
   static String removeStarterBody(String gold) =>
