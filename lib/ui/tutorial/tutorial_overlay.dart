@@ -111,7 +111,9 @@ class _TutorialOverlayState extends State<TutorialOverlay> {
   @override
   Widget build(BuildContext context) {
     final step = widget.director.step;
-    if (step == null) return const SizedBox.shrink();
+    // Nothing while the game asks whether to keep playing: the question
+    // is under this layer, and must be seen and tapped.
+    if (step == null || widget.director.asking) return const SizedBox.shrink();
     // No text box while the game runs on (a hidden step, or the parts the
     // step points at are not on screen yet). End tutorial stays in its
     // corner throughout, except on the last step, whose box has its own

@@ -33,6 +33,11 @@ class TutorialDirector extends ChangeNotifier {
   int _index = 0;
   bool _finished = false;
   bool _disposed = false;
+  bool _asking = false;
+
+  /// True while the game asks whether to keep playing (it replaces a saved
+  /// game): the tutorial steps aside so the question can be answered.
+  bool get asking => _asking;
 
   /// Events seen, as "event@round".
   final Set<String> _events = {};
@@ -84,9 +89,20 @@ class TutorialDirector extends ChangeNotifier {
     onLeave();
   }
 
-  /// The player chose to finish the game against the computer.
+  /// The player chose to finish the game against the computer. If the game
+  /// asks first, the tutorial is hidden until the player answers; if they
+  /// cancel, its last step comes back.
   Future<void> keepPlaying() async {
-    if (await onKeepPlaying()) _finish();
+    if (_asking) return;
+    _asking = true;
+    if (!_disposed) notifyListeners();
+    final kept = await onKeepPlaying();
+    _asking = false;
+    if (kept) {
+      _finish();
+    } else if (!_disposed) {
+      notifyListeners();
+    }
   }
 
   void _finish() {

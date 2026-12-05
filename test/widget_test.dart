@@ -1421,11 +1421,15 @@ void main() {
     resumed.dispose();
   });
 
-  testWidgets('the tutorial plays through, lighting each step, then is kept',
-      (tester) async {
+  // Plays the whole tutorial, then keeps its game. With [savedGame], a game
+  // was saved before, and keeping the tutorial's game replaces it.
+  Future<void> walkTutorial(WidgetTester tester,
+      {required bool savedGame}) async {
     _landscape(tester);
     final assets = _testAssets();
     final store = SaveStore();
+    if (savedGame) await store.saveGame(_engine(assets).state);
+    final savedRound = (await store.loadGame())?.round;
     // A turn timer is set: the tutorial must not use it.
     final settings = Settings(
         store: store,
@@ -1638,12 +1642,37 @@ void main() {
     // Every step that shows was seen; nothing was saved until now.
     expect(reached,
         {for (final s in assets.tutorial!.steps) if (!s.hidden) s.id});
-    expect(await store.loadGame(), isNull);
+    expect((await store.loadGame())?.round, savedRound);
+    expect(savedRound, isNot(c.state.round));
     await tap(find.text(Strings.keepPlaying));
+    if (savedGame) {
+      // The game asks before replacing the saved game. The tutorial steps
+      // aside meanwhile, so the question can be seen and answered.
+      final box = find.byKey(const ValueKey('tutorial-end'));
+      expect(find.text(Strings.keepGameTitle), findsOneWidget);
+      expect(box, findsNothing);
+      // Cancel keeps the saved game; the tutorial's last step comes back.
+      await tap(find.text(Strings.cancel));
+      expect(find.text(Strings.keepGameTitle), findsNothing);
+      expect(step()?.id, 'end');
+      expect(box, findsOneWidget);
+      expect((await store.loadGame())?.round, savedRound);
+      // Asked again, and this time the question's Keep playing.
+      await tap(find.text(Strings.keepPlaying));
+      expect(find.text(Strings.keepGameTitle), findsOneWidget);
+      await tap(find.text(Strings.keepPlaying));
+      expect(find.text(Strings.keepGameTitle), findsNothing);
+    }
     expect(layer.director.value, isNull);
     final kept = await store.loadGame();
     expect(kept?.round, c.state.round);
-  });
+  }
+
+  testWidgets('the tutorial plays through, lighting each step, then is kept',
+      (tester) => walkTutorial(tester, savedGame: false));
+
+  testWidgets('keeping the tutorial\'s game asks before replacing a saved game',
+      (tester) => walkTutorial(tester, savedGame: true));
 
   testWidgets('End tutorial goes back to the title and saves nothing',
       (tester) async {
