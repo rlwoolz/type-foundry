@@ -35,8 +35,8 @@
     "scrim": "#C00C1A13",
     "tileText": "#2B2620",
     "tileGlow": "#00000000",
-    "starterTile": "#D5D9DD",
-    "starterEdge": "#AEB4BA",
+    "starterTile": "#FFFFFF",
+    "starterEdge": "#B9B4A7",
     "rarity": {
       "common": "#E8E1CF",
       "uncommon": "#CFE3C8",

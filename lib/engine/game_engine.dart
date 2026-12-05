@@ -638,15 +638,16 @@ class GameEngine {
   }
 
   /// Coins paid at the showdown, part by part: the round's stipend, interest
-  /// on coins held (1 per interestStep, capped), a bonus for the round's
-  /// loser and [fromItems] (coins from items played).
+  /// on coins held (interestPerStep per interestStep, capped), a bonus for
+  /// the round's loser and [fromItems] (coins from items played).
   Income incomeParts(PlayerState p,
           {required bool isLoser, int fromItems = 0}) =>
       Income(
         perRound: t.stipendForRound(state.round),
         interest: t.interestStep <= 0
             ? 0
-            : (p.coins ~/ t.interestStep).clamp(0, t.interestCap),
+            : (p.coins ~/ t.interestStep).clamp(0, t.interestCap) *
+                t.interestPerStep,
         forLosing: isLoser ? t.loserBonus : 0,
         fromItems: fromItems,
       );

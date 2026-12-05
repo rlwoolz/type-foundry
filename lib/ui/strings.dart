@@ -278,10 +278,12 @@ abstract final class Strings {
       'Each player starts with ${t.startingHp} HP and ${t.startingCoins} '
           'coins. Reach 0 HP and you lose.',
       'After each showdown you both get coins: ${t.stipendForRound(1)} at '
-          'first, rising to ${t.stipendByRound.last}. You also get 1 for every '
-          '${t.interestStep} coins you kept, up to ${t.interestCap} (so '
+          'first, rising to ${t.stipendByRound.last}. You also get '
+          '${t.interestPerStep} for every '
+          '${t.interestStep} coins you kept, up to '
+          '${t.interestCap * t.interestPerStep} (so '
           'keeping ${t.interestStep * t.interestCap} coins earns '
-          '${t.interestCap} more), and the round\'s loser gets '
+          '${t.interestCap * t.interestPerStep} more), and the round\'s loser gets '
           '${t.loserBonus} more. Your shop shows what you got last round.',
       'Items: after rounds ${listAnd(t.draftRounds)} there is an item draft. '
           '${t.draftSize} items are put face up. The player with less HP '

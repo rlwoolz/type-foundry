@@ -15,6 +15,7 @@
   "stipendByRound": [4, 4, 4, 5, 5, 5, 6, 6, 6, 7],
   "interestStep": 5,
   "interestCap": 5,
+  "interestPerStep": 1,
   "loserBonus": 1,
 
   "startingHp": 35,

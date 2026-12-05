@@ -48,6 +48,9 @@ const skills = {
 /// Target median game length between even players (DESIGN.md 3.9).
 const targetMedian = (12, 14);
 
+/// The round after which the comeback measure looks at who is behind.
+const comebackRound = 8;
+
 late final Dictionary dictionary;
 late final WordFinder finder;
 late final List<ItemDef> items;
@@ -329,6 +332,25 @@ void report(Tuning t, List<GameRecord> recs, String label) {
       '${pct(decided.where((r) => bonusOf(r) == 1).length, decided.length)}, '
       '+2 in ${pct(decided.where((r) => bonusOf(r) >= 2).length, decided.length)}');
 
+  // Comebacks: in games still going after [comebackRound], how often the
+  // player behind on HP then wins.
+  var behind = 0, cameBack = 0;
+  for (var i = 0; i < recs.length; i++) {
+    final end = ends[i];
+    if (end == null || end.$1 <= comebackRound) continue;
+    final left = [hp, hp];
+    for (final r in recs[i].history) {
+      final l = r.loser;
+      if (r.round > comebackRound || l == null) continue;
+      left[l] -= t.damage(r.round, r.scores[1 - l].total, r.scores[l].total);
+    }
+    if (left[0] == left[1]) continue;
+    behind++;
+    if (end.$2 == (left[0] < left[1] ? 0 : 1)) cameBack++;
+  }
+  print('  Comebacks: the player behind on HP after round $comebackRound '
+      'won ${pct(cameBack, behind)} (of $behind games still going)');
+
   print('');
   wordTable(played);
 
@@ -356,6 +378,34 @@ void report(Tuning t, List<GameRecord> recs, String label) {
       p.$1.lettersBought.values.where((r) => r <= p.$2).length));
   print('  Different letters bought per player '
       '${different.toStringAsFixed(1)}');
+
+  // By rarity: letters made Silver, and how often a letter first bought
+  // early reaches Silver at all.
+  const earlyRound = 6;
+  final kinds = t.rarities.length;
+  final silverBy = List.filled(kinds, 0);
+  final earlyBy = List.filled(kinds, 0), earlySilverBy = List.filled(kinds, 0);
+  for (final (s, end) in players) {
+    for (final MapEntry(key: letter, value: round) in s.firstSilver.entries) {
+      if (round <= end) silverBy[t.rarityIndexOf(letter)]++;
+    }
+    for (final MapEntry(key: letter, value: round) in s.lettersBought.entries) {
+      if (round > earlyRound || round > end) continue;
+      final k = t.rarityIndexOf(letter);
+      earlyBy[k]++;
+      final up = s.firstSilver[letter];
+      if (up != null && up <= end) earlySilverBy[k]++;
+    }
+  }
+  print('  Letters made Silver per player: ${[
+    for (var k = 0; k < kinds; k++)
+      '${t.rarities[k].id} ${(silverBy[k] / players.length).toStringAsFixed(2)}'
+  ].join(', ')}');
+  print('  Letters first bought by round $earlyRound that reached Silver: ${[
+    for (var k = 0; k < kinds; k++)
+      '${t.rarities[k].id} ${pct(earlySilverBy[k], earlyBy[k])}'
+          ' (n=${earlyBy[k]})'
+  ].join(', ')}');
   final hands = StringBuffer('  Hand size (mean):');
   for (final (from, to) in stages) {
     final sizes = [

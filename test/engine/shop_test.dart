@@ -474,6 +474,17 @@ void main() {
       expect(again.incomeParts![second].toJson(), b.toJson());
     });
 
+    test('interest pays interestPerStep coins for each step', () {
+      final t = Tuning.fromJson({...loadTuning().toJson(), 'interestPerStep': 2});
+      final e = newEngine(tuning: t);
+      final first = e.state.firstPlayerThisRound;
+      e.state.players[first].coins = t.interestStep * 2; // two steps
+      playAny(e, const ['ration', 'senator', 'stone', 'notes', 'rate', 'tea', 'ten', 'art', 'oat']);
+      toSpell(e);
+      e.pass();
+      expect(e.state.lastResult!.incomeParts![first].interest, 2 * 2);
+    });
+
     test('a whole game of shopping keeps every copy accounted for', () {
       final e = newEngine(seed: 5);
       final full = Pool.full(e.t).total;

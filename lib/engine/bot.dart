@@ -187,6 +187,9 @@ class BotStats {
   /// Each letter bought and the round it was first bought.
   final Map<String, int> lettersBought = {};
 
+  /// Each letter made Silver and the round of its first Silver.
+  final Map<String, int> firstSilver = {};
+
   /// Items drafted, with the round of the draft (after that round's
   /// showdown).
   final List<(String, int)> itemsDrafted = [];
@@ -289,7 +292,10 @@ class Bot {
       stats.bought++;
       stats.lettersBought.putIfAbsent(letter, () => e.state.round);
       for (final f in e.lastFused) {
-        if (f.star == 1) stats.silverRounds.add(e.state.round);
+        if (f.star == 1) {
+          stats.silverRounds.add(e.state.round);
+          stats.firstSilver.putIfAbsent(f.letter, () => e.state.round);
+        }
         if (f.star == 2) stats.goldRounds.add(e.state.round);
       }
       // Everything goes into play; fuses look at every zone anyway.

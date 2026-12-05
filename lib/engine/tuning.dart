@@ -116,6 +116,7 @@ class Tuning {
     required this.stipendByRound,
     required this.interestStep,
     required this.interestCap,
+    required this.interestPerStep,
     required this.loserBonus,
     required this.startingHp,
     required this.damageByRound,
@@ -159,8 +160,11 @@ class Tuning {
   final int startingCoins;
   final int rerollCost;
   final List<int> stipendByRound;
+  /// Interest: [interestPerStep] coins for every [interestStep] coins held,
+  /// for at most [interestCap] steps.
   final int interestStep;
   final int interestCap;
+  final int interestPerStep;
   final int loserBonus;
 
   final int startingHp;
@@ -236,6 +240,7 @@ class Tuning {
     'stipendByRound': [4, 4, 4, 5, 5, 5, 6, 6, 6, 7],
     'interestStep': 5,
     'interestCap': 5,
+    'interestPerStep': 1,
     'loserBonus': 1,
     'startingHp': 35,
     'damageByRound': [2, 2, 2, 3, 3, 3, 4, 4, 4, 5, 5, 5],
@@ -322,6 +327,7 @@ class Tuning {
       stipendByRound: ints('stipendByRound'),
       interestStep: i('interestStep'),
       interestCap: i('interestCap'),
+      interestPerStep: i('interestPerStep'),
       loserBonus: i('loserBonus'),
       startingHp: i('startingHp'),
       damageByRound: ints('damageByRound'),
@@ -368,6 +374,7 @@ class Tuning {
         'stipendByRound': stipendByRound,
         'interestStep': interestStep,
         'interestCap': interestCap,
+        'interestPerStep': interestPerStep,
         'loserBonus': loserBonus,
         'startingHp': startingHp,
         'damageByRound': damageByRound,

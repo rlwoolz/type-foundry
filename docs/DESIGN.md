@@ -261,6 +261,21 @@ Simulation (4000 games per line, casual v casual, all six shop styles; Arrow and
 - Item win rates (drafted or bought): Chameleon and Double Strike still lead (54-58%); Arrow sits mid-table (47-51%); Anchor is last (43-45%).
 - The computer buys few items: it only spends what is above its interest reserve. People will likely buy more, so these lines show the direction, not the size, of the effect.
 
+### 3.16 More coins? (December 2026)
+Robert asked whether to add coins now that items compete with Golds for them. Three options, each against the current rules (item for sale from round 3 at 6 coins). `interestPerStep` (coins per interest step, default 1) was added for the third. 4000 games per line, casual v casual, all six shop styles; win %. "Comebacks" is how often the player behind on HP after round 8 still wins; "Strong v casual" is the stronger speller's win rate.
+
+| Option | Golds per game | Silvers per player | Items bought | Saver | Balanced | Roller | Opportunist | Chaser | Collector | Comebacks | Strong v casual |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| current | 0.73 | 3.9 | 0.8 | 45 | 55 | 41 | 63 | 52 | 45 | 29% | 63% |
+| stipend +1 every round | 0.98 | 4.6 | 1.1 | 41 | 55 | 40 | 64 | 56 | 42 | 26% | 64% |
+| loser gets 2 (was 1) | 0.84 | 4.3 | 1.0 | 46 | 55 | 40 | 63 | 52 | 44 | 30% | 64% |
+| interest 2 per step | 0.99 | 4.6 | 1.8 | 69 | 54 | 30 | 62 | 42 | 44 | 31% | 63% |
+
+- Median game 13 rounds in every line. More coins mean higher scores late (rounds 13+: 41 now, 45-47 with the stipend or interest options, 44 with the loser bonus).
+- Stipend +1 puts Golds back on the target (about 1 a game), but the chaser rises again (52 → 56%) and comebacks fall a little.
+- Two coins for losing is the mildest: Golds 0.84, style win rates almost unchanged, and it can only help the player who is behind.
+- Interest 2 per step makes saving the one right answer (saver 69%, roller 30%). Not recommended.
+
 ## 4. Parameterization
 
 **Rule: no gameplay number, content list, colour, size, duration or user-facing string is a literal in logic or widget code.**
@@ -268,7 +283,7 @@ Simulation (4000 games per line, casual v casual, all six shop styles; Arrow and
 ### 4.1 Gameplay: `assets/config/tuning.json` → `Tuning`
 - `Tuning.fromJson` with a default for every key; the engine takes a `Tuning` object and does no file IO.
 - App loads it with `rootBundle`; tools load it with `dart:io` and accept `--tuning <path>` and `--set key=value` overrides.
-- Contains: hand size (starting size, growth per Silver letter, maximum), bench size, shop size, min word length, no-repeat flag, starters, starting coins, reroll cost, stipend schedule, interest step and cap, loser bonus, starting HP, damage schedule, margin thresholds, length multipliers, max extra draw, sell refund rates, draft rounds and size, star table (value multiplier, slots), copies to fuse per star, rarity table (cost, base value, pool copies, letters), odds-by-round table, owned-letter weight, two shop switches: `favourFromNextTurn` and `topStarLeavesShop` (3.4), and `topStarRemovesStarter` (3.4, 3.14); `oneOfEachItemPerTile` (3.8); the item for sale, `shopItemFromRound` (0 = none) and `shopItemCost` (3.15).
+- Contains: hand size (starting size, growth per Silver letter, maximum), bench size, shop size, min word length, no-repeat flag, starters, starting coins, reroll cost, stipend schedule, interest step, cap and coins per step (`interestPerStep`), loser bonus, starting HP, damage schedule, margin thresholds, length multipliers, max extra draw, sell refund rates, draft rounds and size, star table (value multiplier, slots), copies to fuse per star, rarity table (cost, base value, pool copies, letters), odds-by-round table, owned-letter weight, two shop switches: `favourFromNextTurn` and `topStarLeavesShop` (3.4), and `topStarRemovesStarter` (3.4, 3.14); `oneOfEachItemPerTile` (3.8); the item for sale, `shopItemFromRound` (0 = none) and `shopItemCost` (3.15).
 
 ### 4.2 Content: `assets/config/items.json`
 Each item: `id`, `effect` (one of a fixed set of effect kinds implemented in code), `params` (its numbers), `enabled`. New items of an existing kind need only JSON; a new kind needs code plus one registry entry.
@@ -279,6 +294,7 @@ Computer opponent: `assets/config/bots.json` → `BotConfig` (`lib/engine/bot.da
 - `GameTheme` is a Flutter `ThemeExtension`: colours (table, tile by rarity and star, text, highlight), font family and sizes, corner radii, spacing, animation durations, optional image paths (tile face per star, table background, item icons) and optional sound paths.
 - `TileView` is the only widget that draws a letter tile. It uses the theme image if present, otherwise drawn shapes. Items: `ItemIcon` uses `images.items.<id>` from the theme if set, otherwise the default picture in `lib/ui/theme/item_glyphs.dart` (Material icons, plus a drawn clover for Lucky and a drawn magnet; their proportions are artwork, like an icon font, so that file is outside the literal check).
 - Themes (M5): `plain` (green table, the default) and `night` (navy table, softly glowing tiles, pill buttons, gold highlights). Both use drawn shapes only. A new theme is a folder with a theme.json, listed under `assets:` in `pubspec.yaml` and in `"themes"` in `assets/config/app.json` (`"theme"` is the default). Players pick one in Settings; it applies at once. A theme must define every key the default theme does (`test/theme_sound_data_test.dart` checks).
+- Starter tiles are white (`starterTile`) with a light edge (`starterEdge`) in both themes (Robert, December 2026: the old grey was too close to the Silver border). Night's common colour was warmed to cream (#EDE5D2, was #F2EFE7) so a white starter and a common Lead tile still differ by fill, as in Plain.
 - Optional per-theme extras: `tileGlow` (size and colour; 0 = none), animation amounts in `sizes` (`appearScale`, `bumpScale`, `shakeAmount`, `shakeWaves`, `fuseScale`, `fuseGlow`, `floatRise`) and durations (`appear`, `appearStagger`, `deal`, `bump`, `floatUp`, `fuse`, `curtain`, `scoreStep`, `showdownPause`, `hpBar`). A duration of 0 turns that animation off. `botThink` and `botPick` are how long the computer opponent seems to think over its turn and its draft pick.
 - Sounds: `assets/sounds/sounds.json` maps each effect (`Sfx` in `lib/ui/sound/sounds.dart`) to a file there and a volume, with a master volume. A theme's `"sounds"` map can replace any effect with a file in its own folder.
 - Loading of all data files (app.json, tuning, items, themes, sounds.json, word list) is in `lib/ui/game_assets.dart`.
