@@ -461,9 +461,11 @@ class ShopScreen extends StatelessWidget {
               key: ValueKey('upgrade-${c.upgrades.last.id}'),
               tiles: c.upgrades,
               tuning: t,
-              note: c.upgradeHandSize == null
-                  ? null
-                  : Strings.tileDrawGrows(c.upgradeHandSize!, from: c.drawWas),
+              note: c.upgradeHandSize != null
+                  ? Strings.tileDrawGrows(c.upgradeHandSize!, from: c.drawWas)
+                  : c.upgradeOffersStarterRemoval
+                      ? Strings.goldRemovesStarter
+                      : null,
               onDone: c.dismissUpgrade,
             ),
           ),

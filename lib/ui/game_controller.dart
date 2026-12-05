@@ -162,6 +162,11 @@ class GameController extends ChangeNotifier {
   /// "from 5 to 6 tiles".
   int drawWas = 0;
 
+  /// True if the forge reveal will be followed by the question whether to
+  /// remove a starting tile (a Gold was forged).
+  bool get upgradeOffersStarterRemoval =>
+      upgrades.isNotEmpty && state.activePlayer.starterRemovals > 0;
+
   /// The forge reveal is over (or was skipped).
   void dismissUpgrade() {
     if (upgrades.isEmpty) return;
@@ -372,6 +377,39 @@ class GameController extends ChangeNotifier {
       sounds.play(Sfx.tilePick);
     }
     notifyListeners();
+  }
+
+  /// Spelling from a keyboard: adds the first tile in the hand, left to
+  /// right, that shows [letter], else the first that may be played as it.
+  /// Not while swapping a tile or attaching an item. Returns false if no
+  /// tile was added.
+  bool typeLetter(String letter) {
+    if (swapMode || _selectedItem != null || letter.length != 1) return false;
+    final free = [
+      for (final id in handOrder)
+        if (!word.contains(id)) ?handTile(id),
+    ];
+    for (final x in free) {
+      if (x.letter == letter) {
+        toggleTile(x.id);
+        return true;
+      }
+    }
+    for (final x in free) {
+      if (_engine.wildLetters(x).contains(letter)) {
+        toggleTile(x.id, letter: letter);
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /// Takes the word's last tile back into the hand (Backspace). Returns
+  /// false if the word is empty.
+  bool takeBackLast() {
+    if (swapMode || _selectedItem != null || word.isEmpty) return false;
+    toggleTile(word.last);
+    return true;
   }
 
   void clearWord() {

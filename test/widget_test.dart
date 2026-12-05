@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -557,6 +558,80 @@ void main() {
     expect(tester.widget<TileView>(find.byKey(ValueKey('word-${k.id}'))).letter,
         'A');
     expect(find.textContaining('TEA scores'), findsOneWidget);
+  });
+
+  testWidgets('a keyboard spells too: letters add tiles, Backspace takes '
+      'the last one back', (tester) async {
+    _landscape(tester);
+    final assets = _testAssets(allItems: true);
+    final t = assets.tuning;
+    final e = _engine(assets);
+    e.beginTurn();
+    e.endShop();
+    final p = e.state.activePlayer;
+    Tile tile(String letter, [List<String>? items]) => Tile(
+        id: e.state.nextTileId++,
+        letter: letter,
+        kind: TileKind.shop,
+        rarity: t.rarityIndexOf(letter),
+        items: items);
+    final t1 = tile('T'), ee = tile('E'), t2 = tile('T');
+    final k = tile('K', ['chameleon']);
+    p.discard.addAll(p.hand);
+    p.hand
+      ..clear()
+      ..addAll([t1, ee, t2, k]);
+    await SaveStore().saveGame(e.state);
+
+    await tester.pumpWidget(LexiCastApp(assets: assets, store: SaveStore()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(Strings.continueGame));
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining("I'm "));
+    await tester.pumpAndSettle();
+
+    Future<void> key(LogicalKeyboardKey k, [String? character]) async {
+      await tester.sendKeyEvent(k, character: character);
+      await tester.pumpAndSettle();
+    }
+
+    bool inWord(Tile x) =>
+        find.byKey(ValueKey('word-${x.id}')).evaluate().isNotEmpty;
+
+    // The first T in the hand, then the E. No X in the hand: nothing.
+    await key(LogicalKeyboardKey.keyT, 't');
+    expect(inWord(t1), isTrue);
+    expect(inWord(t2), isFalse);
+    await key(LogicalKeyboardKey.keyE, 'e');
+    await key(LogicalKeyboardKey.keyX, 'x');
+    expect(inWord(ee), isTrue);
+    expect(_keyed('word-'), findsNWidgets(2));
+    // No A either, but the Chameleon K may be played as one.
+    await key(LogicalKeyboardKey.keyA, 'a');
+    expect(tester.widget<TileView>(find.byKey(ValueKey('word-${k.id}'))).letter,
+        'A');
+    expect(find.textContaining('TEA scores'), findsOneWidget);
+    // The next T is the second one.
+    await key(LogicalKeyboardKey.keyT, 't');
+    expect(inWord(t2), isTrue);
+    // Backspace takes back the last tile, then the one before.
+    await key(LogicalKeyboardKey.backspace);
+    expect(inWord(t2), isFalse);
+    await key(LogicalKeyboardKey.backspace);
+    expect(inWord(k), isFalse);
+    expect(inWord(ee), isTrue);
+    // A key with Ctrl is left to the browser.
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await key(LogicalKeyboardKey.keyT, 't');
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    await tester.pumpAndSettle();
+    expect(inWord(t2), isFalse);
+    // Tapping still works alongside.
+    await tester.tap(find.byKey(ValueKey('hand-${t2.id}')));
+    await tester.pumpAndSettle();
+    expect(inWord(t2), isTrue);
+    await key(LogicalKeyboardKey.backspace);
+    expect(inWord(t2), isFalse);
   });
 
   testWidgets('how to play uses tuning numbers', (tester) async {
@@ -1295,7 +1370,26 @@ void main() {
     // The reveal comes first; the question waits until it is over.
     expect(find.text(Strings.upgradeHeading), findsOneWidget);
     expect(find.text(Strings.removeStarterTitle), findsNothing);
+    // A chain: first the Silver, with no line under it.
+    double noteOpacity() => tester
+        .widget<Opacity>(find
+            .ancestor(
+                of: find.byKey(const ValueKey('upgrade-note')),
+                matching: find.byType(Opacity))
+            .first)
+        .opacity;
+    final theme = assets.theme;
+    await tester.pump(theme.duration('upgradeFade') +
+        theme.duration('upgradeTurn') +
+        const Duration(milliseconds: 1));
+    expect(find.text(Strings.tileName(offer.letter, 1)), findsOneWidget);
+    expect(noteOpacity(), 0.0);
+    // Then the Gold. Under it, the question that comes next, not the tile
+    // draw (it grew with the letter's first Silver).
     await tester.pumpAndSettle();
+    expect(find.text(Strings.tileName(offer.letter, 2)), findsOneWidget);
+    expect(find.text(Strings.goldRemovesStarter), findsOneWidget);
+    expect(noteOpacity(), 1.0);
     expect(find.text(Strings.removeStarterTitle), findsNothing);
     await _closeReveal(tester);
     expect(find.text(Strings.removeStarterTitle), findsOneWidget);
@@ -1657,6 +1751,12 @@ void main() {
     await tapStep('draw', TutorialIds.shopDraw);
     await spell('spell', 'LEARN');
     expect(find.byType(TurnCountdown), findsNothing);
+    // While a step points elsewhere, keys do not change the word.
+    await reach('spellButtons');
+    final spelled = List.of(c.word);
+    await tester.sendKeyEvent(LogicalKeyboardKey.backspace);
+    await tester.pumpAndSettle();
+    expect(c.word, spelled);
     await next('spellButtons');
     await tapStep('play', TutorialIds.spellPlay);
     await tapL('tapTile');

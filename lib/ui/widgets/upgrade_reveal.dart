@@ -32,7 +32,7 @@ class UpgradeReveal extends StatefulWidget {
   final Tuning tuning;
   final VoidCallback onDone;
 
-  /// An extra line under the tile's name.
+  /// An extra line under the last tile's name.
   final String? note;
 
   @override
@@ -107,6 +107,9 @@ class _UpgradeRevealState extends State<UpgradeReveal>
           // Past edge-on, the new face shows.
           final showNew = math.cos(math.pi * turned) <= 0;
           final star = showNew ? tile.star : tile.star - 1;
+          // The note belongs to the end of a chain (the Gold, not the
+          // Silver on the way).
+          final showNote = showNew && step == widget.tiles.length - 1;
           final size = layout.px('upgradeTile');
           final glowPx = layout.px('upgradeGlow');
           final face = TileView(
@@ -195,7 +198,7 @@ class _UpgradeRevealState extends State<UpgradeReveal>
                         ),
                         if (widget.note != null)
                           Opacity(
-                            opacity: showNew ? 1.0 : 0.0,
+                            opacity: showNote ? 1.0 : 0.0,
                             child: Text(
                               widget.note!,
                               key: const ValueKey('upgrade-note'),

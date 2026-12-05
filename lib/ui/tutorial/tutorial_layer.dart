@@ -1,6 +1,7 @@
 import 'package:flutter/scheduler.dart' show SchedulerBinding;
 import 'package:material_ui/material_ui.dart';
 
+import 'tutorial.dart';
 import 'tutorial_director.dart';
 import 'tutorial_overlay.dart';
 
@@ -55,6 +56,14 @@ class TutorialLayer extends StatefulWidget {
   /// The layer above [context], if the app has one.
   static TutorialLayerState? of(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<_LayerScope>()?.state;
+
+  /// The step a running tutorial is on, if any (for use outside build).
+  static TutorialStep? stepOf(BuildContext context) => context
+      .getInheritedWidgetOfExactType<_LayerScope>()
+      ?.state
+      .director
+      .value
+      ?.step;
 
   /// Tells a running tutorial that [event] happened (see [TutorialEvents]).
   static void signal(BuildContext context, String event) => context

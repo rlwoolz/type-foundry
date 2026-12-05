@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../engine/game_engine.dart';
@@ -131,7 +132,11 @@ class TurnScreen extends StatelessWidget {
     final scoreParts =
         showsScore ? Strings.scoreParts(check.preview!, tuning) : '';
 
-    return Column(
+    // With a keyboard, the word can also be typed (see [_onKey]).
+    return Focus(
+      autofocus: true,
+      onKeyEvent: (node, event) => _onKey(context, event),
+      child: Column(
       children: [
         TopBar(state: state, onMenu: onMenu),
         Expanded(
@@ -233,7 +238,34 @@ class TurnScreen extends StatelessWidget {
           ),
         ),
       ],
+      ),
     );
+  }
+
+  /// Spelling with a keyboard, for anyone who has one (a computer, or an
+  /// iPad with a keyboard): a letter key adds a tile showing that letter,
+  /// Backspace takes back the last one. Keys with Ctrl, Alt or Cmd are left
+  /// to the browser. In the tutorial, keys work only while a step lets the
+  /// player tap their tiles.
+  KeyEventResult _onKey(BuildContext context, KeyEvent event) {
+    final keys = HardwareKeyboard.instance;
+    final step = TutorialLayer.stepOf(context);
+    if (event is KeyUpEvent ||
+        keys.isControlPressed ||
+        keys.isAltPressed ||
+        keys.isMetaPressed ||
+        (step != null &&
+            !step.hidden &&
+            !step.targets.contains(TutorialIds.spellArea))) {
+      return KeyEventResult.ignored;
+    }
+    final done = event.logicalKey == LogicalKeyboardKey.backspace
+        ? controller.takeBackLast()
+        // A held letter key adds its letter once.
+        : event is KeyDownEvent &&
+            event.character != null &&
+            controller.typeLetter(event.character!.toUpperCase());
+    return done ? KeyEventResult.handled : KeyEventResult.ignored;
   }
 
   /// A hand tile was tapped: swap it, or move it into the word (asking

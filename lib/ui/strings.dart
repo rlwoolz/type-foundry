@@ -203,6 +203,11 @@ abstract final class Strings {
   static String tileDrawGrows(int n, {required int from}) =>
       'Your tile draw increases from $from to $n tiles';
 
+  /// Under it, when the tile is a Gold: the shop then asks which starting
+  /// tile to remove.
+  static const goldRemovesStarter =
+      'Next, you may remove one of your starting tiles';
+
   /// At the foot of the forge reveal, which stays until a tap.
   static const tapToContinue = 'Tap anywhere to continue';
 
@@ -456,7 +461,8 @@ abstract final class Strings {
             '${growing ? 'The button shows how many tiles you will draw.' : 'You draw ${t.handSize} tiles.'} '
             'Tap tiles to spell a word of at least ${t.minWordLength} '
             'letters, then tap $playWord. You cannot play the same word '
-            'twice in one game.',
+            'twice in one game. With a keyboard, you can also type your '
+            'word. Backspace takes back the last letter.',
       ),
       (
         heading: 'Scoring',
