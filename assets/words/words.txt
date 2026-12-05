@@ -1,4 +1,4 @@
-# LexiCast word list: ENABLE (public domain), words of 3 to 10 letters.
+# Forgeword word list: ENABLE (public domain), words of 3 to 10 letters.
 # Grouped from most to least common by SCOWL size (see SCOWL-Copyright.txt);
 # #tier 100 holds words SCOWL does not list. Made by tool/word_tiers.dart.
 #tier 10

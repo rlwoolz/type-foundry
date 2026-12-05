@@ -133,7 +133,7 @@ void main() {
       (tester) async {
     _landscape(tester);
     await tester.pumpWidget(
-        LexiCastApp(assets: _testAssets(), store: SaveStore()));
+        ForgewordApp(assets: _testAssets(), store: SaveStore()));
     await tester.pumpAndSettle();
 
     expect(find.text(Strings.newGame), findsOneWidget);
@@ -147,7 +147,7 @@ void main() {
     addTearDown(tester.view.reset);
 
     await tester.pumpWidget(
-        LexiCastApp(assets: _testAssets(), store: SaveStore()));
+        ForgewordApp(assets: _testAssets(), store: SaveStore()));
     await tester.pumpAndSettle();
 
     expect(find.text(Strings.rotateDevice), findsOneWidget);
@@ -158,7 +158,7 @@ void main() {
       (tester) async {
     _landscape(tester);
     await tester.pumpWidget(
-        LexiCastApp(assets: _testAssets(), store: SaveStore()));
+        ForgewordApp(assets: _testAssets(), store: SaveStore()));
     await tester.pumpAndSettle();
     await tester.tap(find.text(Strings.howToPlay));
     await tester.pumpAndSettle();
@@ -190,7 +190,7 @@ void main() {
       (tester) async {
     _landscape(tester);
     final assets = _testAssets();
-    await tester.pumpWidget(LexiCastApp(assets: assets, store: SaveStore()));
+    await tester.pumpWidget(ForgewordApp(assets: assets, store: SaveStore()));
     await tester.pumpAndSettle();
 
     await tester.tap(find.text(Strings.newGame));
@@ -328,7 +328,7 @@ void main() {
       (tester) async {
     _landscape(tester);
     final assets = _testAssets();
-    await tester.pumpWidget(LexiCastApp(assets: assets, store: SaveStore()));
+    await tester.pumpWidget(ForgewordApp(assets: assets, store: SaveStore()));
     await tester.pumpAndSettle();
     await tester.tap(find.text(Strings.newGame));
     await tester.pumpAndSettle();
@@ -370,7 +370,7 @@ void main() {
     final offers = List.of(e.state.draft!.offers);
     await SaveStore().saveGame(e.state);
 
-    await tester.pumpWidget(LexiCastApp(assets: assets, store: SaveStore()));
+    await tester.pumpWidget(ForgewordApp(assets: assets, store: SaveStore()));
     await tester.pumpAndSettle();
     await tester.tap(find.text(Strings.continueGame));
     await tester.pumpAndSettle();
@@ -415,7 +415,7 @@ void main() {
     final id = p.shopItem!;
     await SaveStore().saveGame(e.state);
 
-    await tester.pumpWidget(LexiCastApp(assets: assets, store: SaveStore()));
+    await tester.pumpWidget(ForgewordApp(assets: assets, store: SaveStore()));
     await tester.pumpAndSettle();
     await tester.tap(find.text(Strings.continueGame));
     await tester.pumpAndSettle();
@@ -455,7 +455,7 @@ void main() {
     p.itemTray.add('double_strike');
     await SaveStore().saveGame(e.state);
 
-    await tester.pumpWidget(LexiCastApp(assets: assets, store: SaveStore()));
+    await tester.pumpWidget(ForgewordApp(assets: assets, store: SaveStore()));
     await tester.pumpAndSettle();
     await tester.tap(find.text(Strings.continueGame));
     await tester.pumpAndSettle();
@@ -538,7 +538,7 @@ void main() {
       ..addAll([tile('T'), tile('E'), k]);
     await SaveStore().saveGame(e.state);
 
-    await tester.pumpWidget(LexiCastApp(assets: assets, store: SaveStore()));
+    await tester.pumpWidget(ForgewordApp(assets: assets, store: SaveStore()));
     await tester.pumpAndSettle();
     await tester.tap(find.text(Strings.continueGame));
     await tester.pumpAndSettle();
@@ -583,7 +583,7 @@ void main() {
       ..addAll([t1, ee, t2, k]);
     await SaveStore().saveGame(e.state);
 
-    await tester.pumpWidget(LexiCastApp(assets: assets, store: SaveStore()));
+    await tester.pumpWidget(ForgewordApp(assets: assets, store: SaveStore()));
     await tester.pumpAndSettle();
     await tester.tap(find.text(Strings.continueGame));
     await tester.pumpAndSettle();
@@ -645,7 +645,7 @@ void main() {
   testWidgets('how to play uses tuning numbers', (tester) async {
     _landscape(tester);
     final assets = _testAssets();
-    await tester.pumpWidget(LexiCastApp(assets: assets, store: SaveStore()));
+    await tester.pumpWidget(ForgewordApp(assets: assets, store: SaveStore()));
     await tester.pumpAndSettle();
     await tester.tap(find.text(Strings.howToPlay));
     await tester.pumpAndSettle();
@@ -659,7 +659,7 @@ void main() {
       (tester) async {
     _landscape(tester);
     final assets = _testAssets();
-    await tester.pumpWidget(LexiCastApp(assets: assets, store: SaveStore()));
+    await tester.pumpWidget(ForgewordApp(assets: assets, store: SaveStore()));
     await tester.pumpAndSettle();
     await tester.tap(find.text(Strings.settings));
     await tester.pumpAndSettle();
@@ -692,7 +692,7 @@ void main() {
     final timer = assets.turnTimer;
     expect(timer.defaultSeconds, 0);
     final choice = timer.optionsSeconds.firstWhere((s) => s > 0);
-    await tester.pumpWidget(LexiCastApp(assets: assets, store: SaveStore()));
+    await tester.pumpWidget(ForgewordApp(assets: assets, store: SaveStore()));
     await tester.pumpAndSettle();
     await tester.tap(find.text(Strings.settings));
     await tester.pumpAndSettle();
@@ -729,7 +729,7 @@ void main() {
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
-        LexiCastApp(assets: _testAssets(), store: SaveStore()));
+        ForgewordApp(assets: _testAssets(), store: SaveStore()));
     await tester.pumpAndSettle();
     await tester.tap(find.text(Strings.settings));
     await tester.pumpAndSettle();
@@ -785,7 +785,7 @@ void main() {
         Settings(store: store, theme: assets.theme.id, turnTimer: limit);
     addTearDown(settings.dispose);
     await tester.pumpWidget(
-        LexiCastApp(assets: assets, store: store, settings: settings));
+        ForgewordApp(assets: assets, store: store, settings: settings));
     await tester.pumpAndSettle();
     await tester.tap(find.text(Strings.continueGame));
     await tester.pumpAndSettle();
@@ -895,7 +895,7 @@ void main() {
 
     final log = _SoundLog();
     await tester.pumpWidget(
-        LexiCastApp(assets: assets, store: SaveStore(), sounds: log));
+        ForgewordApp(assets: assets, store: SaveStore(), sounds: log));
     await tester.pumpAndSettle();
     await tester.tap(find.text(Strings.continueGame));
     // A new page is built offstage for its first frame.
@@ -980,7 +980,7 @@ void main() {
 
     final log = _SoundLog();
     await tester.pumpWidget(
-        LexiCastApp(assets: assets, store: SaveStore(), sounds: log));
+        ForgewordApp(assets: assets, store: SaveStore(), sounds: log));
     await tester.pumpAndSettle();
     await tester.tap(find.text(Strings.continueGame));
     await tester.pumpAndSettle();
@@ -1050,7 +1050,7 @@ void main() {
     p.itemTray.add('double_strike');
     final total = p.ownedTiles.length;
     await SaveStore().saveGame(e.state);
-    await tester.pumpWidget(LexiCastApp(assets: assets, store: SaveStore()));
+    await tester.pumpWidget(ForgewordApp(assets: assets, store: SaveStore()));
     await tester.pumpAndSettle();
     await tester.tap(find.text(Strings.continueGame));
     await tester.pumpAndSettle();
@@ -1111,7 +1111,7 @@ void main() {
     // Two extra tiles fit: no message, and the button counts them.
     p.extraDraw = 2;
     await SaveStore().saveGame(e.state);
-    await tester.pumpWidget(LexiCastApp(assets: assets, store: SaveStore()));
+    await tester.pumpWidget(ForgewordApp(assets: assets, store: SaveStore()));
     await tester.pumpAndSettle();
     await tester.tap(find.text(Strings.continueGame));
     await tester.pumpAndSettle();
@@ -1148,7 +1148,7 @@ void main() {
           rarity: assets.tuning.rarityIndexOf('G')));
     }
     await SaveStore().saveGame(e.state);
-    await tester.pumpWidget(LexiCastApp(assets: assets, store: SaveStore()));
+    await tester.pumpWidget(ForgewordApp(assets: assets, store: SaveStore()));
     await tester.pumpAndSettle();
     await tester.tap(find.text(Strings.continueGame));
     await tester.pumpAndSettle();
@@ -1197,7 +1197,7 @@ void main() {
     final lost = 2;
     p.extraDraw = t.maxDraw - t.handSize + lost;
     await SaveStore().saveGame(e.state);
-    await tester.pumpWidget(LexiCastApp(assets: assets, store: SaveStore()));
+    await tester.pumpWidget(ForgewordApp(assets: assets, store: SaveStore()));
     await tester.pumpAndSettle();
     await tester.tap(find.text(Strings.continueGame));
     await tester.pumpAndSettle();
@@ -1265,7 +1265,7 @@ void main() {
       }
     }
     await SaveStore().saveGame(e.state);
-    await tester.pumpWidget(LexiCastApp(assets: assets, store: SaveStore()));
+    await tester.pumpWidget(ForgewordApp(assets: assets, store: SaveStore()));
     await tester.pumpAndSettle();
     await tester.tap(find.text(Strings.continueGame));
     await tester.pumpAndSettle();
@@ -1314,7 +1314,7 @@ void main() {
           rarity: offer.rarity));
     }
     await SaveStore().saveGame(e.state);
-    await tester.pumpWidget(LexiCastApp(assets: assets, store: SaveStore()));
+    await tester.pumpWidget(ForgewordApp(assets: assets, store: SaveStore()));
     await tester.pumpAndSettle();
     await tester.tap(find.text(Strings.continueGame));
     await tester.pumpAndSettle();
@@ -1364,7 +1364,7 @@ void main() {
         p.ownedTiles.firstWhere((x) => x.isStarter && x.letter == 'E');
     await SaveStore().saveGame(e.state);
     await tester.pumpWidget(
-        LexiCastApp(assets: assets, store: SaveStore(), sounds: sounds));
+        ForgewordApp(assets: assets, store: SaveStore(), sounds: sounds));
     await tester.pumpAndSettle();
     await tester.tap(find.text(Strings.continueGame));
     await tester.pumpAndSettle();
@@ -1492,7 +1492,7 @@ void main() {
     _landscape(tester);
     final assets = _testAssets();
     final store = SaveStore();
-    await tester.pumpWidget(LexiCastApp(assets: assets, store: store));
+    await tester.pumpWidget(ForgewordApp(assets: assets, store: store));
     await tester.pumpAndSettle();
     await tester.tap(find.text(Strings.newGame));
     await tester.pumpAndSettle();
@@ -1633,7 +1633,7 @@ void main() {
         turnTimer: assets.turnTimer.optionsSeconds.firstWhere((s) => s > 0));
     addTearDown(settings.dispose);
     await tester.pumpWidget(
-        LexiCastApp(assets: assets, store: store, settings: settings));
+        ForgewordApp(assets: assets, store: store, settings: settings));
     await tester.pumpAndSettle();
     await tester.tap(find.text(Strings.howToPlay));
     await tester.pumpAndSettle();
@@ -1898,7 +1898,7 @@ void main() {
       (tester) async {
     _landscape(tester);
     final store = SaveStore();
-    await tester.pumpWidget(LexiCastApp(assets: _testAssets(), store: store));
+    await tester.pumpWidget(ForgewordApp(assets: _testAssets(), store: store));
     await tester.pumpAndSettle();
     await tester.tap(find.text(Strings.howToPlay));
     await tester.pumpAndSettle();

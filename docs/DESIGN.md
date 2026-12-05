@@ -1,4 +1,4 @@
-# LexiCast — design rules (living document)
+# Forgeword — design rules (living document)
 
 This file is the current source of truth for rules, preferences and parameterization. When it and `docs/PLAN.md` (the original approved plan) disagree, this file wins. Update it whenever a rule or decision changes.
 
@@ -451,7 +451,7 @@ Game title, star names, item names and text, button labels, the How to play text
 - No sign without its meaning (tester feedback, December 2026): never a bare "+2" or "×2". Say what is added to or multiplied, and say "coins" where a number is coins. Item texts are full sentences (3.8).
 - Spell out a short form the first time: "Health Points (HP)" (`Strings.hpLong`) in How to play and the tutorial, HP after that. When a number changes, give both: "from 5 to 6 tiles", "6 tiles instead of 5".
 
-**Name:** LexiCast (Robert, December 2026; lexicon + casting metal type, and casting a word like a spell). It was Type Foundry until then. The Dart package (`type_foundry`), the repo, the web address (`rlwoolz.github.io/type-foundry/`) and the saved-game and settings keys (`flutter.type_foundry.*`) keep the old name, so Home Screen links, saved games and settings carry over. The name appears in `Strings.gameTitle` (also the title tiles), `web/index.html`, `web/manifest.json` and the Android label; the Home Screen icon is an L tile.
+**Name:** Forgeword (Robert, December 2026: words forged like metal, and a play on "foreword"; it matches "forge", the game's word for making a Silver or Gold). It was Type Foundry, then LexiCast (lexicon + casting metal type), which Robert never loved. The Dart package (`type_foundry`), the repo, the web address (`rlwoolz.github.io/type-foundry/`) and the saved-game and settings keys (`flutter.type_foundry.*`) keep the old name, so Home Screen links, saved games and settings carry over. The name appears in `Strings.gameTitle` (also the title tiles), `web/index.html`, `web/manifest.json` and the Android label. The title tiles show the two O's as white starting tiles (`Strings.titleStarterLetters`), so no two tiles of one colour sit side by side: F and W blue (rare), R and E beige (common), G and D green (uncommon). The Home Screen icon and favicon are an F tile in the rare colour with its value 5, drawn by `tool/make_icons.ps1` (letter, value and colour are parameters; run it again after a rename).
 
 ### 4.5 Enforcement
 - `test/engine/engine_purity_test.dart`: no Flutter, Material or IO imports in `lib/engine`.

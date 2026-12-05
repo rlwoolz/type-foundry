@@ -116,7 +116,7 @@ void main(List<String> args) {
     return;
   }
 
-  print('LexiCast simulator: $games games per line, seed $seed'
+  print('Forgeword simulator: $games games per line, seed $seed'
       '${sets.isEmpty ? '' : '  (${sets.join('  ')})'}');
   print('Bots pick shop policies at random: '
       '${shopPolicies.map((p) => p.name).join(', ')}. '

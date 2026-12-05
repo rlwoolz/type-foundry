@@ -27,12 +27,12 @@ Future<void> main() async {
       themes: assets.themes.keys,
       timer: assets.turnTimer);
   final sounds = SoundBoard(assets.sounds, isOn: () => settings.soundOn);
-  runApp(LexiCastApp(
+  runApp(ForgewordApp(
       assets: assets, store: store, settings: settings, sounds: sounds));
 }
 
-class LexiCastApp extends StatefulWidget {
-  const LexiCastApp({
+class ForgewordApp extends StatefulWidget {
+  const ForgewordApp({
     super.key,
     required this.assets,
     required this.store,
@@ -48,10 +48,10 @@ class LexiCastApp extends StatefulWidget {
   final Sounds sounds;
 
   @override
-  State<LexiCastApp> createState() => _LexiCastAppState();
+  State<ForgewordApp> createState() => _ForgewordAppState();
 }
 
-class _LexiCastAppState extends State<LexiCastApp> {
+class _ForgewordAppState extends State<ForgewordApp> {
   late final Settings _settings = widget.settings ??
       Settings(
           store: widget.store,
