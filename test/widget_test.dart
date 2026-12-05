@@ -34,6 +34,7 @@ import 'package:type_foundry/ui/tutorial/tutorial.dart';
 import 'package:type_foundry/ui/tutorial/tutorial_layer.dart';
 import 'package:type_foundry/ui/widgets/coin_badge.dart';
 import 'package:type_foundry/ui/widgets/confirm_dialog.dart';
+import 'package:type_foundry/ui/widgets/hp_bar.dart';
 import 'package:type_foundry/ui/widgets/item_tile.dart';
 import 'package:type_foundry/ui/widgets/labelled_row.dart';
 import 'package:type_foundry/ui/widgets/tile_view.dart';
@@ -959,6 +960,63 @@ void main() {
     expect(find.byKey(const ValueKey('income')), findsOneWidget);
     expect(find.text(Strings.incomeLine(result.incomeParts![next])),
         findsOneWidget);
+  });
+
+  testWidgets(
+      'showdown: a half point while counting stays on one line, so nothing '
+      'below it moves', (tester) async {
+    _landscape(tester);
+    final assets = _testAssets();
+    final t = assets.tuning;
+    final e = _engine(assets);
+    // The first player spells TRAIN with shop letters: the length bonus
+    // for 5 letters makes a half point, shown until the total rounds it.
+    // The second player passes.
+    e.beginTurn();
+    e.endShop();
+    final speller = e.state.active;
+    final p = e.state.activePlayer;
+    final word = [
+      for (final letter in 'TRAIN'.split(''))
+        Tile(
+            id: e.state.nextTileId++,
+            letter: letter,
+            kind: TileKind.shop,
+            rarity: t.rarityIndexOf(letter)),
+    ];
+    p.discard.addAll(p.hand);
+    p.hand
+      ..clear()
+      ..addAll(word);
+    expect(e.submitWord([for (final x in word) x.id]), isNull);
+    e.beginTurn();
+    e.endShop();
+    expect(e.pass(), isNull);
+    final half = e.state.lastResult!.scores[speller].steps
+        .where((s) => s.changesTotal && s.running % 1 != 0)
+        .first
+        .running
+        .toStringAsFixed(1);
+    await SaveStore().saveGame(e.state);
+
+    await tester.pumpWidget(ForgewordApp(assets: assets, store: SaveStore()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(Strings.continueGame));
+    await tester.pump();
+    await tester.pump();
+    expect(find.byType(ShowdownScreen), findsOneWidget);
+
+    // Step by step to the end, the HP bars stay where they started.
+    double hpTop() => tester.getTopLeft(find.byType(HpBar).first).dy;
+    final top = hpTop();
+    var sawHalf = false;
+    while (find.text(Strings.nextRound).evaluate().isEmpty) {
+      await tester.pump(assets.theme.duration('scoreStep'));
+      sawHalf |= find.text(half).evaluate().isNotEmpty;
+      expect(hpTop(), top);
+    }
+    expect(sawHalf, isTrue);
+    await tester.pumpAndSettle();
   });
 
   testWidgets('forging in the shop flares the new tile, with its sound',

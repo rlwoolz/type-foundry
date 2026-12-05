@@ -19,6 +19,7 @@ import '../tutorial/tutorial_layer.dart';
 import '../widgets/game_button.dart';
 import '../widgets/hp_bar.dart';
 import '../widgets/keys.dart';
+import '../widgets/labelled_row.dart' show lineHeightOf;
 import '../widgets/motion.dart';
 import '../widgets/tile_view.dart';
 
@@ -549,6 +550,9 @@ class _WordRow extends StatelessWidget {
             : finished
                 ? '${b.total}'
                 : running.toStringAsFixed(running % 1 == 0 ? 0 : 1);
+    final scoreStyle = layout.textStyle(
+        'bigNumber', finished && isWinner ? theme.highlight : theme.text,
+        weight: finished ? FontWeight.bold : null);
 
     final row = Row(
       mainAxisSize: MainAxisSize.min,
@@ -579,17 +583,24 @@ class _WordRow extends StatelessWidget {
                 style: layout.textStyle('bodyText', theme.highlight)),
           ),
         ),
+        // The score keeps to one line of its own height: a long one (a half
+        // point while counting, or a big total) shrinks to fit the column
+        // instead of wrapping, which would push everything below it down.
         SizedBox(
           width: layout.px('scoreColumn'),
+          height: lineHeightOf(context, scoreText, scoreStyle),
           child: Align(
             alignment: Alignment.centerRight,
             child: Bump(
               trigger: (running, isWinner),
-              child: Text(scoreText,
-                  textAlign: TextAlign.right,
-                  style: layout.textStyle('bigNumber',
-                      finished && isWinner ? theme.highlight : theme.text,
-                      weight: finished ? FontWeight.bold : null)),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(scoreText,
+                    maxLines: 1,
+                    softWrap: false,
+                    textAlign: TextAlign.right,
+                    style: scoreStyle),
+              ),
             ),
           ),
         ),
