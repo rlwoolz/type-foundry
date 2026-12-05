@@ -275,6 +275,9 @@ class ShopScreen extends StatelessWidget {
         selected: c.selectedItemIndex,
         onTap: c.selectItem,
         emptyText: Strings.noItemsYet(t.draftRounds),
+        // As high as the empty Drawn row, not a full item: the shop is
+        // tall enough when it is full.
+        emptyHeight: small,
       ),
     );
 
@@ -336,6 +339,9 @@ class ShopScreen extends StatelessWidget {
         Expanded(
           child: Center(
             child: SingleChildScrollView(
+              // A gap under the top bar when the shop is full (an empty
+              // bag, two lines of drawn tiles, the income line).
+              padding: EdgeInsets.only(top: layout.px('padding')),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -411,7 +417,8 @@ class ShopScreen extends StatelessWidget {
                           ),
                           SizedBox(height: pad),
                           labelled(Strings.itemsRow, trayRow,
-                              firstLine: itemSize),
+                              firstLine:
+                                  p.itemTray.isEmpty ? small : itemSize),
                         ],
                       ),
                       SizedBox(width: layout.px('shopColumnGap')),

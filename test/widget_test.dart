@@ -22,6 +22,7 @@ import 'package:type_foundry/ui/game_assets.dart';
 import 'package:type_foundry/ui/game_controller.dart';
 import 'package:type_foundry/ui/save_store.dart';
 import 'package:type_foundry/ui/screens/settings_screen.dart';
+import 'package:type_foundry/ui/screens/shop_screen.dart';
 import 'package:type_foundry/ui/screens/showdown_screen.dart';
 import 'package:type_foundry/ui/settings.dart';
 import 'package:type_foundry/ui/sound/sounds.dart';
@@ -35,6 +36,7 @@ import 'package:type_foundry/ui/widgets/confirm_dialog.dart';
 import 'package:type_foundry/ui/widgets/item_tile.dart';
 import 'package:type_foundry/ui/widgets/labelled_row.dart';
 import 'package:type_foundry/ui/widgets/tile_view.dart';
+import 'package:type_foundry/ui/widgets/top_bar.dart';
 import 'package:type_foundry/ui/widgets/turn_countdown.dart';
 
 WordList? _words;
@@ -296,6 +298,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text(Strings.tapToSpell), findsOneWidget);
     expect(find.text(Strings.playWord), findsOneWidget);
+    // The word row has one place for each tile in the hand, no more.
+    expect(keyed('hand-'), findsNWidgets(assets.tuning.handSize));
+    expect(find.byType(TileSlot), findsNWidgets(assets.tuning.handSize));
 
     // Back to the title: the game was saved, so Continue is offered.
     await tester.tap(find.text(Strings.menu));
@@ -1016,6 +1021,45 @@ void main() {
     expect(Strings.extraDrawNext(2), '2 extra tiles next turn');
     expect(Strings.extraDrawNext(1, most: t.maxDraw),
         '1 extra tile next turn (you can draw ${t.maxDraw} tiles at most)');
+  });
+
+  testWidgets('a full shop keeps a gap under the top bar', (tester) async {
+    // Wide and short, like a phone or a tablet browser.
+    tester.view.physicalSize = const Size(937, 520);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    final assets = _testAssets();
+    final e = _engine(assets);
+    e.beginTurn();
+    final p = e.state.activePlayer;
+    // The tallest common shop: an empty bag, and ten drawn tiles (two
+    // lines).
+    p.discard.addAll(p.bag);
+    p.bag.clear();
+    for (var i = 0; i < 2; i++) {
+      p.discard.add(Tile(
+          id: e.state.nextTileId++,
+          letter: 'G',
+          kind: TileKind.shop,
+          rarity: assets.tuning.rarityIndexOf('G')));
+    }
+    await SaveStore().saveGame(e.state);
+    await tester.pumpWidget(LexiCastApp(assets: assets, store: SaveStore()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(Strings.continueGame));
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining("I'm "));
+    await tester.pumpAndSettle();
+
+    expect(find.text(Strings.bagEmpty), findsOneWidget);
+    final layout = GameLayout.of(tester.element(find.byType(ShopScreen)));
+    final barBottom = tester.getBottomLeft(find.byType(TopBar)).dy;
+    final firstLine = find
+        .descendant(
+            of: find.byType(SingleChildScrollView), matching: find.byType(Text))
+        .first;
+    expect(tester.getTopLeft(firstLine).dy - barBottom,
+        greaterThanOrEqualTo(layout.px('padding') - 0.5));
   });
 
   testWidgets('the shop counts the draw up to the most tiles allowed',

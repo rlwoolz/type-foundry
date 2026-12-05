@@ -48,6 +48,8 @@ class DraftScreen extends StatelessWidget {
         Expanded(
           child: Center(
             child: SingleChildScrollView(
+              // A gap under the top bar when the screen is full.
+              padding: EdgeInsets.only(top: layout.px('padding')),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [

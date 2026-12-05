@@ -117,6 +117,7 @@ class ItemTray extends StatelessWidget {
     required this.onTap,
     this.selected,
     this.emptyText,
+    this.emptyHeight,
   });
 
   /// Item ids, in tray order.
@@ -126,6 +127,10 @@ class ItemTray extends StatelessWidget {
   final int? selected;
   final String? emptyText;
 
+  /// Pixel height of the row while it is empty; defaults to an item's
+  /// size.
+  final double? emptyHeight;
+
   @override
   Widget build(BuildContext context) {
     final layout = GameLayout.of(context);
@@ -133,8 +138,8 @@ class ItemTray extends StatelessWidget {
     return SizedBox(
       width: width,
       child: items.isEmpty
-          // Centred where a line of items would be, and as high as one.
-          ? EmptyRowText(emptyText ?? '', lineHeight: layout.px('itemTile'))
+          ? EmptyRowText(emptyText ?? '',
+              lineHeight: emptyHeight ?? layout.px('itemTile'))
           : Wrap(
               spacing: gap,
               runSpacing: gap,
