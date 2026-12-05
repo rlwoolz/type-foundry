@@ -25,6 +25,7 @@
     { "ratio": 1.5, "bonus": 1 },
     { "ratio": 2.0, "bonus": 2 }
   ],
+  "marginMinDifference": 5,
 
   "lengthMultipliers": [
     { "minLength": 3, "multiplier": 1.0 },

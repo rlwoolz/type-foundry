@@ -156,6 +156,8 @@ class ItemTray extends StatelessWidget {
 }
 
 /// The card that explains items: each one's picture, name and effect.
+/// Its greatest width, padding, corners and text sizes are the dialogs'
+/// (`GameDialog`), so the card reads as one of them.
 /// For a letter tile, [title] names the tile and [freeSlots] says how many
 /// more items it can take.
 class ItemPeekCard extends StatelessWidget {
@@ -179,7 +181,7 @@ class ItemPeekCard extends StatelessWidget {
     final rows = <Widget>[
       if (title case final String t)
         Text(t,
-            style: layout.textStyle('bodyText', theme.text,
+            style: layout.textStyle('dialogTitleText', theme.text,
                 weight: FontWeight.bold)),
       for (final id in items)
         Row(
@@ -194,31 +196,34 @@ class ItemPeekCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(Strings.itemName(id),
-                      style: layout.textStyle('smallText', theme.color('itemName'),
+                      style: layout.textStyle(
+                          'dialogText', theme.color('itemName'),
                           weight: FontWeight.bold)),
                   if (book[id] case final ItemDef d)
                     Text(Strings.itemText(d),
-                        style: layout.textStyle('smallText', theme.text)),
+                        style: layout.textStyle('dialogText', theme.text)),
                 ],
               ),
             ),
           ],
         ),
       if (items.any((id) => book[id]?.effect.scoreLevel != null))
+        // A reminder for the first few games: smaller than the rest.
         Text(Strings.scoreRuleShort,
-            style: layout.textStyle('smallText', theme.textMuted)),
+            key: const ValueKey('peek-note'),
+            style: layout.textStyle('peekNote', theme.textMuted)),
       if (freeSlots > 0)
         Text(Strings.freeSlots(freeSlots),
-            style: layout.textStyle('smallText', theme.textMuted)),
+            style: layout.textStyle('dialogText', theme.textMuted)),
     ];
     return Material(
       type: MaterialType.transparency,
       child: Container(
-        constraints: BoxConstraints(maxWidth: layout.px('peekWidth')),
-        padding: EdgeInsets.all(layout.px('peekPadding')),
+        constraints: BoxConstraints(maxWidth: layout.px('dialogWidth')),
+        padding: EdgeInsets.all(layout.px('padding')),
         decoration: BoxDecoration(
           color: theme.color('peek'),
-          borderRadius: BorderRadius.circular(layout.px('peekRadius')),
+          borderRadius: BorderRadius.circular(layout.px('panelRadius')),
           border: Border.all(
               color: theme.color('peekEdge'), width: layout.px('peekBorder')),
         ),

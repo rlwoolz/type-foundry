@@ -122,6 +122,7 @@ class Tuning {
     required this.damageByRound,
     required this.damageGrowthAfterSchedule,
     required this.marginBonuses,
+    required this.marginMinDifference,
     required this.lengthMultipliers,
     required this.maxExtraDraw,
     required this.sellRefundFromBench,
@@ -173,6 +174,11 @@ class Tuning {
   final List<int> damageByRound;
   final int damageGrowthAfterSchedule;
   final List<MarginBonus> marginBonuses;
+
+  /// A margin bonus also needs the winner to lead by at least this many
+  /// points, so a 6 against a 3 in round 1 is not "a wide margin" (0 = the
+  /// ratio alone decides).
+  final int marginMinDifference;
 
   final List<LengthMultiplier> lengthMultipliers;
   final int maxExtraDraw;
@@ -257,6 +263,7 @@ class Tuning {
       {'ratio': 1.5, 'bonus': 1},
       {'ratio': 2.0, 'bonus': 2},
     ],
+    'marginMinDifference': 5,
     'lengthMultipliers': [
       {'minLength': 3, 'multiplier': 1.0},
       {'minLength': 5, 'multiplier': 1.25},
@@ -343,6 +350,7 @@ class Tuning {
       damageGrowthAfterSchedule: i('damageGrowthAfterSchedule'),
       marginBonuses: maps('marginBonuses').map(MarginBonus.fromJson).toList()
         ..sort((a, b) => a.ratio.compareTo(b.ratio)),
+      marginMinDifference: i('marginMinDifference'),
       lengthMultipliers:
           maps('lengthMultipliers').map(LengthMultiplier.fromJson).toList()
             ..sort((a, b) => a.minLength.compareTo(b.minLength)),
@@ -390,6 +398,7 @@ class Tuning {
         'damageByRound': damageByRound,
         'damageGrowthAfterSchedule': damageGrowthAfterSchedule,
         'marginBonuses': marginBonuses.map((e) => e.toJson()).toList(),
+        'marginMinDifference': marginMinDifference,
         'lengthMultipliers': lengthMultipliers.map((e) => e.toJson()).toList(),
         'maxExtraDraw': maxExtraDraw,
         'sellRefundFromBench': sellRefundFromBench,
@@ -458,7 +467,13 @@ class Tuning {
 
   /// Damage dealt in [round] to a loser who scored [loserScore] against
   /// [winnerScore]: the round's base damage plus the best margin bonus met.
-  int damage(int round, int winnerScore, int loserScore) {
+  int damage(int round, int winnerScore, int loserScore) =>
+      damageForRound(round) + marginBonusFor(winnerScore, loserScore);
+
+  /// The extra damage for winning by a wide margin: the best margin bonus
+  /// met, if the lead is also at least [marginMinDifference] points.
+  int marginBonusFor(int winnerScore, int loserScore) {
+    if (winnerScore - loserScore < marginMinDifference) return 0;
     var bonus = 0;
     for (final m in marginBonuses) {
       final met = loserScore <= 0
@@ -466,7 +481,7 @@ class Tuning {
           : winnerScore >= m.ratio * loserScore;
       if (met && m.bonus > bonus) bonus = m.bonus;
     }
-    return damageForRound(round) + bonus;
+    return bonus;
   }
 
   /// Tiles drawn each turn by a player who has [upgradedLetters] different

@@ -88,8 +88,9 @@ abstract final class Strings {
   static String botLevel(int level) =>
       '${botLevelNames[level - 1]}: ${botLevelNotes[level - 1]}';
 
-  /// The computer opponent's name: "AI " and one of [aiNames], at random.
-  static String aiName(String name) => 'AI $name';
+  /// The computer opponent's name: "Bot " and one of [aiNames], at random.
+  /// (It was "AI Finn" until testers read the AI as the name Al.)
+  static String aiName(String name) => 'Bot $name';
   static const aiNames = [
     'Ada', 'Bob', 'Cleo', 'Dev', 'Eve', 'Finn', 'Gus', 'Hana', 'Ivy',
     'Jack', 'Kai', 'Lisa', 'Max', 'Nina', 'Otto', 'Pia', 'Ravi', 'Sam',
@@ -107,6 +108,9 @@ abstract final class Strings {
   static String lastWord(String name, String word, int score) =>
       word.isEmpty ? '$name passed' : '$name: $word ($score)';
   static const hp = 'HP';
+
+  /// The first mention in How to play and the tutorial spells it out.
+  static const hpLong = 'Health Points ($hp)';
 
   // --------------------------------------------------------------- curtain
   static String passTo(String name) => 'Pass to $name';
@@ -139,9 +143,12 @@ abstract final class Strings {
   /// never "hand size" or "word length".
   static const tileDraw = 'Tile draw';
 
-  /// Under the coins in the shop: what the last showdown paid, part by part.
-  static String incomeLine(Income i) => 'Last round +${i.total}: ${[
-        '${i.perRound} per round',
+  /// In the shop, after a coin showing the total: what the last showdown
+  /// paid, part by part. Reads on from the coin: "(5) coins received after
+  /// the last round: 4 for the round, 1 interest".
+  static String incomeLine(Income i) =>
+      '${plural(i.total, 'coin', 'coins')} received after the last round: ${[
+        '${i.perRound} for the round',
         if (i.interest > 0) '${i.interest} interest',
         if (i.forLosing > 0) '${i.forLosing} for losing',
         if (i.fromItems > 0) '${i.fromItems} from items',
@@ -166,8 +173,8 @@ abstract final class Strings {
       'Sell $tile for $coins ${coins == 1 ? 'coin' : 'coins'}?';
   static String buyItemTitle(String item, int coins) =>
       'Buy $item for ${coinCount(coins)}?';
-  static String buyItemBody(String item, String text) =>
-      '$item: $text. It goes to your item tray.';
+  static String buyItemBody(String text) =>
+      '$text The item goes to your item tray.';
   static const buy = 'Buy';
   static const sellBenchBody =
       'A tile on your bench sells for the full price you paid.';
@@ -178,11 +185,12 @@ abstract final class Strings {
 
   /// Under it, when the match was a letter's first Silver in play; also
   /// the message line after putting one into play.
-  static String tileDrawGrows(int n) => 'Your tile draw increases to $n tiles';
+  static String tileDrawGrows(int n, {required int from}) =>
+      'Your tile draw increases from $from to $n tiles';
 
   /// Under it, when the match left a letter's first Silver on the bench.
-  static String tileDrawIfInPlay(int n) =>
-      'Put it into play to increase your tile draw to $n tiles';
+  static String tileDrawIfInPlay(int n, {required int from}) =>
+      'Put it into play to increase your tile draw from $from to $n tiles';
   // A Gold's reward: removing a starter (after the match-3 reveal).
   static const removeStarterTitle = 'Remove a starting tile?';
   static String removeStarterBody(String gold) =>
@@ -212,6 +220,49 @@ abstract final class Strings {
   static String notAWord(String w) => '$w is not in the word list';
   static String alreadyPlayed(String w) => 'You already played $w';
   static String wordScore(String w, int score) => '$w scores $score';
+
+  /// Under the score while spelling: how it is worked out, so the length
+  /// bonus is in plain sight. "5 tile points × 1.25 for 5 letters = 6.25,
+  /// rounded to 6", or with items "(12 tile points + 4 Consonance) × 1.5 for
+  /// 6 letters × 1.5 Capital". A word too short for a length bonus says
+  /// where the bonus starts.
+  static String scoreParts(ScoreBreakdown b, Tuning t) {
+    final sum = b.tileValues.fold<num>(0, (a, v) => a + v);
+    final n = b.tiles.length;
+    final tiles = '${number(sum)} tile ${sum == 1 ? 'point' : 'points'}';
+    final adds = [
+      for (final s in b.steps)
+        if (s.kind == ScoreStepKind.wordFlat)
+          ' + ${number(s.amount)} ${itemName(s.itemId ?? '')}',
+    ];
+    final times = [
+      for (final s in b.steps)
+        if (s.kind == ScoreStepKind.lengthMultiplier)
+          ' × ${number(s.amount)} for $n letters'
+        else if (s.kind == ScoreStepKind.wordMultiplier)
+          ' × ${number(s.amount)} ${itemName(s.itemId ?? '')}',
+    ];
+    final base = adds.isEmpty || times.isEmpty
+        ? '$tiles${adds.join()}'
+        : '($tiles${adds.join()})';
+    if (times.isEmpty) {
+      final bonusFrom = [
+        for (final m in t.lengthMultipliers)
+          if (m.multiplier > 1) m.minLength
+      ];
+      return bonusFrom.isEmpty
+          ? base
+          : '$base. Words of ${bonusFrom.first} or more letters earn a '
+              'length bonus.';
+    }
+    // The exact total before rounding (two decimals are enough to show it).
+    final exact = b.steps.length < 2
+        ? b.total.toDouble()
+        : b.steps[b.steps.length - 2].running;
+    final shown = (exact * 100).round() / 100;
+    return '$base${times.join()}'
+        '${shown == b.total ? '' : ' = ${number(shown)}, rounded to ${b.total}'}';
+  }
   static const passConfirmTitle = 'Pass this round?';
   static const passConfirmBody = 'You will score 0 this round.';
   static const cancel = 'Cancel';
@@ -299,7 +350,7 @@ abstract final class Strings {
       (
         heading: 'The game',
         body: '$gameTitle is a word duel for two players. Each player starts '
-            'with ${t.startingHp} HP and ${coinCount(t.startingCoins)}. Each '
+            'with ${t.startingHp} $hpLong and ${coinCount(t.startingCoins)}. Each '
             'round, both players shop for letter tiles and then secretly '
             'spell a word. The two words are revealed together in a '
             'showdown, and the player with the lower score loses HP. The '
@@ -393,10 +444,7 @@ abstract final class Strings {
       ),
       (
         heading: 'Losing HP',
-        body: 'The player with the lower score loses HP. The loser loses '
-            '${t.damageForRound(1)} HP in the first rounds and more in '
-            'later rounds. A player who loses by a wide margin loses extra '
-            'HP. In a tie, nobody loses HP.',
+        body: damageRule(t),
       ),
       (
         heading: 'Coins',
@@ -424,8 +472,9 @@ abstract final class Strings {
         heading: 'Using items',
         body: 'To use an item, attach it to one of your bought tiles. In '
             'your shop or while spelling, tap the item and then tap the '
-            'tile. $slots. The small marks in a tile\'s corner show its item '
-            'slots. Starting tiles cannot hold items. To read what the items '
+            'tile. $slots. The small squares in a tile\'s corner show its '
+            'item slots, also on the letters in your shop. An empty square '
+            'is a free slot. Starting tiles cannot hold items. To read what the items '
             'on a tile do, press and hold the tile, or point at it with a '
             'mouse.',
       ),
@@ -469,6 +518,40 @@ abstract final class Strings {
     ];
   }
 
+  /// How much HP the loser of a round loses, with every number from the
+  /// tuning: by round, then the extra for a wide margin.
+  static String damageRule(Tuning t) {
+    // Rounds with the same loss, as (first round, last round, HP).
+    final runs = <(int, int, int)>[];
+    for (var r = 1; r <= t.damageByRound.length; r++) {
+      final d = t.damageByRound[r - 1];
+      if (runs.isNotEmpty && runs.last.$3 == d) {
+        runs[runs.length - 1] = (runs.last.$1, r, d);
+      } else {
+        runs.add((r, r, d));
+      }
+    }
+    final byRound = listAnd([
+      for (final (from, to, d) in runs)
+        '$d $hp in ${from == to ? 'round $from' : 'rounds $from to $to'}',
+    ]);
+    final growth = t.damageGrowthAfterSchedule;
+    final margins = [
+      for (final m in t.marginBonuses)
+        '${m.bonus} extra $hp if the winner scored at least '
+            '${number(m.ratio)} times as many points',
+    ].join(', or ');
+    return 'The player with the lower score loses $hp. The loser loses '
+        '$byRound.'
+        '${growth > 0 ? ' From round ${t.damageByRound.length + 1} on, the '
+            'loss grows by $growth $hp each round.' : ''}'
+        '${margins.isEmpty ? '' : ' The loser also loses $margins.'}'
+        '${margins.isNotEmpty && t.marginMinDifference > 0 ? ' The loser '
+            'loses this extra $hp only if the two scores are at least '
+            '${t.marginMinDifference} points apart.' : ''}'
+        ' In a tie, nobody loses $hp.';
+  }
+
   // ------------------------------------------------------------------ items
   /// Item names and one-line texts, keyed by item id in items.json.
   static const itemNames = <String, String>{
@@ -501,11 +584,12 @@ abstract final class Strings {
   static String itemName(String id) => itemNames[id] ?? id;
 
   static const vowels = 'AEIOU';
-  static const ifLetterTwice = 'If its letter is in the word twice';
+  static const ifLetterTwice =
+      'If your word has this tile\'s letter at least twice';
 
   /// One line under the item card: the order items count in.
   static const scoreRuleShort =
-      'First + bonuses are added, then every × multiplies the result.';
+      'The game adds points first, then multiplies the result.';
 
   /// How a score is worked out, naming the items that act at each step.
   static String scoreRule(List<ItemDef> items) {
@@ -550,62 +634,90 @@ abstract final class Strings {
         if (d.effect == EffectKind.copyBestNeighbour) itemName(d.id)
     ];
     return 'The game scores each tile first. A tile starts with the number '
-        'shown on it. Next, the game adds every + bonus on the tile'
-        '${named(ScoreLevel.tileAdd)}. Then every × on the tile multiplies '
-        'the result${named(ScoreLevel.tileMultiply)}. Because × comes after '
-        '+, each × multiplies the + bonuses and the other ×s too.'
+        'shown on it. Next, the game adds the points from items that add '
+        'to the tile${named(ScoreLevel.tileAdd)}. Then the game multiplies '
+        'the result by each item that multiplies the tile'
+        '${named(ScoreLevel.tileMultiply)}. Because the game multiplies '
+        'after it adds, each multiplying item also multiplies the added '
+        'points and the other multiplying items.'
         '${example.isEmpty ? '' : ' For example, ${example.join(', and ')}.'} '
-        'The game then adds up the tiles and adds any + bonuses for the '
-        'whole word${named(ScoreLevel.wordAdd)}. Last, the length bonus and '
-        'every word × multiply that total${named(ScoreLevel.wordMultiply)}.'
+        'The game then adds up the tiles and adds the points from items '
+        'that add to the whole word${named(ScoreLevel.wordAdd)}. Last, the '
+        'game multiplies that total by the length bonus and by each item '
+        'that multiplies the word${named(ScoreLevel.wordMultiply)}.'
         '${mirror.isEmpty ? '' : ' ${mirror.first} copies only the number '
             'shown on the tile beside it, not the bonuses from that tile\'s '
             'items.'}';
   }
 
-  /// An item's one-line effect, built from its numbers in items.json.
+  /// What an item does, in full sentences, built from its numbers in
+  /// items.json. Every text says what the item adds to or multiplies (this
+  /// tile's points, a neighbour's points, the word's score) and when; "this
+  /// tile" is the tile the item is attached to. (Robert, December 2026:
+  /// testers did not follow the short forms, "This tile ×2".)
   static String itemText(ItemDef d) {
     String n(String key) => number(d.number(key));
     int count(String key) => d.number(key).toInt();
+    String points(String key) =>
+        '${n(key)} ${d.number(key) == 1 ? 'point' : 'points'}';
+    // "by 1.5", kept together so the number never starts a line alone.
+    String by(String key) => 'by ${n(key)}';
     final where = d.params['position'] == 'first' ? 'first' : 'last';
+    final ifAt = 'If this tile is the $where letter of your word';
+    const whenPlayed = 'When you play this tile';
     return switch (d.effect) {
-      EffectKind.tileMultiplier => 'This tile ×${n('factor')}',
-      EffectKind.chanceTileMultiplier =>
-        '1-in-${n('oneIn')} chance: this tile ×${n('factor')}',
-      EffectKind.neighbourFlat => 'Tiles on either side +${n('amount')}',
-      EffectKind.nextTileMultiplier => 'The tile to its right ×${n('factor')}',
-      EffectKind.perLetterBeyond => '+${n('amount')} per letter after the '
-          '${ordinal(count('beyond'))}',
+      EffectKind.tileMultiplier =>
+        'Multiplies this tile\'s points ${by('factor')}.',
+      EffectKind.chanceTileMultiplier => 'Each time you play this tile, it '
+          'has a 1 in ${n('oneIn')} chance to multiply its points '
+          '${by('factor')}.',
+      EffectKind.neighbourFlat =>
+        'Adds ${points('amount')} to the tile on each side of this tile.',
+      EffectKind.nextTileMultiplier => 'Multiplies the points of the next '
+          'tile to the right ${by('factor')}.',
+      EffectKind.perLetterBeyond => 'Adds ${points('amount')} to your word '
+          'for each letter after the ${ordinal(count('beyond'))}.',
       EffectKind.positionWordMultiplier =>
-        'If $where letter: word ×${n('factor')}',
+        '$ifAt, multiplies the word\'s score ${by('factor')}.',
       EffectKind.positionCoins =>
-        'If $where letter: +${coinCount(count('coins'))}',
-      EffectKind.coinsWhenPlayed => '+${coinCount(count('coins'))} when played',
-      EffectKind.freeRerollsNextShop =>
-        'If played: ${count('count')} free '
-            '${plural(count('count'), 'reroll', 'rerolls')} next shop',
+        '$ifAt, you receive ${coinCount(count('coins'))}.',
+      EffectKind.coinsWhenPlayed =>
+        '$whenPlayed, you receive ${coinCount(count('coins'))}.',
+      EffectKind.freeRerollsNextShop => '$whenPlayed, you get '
+          '${count('count')} free '
+          '${plural(count('count'), 'reroll', 'rerolls')} in your next shop.',
       EffectKind.wildLetter => d.text('letters').toUpperCase() == vowels
-          ? 'Can be played as any vowel'
-          : 'Can be played as ${d.text('letters').toUpperCase().split('').join(', ')}',
-      EffectKind.keepIfUnused => 'Stays in your hand if not played',
-      EffectKind.cycleNextTurn => 'If played: next turn, swap '
+          ? 'You can play this tile as any vowel.'
+          : 'You can play this tile as '
+              '${listOr(d.text('letters').toUpperCase().split(''))}.',
+      EffectKind.keepIfUnused => 'If you do not play this tile, it stays in '
+          'your hand for your next turn.',
+      EffectKind.cycleNextTurn => '$whenPlayed, you can swap '
           '${count('count')} ${plural(count('count'), 'tile', 'tiles')} '
-          'from your hand',
-      EffectKind.extraDrawNextTurn => 'If played: draw ${count('count')} extra '
-          '${plural(count('count'), 'tile', 'tiles')} next turn',
+          'from your hand next turn.',
+      EffectKind.extraDrawNextTurn => '$whenPlayed, you draw '
+          '${count('count')} extra '
+          '${plural(count('count'), 'tile', 'tiles')} next turn.',
       EffectKind.pairTileMultiplier =>
-        '$ifLetterTwice: this tile ×${n('factor')}',
-      EffectKind.pairFlat => '$ifLetterTwice: this tile +${n('amount')}',
-      EffectKind.pairWordMultiplier => '$ifLetterTwice: word ×${n('factor')}',
-      EffectKind.betweenVowelsMultiplier =>
-        'Between two vowels: this tile ×${n('factor')}',
-      EffectKind.shortWordMultiplier =>
-        'Words of ${n('maxLength')} letters or fewer: word ×${n('factor')}',
-      EffectKind.copyBestNeighbour =>
-        'Takes the number shown on the best tile beside it, not its items',
-      EffectKind.perVowel => '+${n('amount')} per vowel in the word',
-      EffectKind.perConsonant => '+${n('amount')} per consonant in the word',
-      EffectKind.returnWhenPlayed => 'When played, goes back on top of your bag',
+        '$ifLetterTwice, multiplies this tile\'s points ${by('factor')}.',
+      EffectKind.pairFlat =>
+        '$ifLetterTwice, adds ${points('amount')} to this tile.',
+      EffectKind.pairWordMultiplier =>
+        '$ifLetterTwice, multiplies the word\'s score ${by('factor')}.',
+      EffectKind.betweenVowelsMultiplier => 'If the letters on both sides of '
+          'this tile are vowels, multiplies this tile\'s points '
+          '${by('factor')}.',
+      EffectKind.shortWordMultiplier => 'If your word has ${n('maxLength')} '
+          'letters or fewer, multiplies the word\'s score ${by('factor')}.',
+      EffectKind.copyBestNeighbour => 'This tile scores the same points as '
+          'the higher-scoring tile beside it. It copies only the number '
+          'shown on that tile, not the bonuses from its items.',
+      EffectKind.perVowel =>
+        'Adds ${points('amount')} to your word for each vowel in it.',
+      EffectKind.perConsonant =>
+        'Adds ${points('amount')} to your word for each consonant in it.',
+      EffectKind.returnWhenPlayed => '$whenPlayed, it goes back on top of '
+          'your bag, so you draw it again next turn.',
     };
   }
 
@@ -712,18 +824,22 @@ abstract final class Strings {
       'welcome' => 'Welcome to $gameTitle! This short game against the '
           'computer teaches you how to play. Tap $tutorialNext to continue. '
           'To leave at any time, tap $endTutorial in the lower-left corner.',
-      'hp' => 'You and $cpu each start with ${t.startingHp} HP. Each round, '
-          'the player whose word scores less loses HP. The first player to '
-          'reach 0 HP loses the game.',
+      'hp' => 'You and $cpu each start with ${t.startingHp} $hpLong. Each '
+          'round, the player whose word scores less loses HP. The first '
+          'player to reach 0 HP loses the game.',
       'shop' => 'This is your shop. The coin on each letter shows its price '
           '(${costs.reduce((a, b) => a < b ? a : b)} to '
           '${costs.reduce((a, b) => a > b ? a : b)} coins). The small number '
           'on the tile shows the points it scores. Rarer letters cost more '
-          'and score more. You have ${coinCount(me.coins)}.',
+          'and score more.',
+      'coins' => 'You have ${coinCount(me.coins)} to spend now. You receive '
+          'more coins after every round. Coins you do not spend stay with '
+          'you for later rounds.',
       'buyFirst' => 'Tap the L to buy it.',
-      'bench' => 'The L is now on your bench. The bench holds tiles you have '
-          'bought but are not using yet. To use a tile in your words, you '
-          'must put it into play.',
+      'bench' => 'You bought the L, so it is now on your bench. Every letter '
+          'you buy goes to your bench first. The bench holds tiles you are '
+          'not using yet. To use a tile in your words, you must put it into '
+          'play.',
       'putIntoPlay' => 'Tap the L on your bench, then tap $putIntoPlay. The '
           'L will go on top of your bag, so you will draw it this turn.',
       'inPlay' => 'The $inPlayRow row shows all the tiles you can draw. '
@@ -767,7 +883,8 @@ abstract final class Strings {
           '${tileDraw.toLowerCase()}, the number of tiles you draw each '
           'turn. For each different letter you have in play as a $silver or '
           '$gold, you draw $extraTiles. You now draw '
-          '${tileCount(f.drawCount)}.',
+          '${tileCount(f.drawCount)} instead of '
+          '${f.drawCount - t.handSizePerUpgradedLetter}.',
       'gold' => '${t.fuseCount(1)} $silver tiles of the same letter combine '
           'into a $gold tile. That takes ${t.copiesInStar(2)} copies of the '
           'letter in all. A $gold tile scores '
@@ -797,9 +914,11 @@ abstract final class Strings {
       'buyItem' => 'From round ${t.shopItemFromRound} on, your shop also '
           'sells one item each turn for ${coinCount(t.shopItemCost)}. Tap '
           '${item(me.shopItem)}, then tap $buy.',
-      'attach' => 'Items make tiles stronger. To attach ${item(attached)}, '
-          'tap it in your $itemsRow row, then tap your $silver L. Once '
-          'attached, an item cannot be moved to another tile.',
+      'attach' => 'Items make tiles stronger. Only bought tiles can hold '
+          'items, and the small squares in a tile\'s corner show how many. '
+          'To attach ${item(attached)}, tap it in your $itemsRow row, then '
+          'tap your $silver L. Once attached, an item cannot be moved to '
+          'another tile.',
       'lock' => 'The K is a valuable letter, but it costs '
           '${coinCount(_costOf(f, 'K'))} and you have only ${me.coins}. Tap '
           '$lockShop. Your shop will keep these letters for your next turn, '
@@ -819,8 +938,8 @@ abstract final class Strings {
       'putIntoPlay4' => 'Now put the K into play. Tap the K on your bench, '
           'then tap $putIntoPlay.',
       'attach4' => 'Now attach the item you picked in the draft. Tap the '
-          'item, then tap a bought tile that has a free item slot. The small '
-          'marks in a tile\'s corner show its item slots. To read the items '
+          'item, then tap a bought tile that has a free item slot. An empty '
+          'square in a tile\'s corner is a free slot. To read the items '
           'on a tile, press and hold the tile, or point at it with a mouse.',
       'sell' => 'The last button is $sell. To sell a bought tile, tap the '
           'tile, then tap $sell. A tile on your bench sells for the full '

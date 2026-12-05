@@ -121,6 +121,16 @@ class TurnScreen extends StatelessWidget {
         },
     };
 
+    // Under a valid word's score: how it is worked out (tile points, then
+    // the length bonus and any word items). Empty otherwise, so the hand
+    // below does not move when it comes and goes.
+    final showsScore = c.failure == null &&
+        pickedItem == null &&
+        !c.swapMode &&
+        check.status == WordStatus.ok;
+    final scoreParts =
+        showsScore ? Strings.scoreParts(check.preview!, tuning) : '';
+
     return Column(
       children: [
         TopBar(state: state, onMenu: onMenu),
@@ -150,9 +160,21 @@ class TurnScreen extends StatelessWidget {
                       children: [
                         wordRow,
                         gap,
-                        Text(message,
-                            style: layout.textStyle('bodyText', color,
-                                weight: FontWeight.bold)),
+                        TutorialTarget(
+                          id: TutorialIds.spellScore,
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(message,
+                                  style: layout.textStyle('bodyText', color,
+                                      weight: FontWeight.bold)),
+                              Text(scoreParts,
+                                  key: const ValueKey('score-parts'),
+                                  style: layout.textStyle(
+                                      'smallText', theme.textMuted)),
+                            ],
+                          ),
+                        ),
                         gap,
                         handRow,
                       ],

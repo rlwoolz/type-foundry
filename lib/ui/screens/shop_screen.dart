@@ -68,7 +68,6 @@ class ShopScreen extends StatelessWidget {
           TileView.forTile(x, t,
               key: ValueKey('shop-${x.id}'),
               highlighted: e.wouldFuse(slot),
-              showSlots: false,
               dimmed: p.coins < e.costOf(x),
               onTap: () => c.buy(slot)),
           // Price sticker overhanging the top-left corner.
@@ -77,13 +76,14 @@ class ShopScreen extends StatelessWidget {
             top: -badge / 2,
             child: CoinBadge(amount: e.costOf(x)),
           ),
-          // "You own this letter" inside the bottom-left corner, clear of the
-          // neighbours' price stickers and of the value (bottom-right).
+          // "You own this letter" inside the top-right corner: the price is
+          // top-left, the item slot bottom-left and the value bottom-right.
+          // The inset keeps it clear of the next letter's price sticker.
           if (ownedLetters.contains(x.letter))
             Positioned(
               key: ValueKey('owned-${x.id}'),
-              left: ownedInset,
-              bottom: ownedInset,
+              right: ownedInset,
+              top: ownedInset,
               child: OwnedBadge(size: layout.px('ownedBadge')),
             ),
         ],
@@ -338,7 +338,7 @@ class ShopScreen extends StatelessWidget {
           theme.highlight
         ),
       null when c.drawGrewTo != null => (
-          Strings.tileDrawGrows(c.drawGrewTo!),
+          Strings.tileDrawGrows(c.drawGrewTo!, from: c.drawWas),
           theme.highlight
         ),
       null when pickedItem != null => (
@@ -371,20 +371,34 @@ class ShopScreen extends StatelessWidget {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
+                  // What the last showdown paid: a coin with the total, then
+                  // its parts in words. Above the message, away from the
+                  // price coins on the shop's letters.
+                  if (income != null) ...[
+                    TutorialTarget(
+                      id: TutorialIds.shopIncome,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          CoinBadge(
+                              amount: income.total,
+                              size: layout.px('incomeCoin')),
+                          SizedBox(width: layout.px('incomeGap')),
+                          Flexible(
+                            child: Text(Strings.incomeLine(income),
+                                key: const ValueKey('income'),
+                                style: layout.textStyle(
+                                    'smallText', theme.textMuted)),
+                          ),
+                        ],
+                      ),
+                    ),
+                    SizedBox(height: layout.px('incomeGap')),
+                  ],
                   Text(message,
                       textAlign: TextAlign.center,
                       style: layout.textStyle('bodyText', color,
                           weight: FontWeight.bold)),
-                  // What the last showdown paid, part by part.
-                  if (income != null)
-                    TutorialTarget(
-                      id: TutorialIds.shopIncome,
-                      child: Text(Strings.incomeLine(income),
-                          key: const ValueKey('income'),
-                          textAlign: TextAlign.center,
-                          style:
-                              layout.textStyle('smallText', theme.textMuted)),
-                    ),
                   SizedBox(height: pad),
                   Row(
                     mainAxisSize: MainAxisSize.min,
@@ -444,8 +458,9 @@ class ShopScreen extends StatelessWidget {
               tiles: c.upgrades,
               tuning: t,
               note: switch ((c.upgradeHandSize, c.upgradeHandSizeIfInPlay)) {
-                (final int n, _) => Strings.tileDrawGrows(n),
-                (null, final int n) => Strings.tileDrawIfInPlay(n),
+                (final int n, _) => Strings.tileDrawGrows(n, from: c.drawWas),
+                (null, final int n) =>
+                  Strings.tileDrawIfInPlay(n, from: e.handSizeOf(p)),
                 (null, null) => null,
               },
               onDone: c.dismissUpgrade,
@@ -486,7 +501,7 @@ class ShopScreen extends StatelessWidget {
     }
     if (await confirmAction(context,
         title: Strings.buyItemTitle(Strings.itemName(id), cost),
-        body: Strings.buyItemBody(Strings.itemName(id), Strings.itemText(def)),
+        body: Strings.buyItemBody(Strings.itemText(def)),
         confirmLabel: Strings.buy)) {
       c.buyItem();
     }

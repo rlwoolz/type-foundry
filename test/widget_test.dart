@@ -185,6 +185,12 @@ void main() {
     expect(keyed('shop-'), findsNWidgets(assets.tuning.shopSize));
     expect(keyed('bench-'), findsNothing);
     expect(keyed('owned-'), findsNothing);
+    // A letter for sale shows its item slot, as it will once bought.
+    expect(
+        tester
+            .widgetList<TileView>(keyed('shop-'))
+            .every((w) => w.showSlots && w.slots > 0),
+        isTrue);
     // The In play row shows the whole deck: the starters to begin with.
     expect(keyed('deck-'), findsNWidgets(starters));
     await tester.tap(keyed('shop-').first);
@@ -898,17 +904,18 @@ void main() {
 
     // Two matches in play in one turn: the tile draw grows by one each time.
     await buy(x);
-    expect(note(), Strings.tileDrawGrows(base + step));
+    expect(note(), Strings.tileDrawGrows(base + step, from: base));
     await skipReveal();
     expect(find.text(Strings.drawCount(base + step)), findsOneWidget);
     await buy(y);
-    expect(note(), Strings.tileDrawGrows(base + 2 * step));
+    expect(note(), Strings.tileDrawGrows(base + 2 * step, from: base + step));
     await skipReveal();
     expect(find.text(Strings.drawCount(base + 2 * step)), findsOneWidget);
 
     // A match on the bench counts only once it is put into play.
     await buy(z);
-    expect(note(), Strings.tileDrawIfInPlay(base + 3 * step));
+    expect(note(),
+        Strings.tileDrawIfInPlay(base + 3 * step, from: base + 2 * step));
     await skipReveal();
     expect(find.text(Strings.drawCount(base + 2 * step)), findsOneWidget);
     await tester.tap(_keyed('bench-'));
@@ -917,7 +924,10 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text(Strings.putIntoPlay).last);
     await tester.pumpAndSettle();
-    expect(find.text(Strings.tileDrawGrows(base + 3 * step)), findsOneWidget);
+    expect(
+        find.text(
+            Strings.tileDrawGrows(base + 3 * step, from: base + 2 * step)),
+        findsOneWidget);
     expect(find.text(Strings.drawCount(base + 3 * step)), findsOneWidget);
   });
 
@@ -1352,6 +1362,7 @@ void main() {
     await next('welcome');
     await next('hp');
     await next('shop');
+    await next('coins');
     await tapStep('buyFirst', TutorialIds.shopSlot(0));
     await next('bench');
     await intoPlay('putIntoPlay');

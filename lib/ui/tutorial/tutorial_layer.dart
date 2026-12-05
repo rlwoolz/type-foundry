@@ -22,6 +22,7 @@ abstract final class TutorialIds {
   static const shopSell = 'shop.sell';
   static const shopDraw = 'shop.draw';
   static const spellArea = 'spell.area';
+  static const spellScore = 'spell.score';
   static const spellButtons = 'spell.buttons';
   static const spellPlay = 'spell.play';
   static const showdownWords = 'showdown.words';

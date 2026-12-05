@@ -166,6 +166,10 @@ class GameController extends ChangeNotifier {
   /// message line), or null.
   int? drawGrewTo;
 
+  /// The tile draw before the last shop action, so the texts can say
+  /// "from 5 to 6 tiles".
+  int drawWas = 0;
+
   /// The match-3 reveal is over (or was skipped).
   void dismissUpgrade() {
     if (upgrades.isEmpty) return;
@@ -610,6 +614,7 @@ class GameController extends ChangeNotifier {
   /// sound if a buy fused tiles), the refusal sound if not.
   void _act(Failure? Function() action, Sfx sound, {bool isBuy = false}) {
     final drawBefore = _engine.handSizeOf(state.activePlayer);
+    drawWas = drawBefore;
     removedStarter = null;
     drawGrewTo = null;
     final failed = action();

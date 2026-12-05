@@ -312,8 +312,11 @@ void main() {
       final r = e.state.lastResult!;
       expect(r.order, [first, 1 - first]);
       expect(r.loser, 1 - first);
-      // A pass against a real word gets the biggest margin bonus.
-      final maxBonus = e.t.marginBonuses.last.bonus;
+      // A pass against a real word gets the biggest margin bonus, if the
+      // word scored at least the minimum lead.
+      final score = r.scores[first].total;
+      final maxBonus =
+          score >= e.t.marginMinDifference ? e.t.marginBonuses.last.bonus : 0;
       expect(r.damage, e.t.damageForRound(1) + maxBonus);
       expect(e.state.players[1 - first].hp, e.t.startingHp - r.damage);
       expect(e.state.players.every((p) => p.submission == null), isTrue);
@@ -338,6 +341,9 @@ void main() {
       expect(e.damageFor(15, 10), base + 1);
       expect(e.damageFor(20, 10), base + 2);
       expect(e.damageFor(5, 0), base + 2);
+      // Twice the score, but less than the minimum lead apart.
+      expect(e.damageFor(6, 3), base);
+      expect(e.damageFor(4, 0), base);
     });
 
     test('first player alternates each round', () {

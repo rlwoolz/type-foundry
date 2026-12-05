@@ -85,8 +85,7 @@ class TileView extends StatelessWidget {
   final bool dimmed;
   final bool showValue;
 
-  /// Off where the corner is needed for something else (the shop's "owned"
-  /// tick) or the value may be wide (the showdown). The item card still
+  /// Off where the value may be wide (the showdown). The item card still
   /// works.
   final bool showSlots;
 

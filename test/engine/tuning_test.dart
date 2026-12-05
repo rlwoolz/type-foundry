@@ -37,6 +37,18 @@ void main() {
     expect(flat.rarerLettersRise, isFalse);
   });
 
+  test('a wide margin can also need a minimum lead in points', () {
+    // 6 against 3 is twice the score, but only 3 points apart.
+    final base = t.damageForRound(1), most = t.marginBonuses.last.bonus;
+    final open = Tuning.fromJson({...t.toJson(), 'marginMinDifference': 0});
+    expect(open.damage(1, 6, 3), base + most);
+    final gated = Tuning.fromJson({...t.toJson(), 'marginMinDifference': 5});
+    expect(gated.damage(1, 6, 3), base);
+    expect(gated.damage(1, 10, 5), base + most);
+    expect(gated.damage(1, 4, 0), base);
+    expect(gated.damage(1, 5, 0), base + most);
+  });
+
   test('a single key can be overridden', () {
     final custom = Tuning.fromJson({'handSize': 6});
     expect(custom.handSize, 6);
