@@ -30,6 +30,7 @@ import 'package:type_foundry/ui/theme/game_layout.dart';
 import 'package:type_foundry/ui/theme/game_theme.dart';
 import 'package:type_foundry/ui/tutorial/tutorial.dart';
 import 'package:type_foundry/ui/tutorial/tutorial_layer.dart';
+import 'package:type_foundry/ui/widgets/coin_badge.dart';
 import 'package:type_foundry/ui/widgets/confirm_dialog.dart';
 import 'package:type_foundry/ui/widgets/item_tile.dart';
 import 'package:type_foundry/ui/widgets/tile_view.dart';
@@ -184,6 +185,16 @@ void main() {
     final starters = assets.tuning.starters.length;
     expect(keyed('shop-'), findsNWidgets(assets.tuning.shopSize));
     expect(keyed('owned-'), findsNothing);
+    // The coin total sits level with the tops of the price coins, which
+    // stick out above the shop's letters.
+    Finder badgeIn(String targetId) => find.descendant(
+        of: find.byWidgetPredicate(
+            (w) => w is TutorialTarget && w.id == targetId),
+        matching: find.byType(CoinBadge));
+    final priceTop = tester.getTopLeft(badgeIn(TutorialIds.shopSlot(0))).dy;
+    expect(tester.getTopLeft(badgeIn(TutorialIds.shopCoins)).dy,
+        closeTo(priceTop, 0.5));
+    expect(tester.getTopLeft(keyed('shop-').first).dy, greaterThan(priceTop));
     // A letter for sale shows its item slot, as it will once bought.
     expect(
         tester
@@ -194,6 +205,15 @@ void main() {
     // with, all still to draw.
     expect(keyed('bag-'), findsNWidgets(starters));
     expect(find.text(Strings.bagLeft(starters, starters)), findsOneWidget);
+    // The count sits a little below the row's name, its lines close.
+    final note = find.byKey(const ValueKey('row-note'));
+    final noteLayout = GameLayout.of(tester.element(note));
+    expect(
+        tester.getTopLeft(note).dy -
+            tester.getBottomLeft(find.text(Strings.bagRow)).dy,
+        closeTo(noteLayout.px('rowNoteGap'), 0.5));
+    expect(tester.widget<Text>(note).style?.height,
+        assets.theme.size('rowNoteLineHeight'));
     final bought = tester.widget<TileView>(keyed('shop-').first).letter;
     await tester.tap(keyed('shop-').first);
     await tester.pumpAndSettle();

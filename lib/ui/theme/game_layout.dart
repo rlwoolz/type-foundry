@@ -31,11 +31,15 @@ class GameLayout {
   double px(String sizeKey) => theme.size(sizeKey) * unit;
 
   /// A text style using a theme size key and colour.
-  TextStyle textStyle(String sizeKey, Color color, {FontWeight? weight}) =>
+  /// [height] is the line height as a multiple of the font size (null: the
+  /// font's own).
+  TextStyle textStyle(String sizeKey, Color color,
+          {FontWeight? weight, double? height}) =>
       TextStyle(
         fontFamily: theme.fontFamily,
         fontSize: px(sizeKey),
         color: color,
         fontWeight: weight,
+        height: height,
       );
 }

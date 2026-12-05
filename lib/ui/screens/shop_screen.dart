@@ -201,9 +201,15 @@ class ShopScreen extends StatelessWidget {
                   Text(label,
                       style: layout.textStyle('bodyText', theme.textMuted,
                           weight: FontWeight.bold)),
-                  if (note != null)
+                  // The note ("8 of 8 tiles left") sits a little apart from
+                  // the row's name, its own lines close together.
+                  if (note != null) ...[
+                    SizedBox(height: layout.px('rowNoteGap')),
                     Text(note,
-                        style: layout.textStyle('smallText', theme.textMuted)),
+                        key: const ValueKey('row-note'),
+                        style: layout.textStyle('smallText', theme.textMuted,
+                            height: theme.size('rowNoteLineHeight'))),
+                  ],
                 ],
               ),
             ),
@@ -374,9 +380,11 @@ class ShopScreen extends StatelessWidget {
                       textAlign: TextAlign.center,
                       style: layout.textStyle('bodyText', color,
                           weight: FontWeight.bold)),
-                  // Room for the price coins, which stick out above the
-                  // shop's letters.
-                  SizedBox(height: layout.px('shopMessageGap')),
+                  // The gap down to the shop's letters. The price coins stick
+                  // out above the letters by half a coin; the right-hand
+                  // column (coins and buttons) starts level with the tops of
+                  // the price coins, not of the letters.
+                  SizedBox(height: layout.px('shopMessageGap') - badge / 2),
                   Row(
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -385,6 +393,7 @@ class ShopScreen extends StatelessWidget {
                         mainAxisSize: MainAxisSize.min,
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
+                          SizedBox(height: badge / 2),
                           labelled(Strings.shopRow, shopRow),
                           SizedBox(height: pad),
                           // The tutorial lights up the row with its name
