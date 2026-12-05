@@ -14,6 +14,7 @@ import '../widgets/item_tile.dart';
 import '../widgets/motion.dart';
 import '../widgets/tile_view.dart';
 import '../widgets/top_bar.dart';
+import '../widgets/upgrade_reveal.dart';
 
 /// The first part of a player's private turn: buy letters, match 3, sell,
 /// then draw a hand.
@@ -280,7 +281,7 @@ class ShopScreen extends StatelessWidget {
       null => (Strings.tapToBuy(p.name), theme.textMuted),
     };
 
-    return Column(
+    final screen = Column(
       children: [
         TopBar(state: c.state, onMenu: onMenu),
         Expanded(
@@ -338,6 +339,24 @@ class ShopScreen extends StatelessWidget {
             ),
           ),
         ),
+      ],
+    );
+
+    // A match 3 is also shown big in the middle of the screen. Always a
+    // Stack, so the screen under it is not rebuilt when the reveal comes
+    // and goes.
+    return Stack(
+      children: [
+        screen,
+        if (c.upgrades.isNotEmpty)
+          Positioned.fill(
+            child: UpgradeReveal(
+              key: ValueKey('upgrade-${c.upgrades.last.id}'),
+              tiles: c.upgrades,
+              tuning: t,
+              onDone: c.dismissUpgrade,
+            ),
+          ),
       ],
     );
   }

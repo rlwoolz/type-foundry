@@ -543,6 +543,56 @@ void main() {
     expect(find.text(Strings.fused(offer.letter, 1, onBench: true)),
         findsOneWidget);
     expect(log.played.last, Sfx.fuse);
+
+    // The match is also shown big in the middle: the tile turns over from
+    // a plain letter to a Silver one, then the reveal goes away by itself.
+    final silverName = Strings.tileName(offer.letter, 1);
+    expect(find.text(Strings.upgradeHeading), findsOneWidget);
+    TileView big() =>
+        tester.widget<TileView>(find.byKey(const ValueKey('upgrade-tile')));
+    expect(big().star, 0);
+    final theme = assets.theme;
+    await tester.pump(theme.duration('upgradeFade') +
+        theme.duration('upgradeTurn') +
+        const Duration(milliseconds: 1));
+    expect(big().star, 1);
+    expect(big().letter, offer.letter);
+    expect(find.text(silverName), findsOneWidget);
+    await tester.pumpAndSettle();
+    expect(find.text(Strings.upgradeHeading), findsNothing);
+    expect(_keyed('bench-'), findsOneWidget);
+  });
+
+  testWidgets('a tap skips the match-3 reveal', (tester) async {
+    _landscape(tester);
+    final assets = _testAssets();
+    final e = _engine(assets);
+    e.beginTurn();
+    final p = e.state.activePlayer;
+    final offer = p.shop.first!;
+    for (var i = 0; i < 2; i++) {
+      p.bench.add(Tile(
+          id: e.state.nextTileId++,
+          letter: offer.letter,
+          kind: TileKind.shop,
+          rarity: offer.rarity));
+    }
+    await SaveStore().saveGame(e.state);
+    await tester.pumpWidget(TypeFoundryApp(assets: assets, store: SaveStore()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(Strings.continueGame));
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining("I'm "));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(ValueKey('shop-${offer.id}')));
+    await tester.pump();
+    expect(find.text(Strings.upgradeHeading), findsOneWidget);
+    await tester.tap(find.text(Strings.upgradeHeading));
+    await tester.pump();
+    expect(find.text(Strings.upgradeHeading), findsNothing);
+    // The tap only closed the reveal: the shop is as it was.
+    expect(_keyed('bench-'), findsOneWidget);
     await tester.pumpAndSettle();
   });
 

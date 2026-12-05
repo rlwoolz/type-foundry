@@ -133,6 +133,8 @@ abstract final class Strings {
   static const sellBenchBody =
       'From the bench you get back everything you paid for it.';
   static const sellInPlayBody = 'Tiles in play sell for half price.';
+  /// Over the big tile of the match-3 reveal.
+  static const upgradeHeading = 'Match 3!';
   static String fused(String letter, int star,
           {required bool onBench, int returnedItems = 0}) =>
       'Match 3! $letter is now ${starName(star)}. '

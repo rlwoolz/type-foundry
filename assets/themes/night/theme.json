@@ -32,6 +32,7 @@
     "slotMarkEmpty": "#8790A8",
     "peek": "#0A0F1C",
     "peekEdge": "#6C5CE7",
+    "scrim": "#C0060912",
     "tileText": "#1B2133",
     "tileGlow": "#667FA8FF",
     "starterTile": "#C7CFDD",
@@ -145,7 +146,9 @@
     "shakeWaves": 3,
     "fuseScale": 0.3,
     "fuseGlow": 0.6,
-    "floatRise": 0.6
+    "floatRise": 0.6,
+    "upgradeTile": 2.4,
+    "upgradeGlow": 1.4
   },
 
   "durationsMs": {
@@ -161,7 +164,10 @@
     "curtain": 220,
     "peekHold": 350,
     "botThink": 1400,
-    "botPick": 1000
+    "botPick": 1000,
+    "upgradeFade": 180,
+    "upgradeTurn": 450,
+    "upgradeHold": 800
   },
 
   "images": {

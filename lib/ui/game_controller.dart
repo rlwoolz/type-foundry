@@ -103,6 +103,18 @@ class GameController extends ChangeNotifier {
   /// tile).
   int justReturnedItems = 0;
 
+  /// Shop: match-3 tiles still to be shown big in the middle of the screen
+  /// (see [dismissUpgrade]). Only a person's matches are shown: the
+  /// computer's turn stays private.
+  List<Tile> upgrades = const [];
+
+  /// The match-3 reveal is over (or was skipped).
+  void dismissUpgrade() {
+    if (upgrades.isEmpty) return;
+    upgrades = const [];
+    notifyListeners();
+  }
+
   /// Draft: the offer the picking player has tapped.
   String? draftChoice;
 
@@ -459,6 +471,7 @@ class GameController extends ChangeNotifier {
     failure = failed;
     justFused = failed == null && isBuy ? List.of(_engine.lastFused) : const [];
     justReturnedItems = justFused.isEmpty ? 0 : _engine.lastReturnedItems;
+    if (justFused.isNotEmpty) upgrades = justFused;
     if (failed == null) {
       if (selectedTile == null) _selectedId = null;
       sounds.play(justFused.isEmpty ? sound : Sfx.fuse);
