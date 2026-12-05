@@ -241,7 +241,7 @@ class Tuning {
     'interestStep': 5,
     'interestCap': 5,
     'interestPerStep': 1,
-    'loserBonus': 1,
+    'loserBonus': 2,
     'startingHp': 35,
     'damageByRound': [2, 2, 2, 3, 3, 3, 4, 4, 4, 5, 5, 5],
     'damageGrowthAfterSchedule': 1,
@@ -483,6 +483,17 @@ class Tuning {
       if (round >= o.fromRound) result = o.weights;
     }
     return result;
+  }
+
+  /// True when letters other than the commonest rarity make up more of the
+  /// shop in the last odds row than in the first.
+  bool get rarerLettersRise {
+    double rarer(List<num> w) {
+      final total = w.fold<num>(0, (a, x) => a + x);
+      return total <= 0 ? 0 : 1 - w.first / total;
+    }
+
+    return rarer(shopOdds.last.weights) > rarer(shopOdds.first.weights);
   }
 
   /// Rarity index for a shop letter, or -1 if the letter is not in the shop.

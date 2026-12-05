@@ -219,6 +219,8 @@ abstract final class Strings {
 
   // ----------------------------------------------------------- how to play
   static const howToPlayHeading = 'How to play';
+  static const rarerLettersRise =
+      'Rarer letters turn up more often as the game goes on.';
 
   static List<String> howToPlayParagraphs(Tuning t) {
     final mults = [
@@ -236,7 +238,8 @@ abstract final class Strings {
       'Your turn starts in your shop. Tap a letter to buy it ($cheapest to '
           '$dearest coins; rarer letters are worth more). It goes to your '
           'bench. Reroll (${t.rerollCost} coins) for new letters, or lock '
-          'the shop to keep its letters for your next turn.',
+          'the shop to keep its letters for your next turn.'
+          '${t.rarerLettersRise ? ' $rarerLettersRise' : ''}',
       'Bench tiles are not in your bag yet. Tap one and choose '
           '${Strings.putIntoPlay}: it goes on top of your bag, so you draw it '
           'this turn. Your ${t.starters.length} starting tiles are always in '

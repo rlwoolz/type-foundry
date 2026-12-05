@@ -16,7 +16,7 @@
   "interestStep": 5,
   "interestCap": 5,
   "interestPerStep": 1,
-  "loserBonus": 1,
+  "loserBonus": 2,
 
   "startingHp": 35,
   "damageByRound": [2, 2, 2, 3, 3, 3, 4, 4, 4, 5, 5, 5],

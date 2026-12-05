@@ -26,6 +26,17 @@ void main() {
     expect(fromDefaults.toJson(), t.toJson());
   });
 
+  test('rarerLettersRise follows the shop odds', () {
+    expect(t.rarerLettersRise, isTrue);
+    final flat = Tuning.fromJson({
+      ...t.toJson(),
+      'shopOdds': [
+        {'fromRound': 1, 'weights': [44, 26, 17, 13]},
+      ],
+    });
+    expect(flat.rarerLettersRise, isFalse);
+  });
+
   test('a single key can be overridden', () {
     final custom = Tuning.fromJson({'handSize': 6});
     expect(custom.handSize, 6);

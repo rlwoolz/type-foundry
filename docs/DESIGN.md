@@ -78,7 +78,7 @@ rounds 1–2: 75/25/0/0 · 3–4: 60/30/10/0 · 5–6: 45/35/17/3 · 7–8: 35/3
 
 ### 3.5 Economy
 - Start with 6 coins. Round 1 has a normal shop, so first hands differ.
-- Income at each showdown: stipend by round (4,4,4,5,5,5,6,6,6,7 then 7) + interest (1 per 5 coins held, max 5, so 25 coins kept earn the most; max 3 until Robert raised it in December 2026) + 1 for the round's loser. No income for word length.
+- Income at each showdown: stipend by round (4,4,4,5,5,5,6,6,6,7 then 7) + interest (1 per 5 coins held, max 5, so 25 coins kept earn the most; max 3 until Robert raised it in December 2026) + 2 for the round's loser (1 until Robert raised it in December 2026, 3.16). No income for word length.
 - The next shop shows where it came from (Robert, December 2026), under the message line: "Last round +12: 6 per round, 3 interest, 1 for losing, 2 from items" (`RoundResult.incomeParts`).
 
 ### 3.6 Scoring — adds first, multiplies after, at both levels
@@ -275,6 +275,7 @@ Robert asked whether to add coins now that items compete with Golds for them. Th
 - Stipend +1 puts Golds back on the target (about 1 a game), but the chaser rises again (52 → 56%) and comebacks fall a little.
 - Two coins for losing is the mildest: Golds 0.84, style win rates almost unchanged, and it can only help the player who is behind.
 - Interest 2 per step makes saving the one right answer (saver 69%, roller 30%). Not recommended.
+- **Adopted (Robert, December 2026): 2 coins for losing.**
 
 ### 3.17 Should the shop odds change by round? (December 2026)
 Robert asked whether rarer letters should get more common as the game goes on (3.4). In autobattlers the odds rise because rarer units are simply stronger and players choose when to level up. Here a rarer letter scores more but is harder to fit into a word, and nobody chooses the odds. The worry: buy a rare letter early and rarely see another.
@@ -305,6 +306,7 @@ Simulation (4000 games per line, casual v casual, current coins; "reaches Silver
 - Why rising odds suit this game: the hand grows from 5 to about 8.5 tiles over the game, and harder letters need bigger hands. The rise matches letter difficulty to hand size rather than gating power.
 - The same four odds with 2 coins for losing gave the same picture (Golds 0.84-0.88 in every line).
 - Ranking letters into tiers by how easy they are to use (Robert's alternative) would add a second ladder beside value; the letter win rates suggest value already prices difficulty fairly, except that the four epic letters (J Q X Z, -4 to -7) lag a little.
+- **Kept (Robert, December 2026): the rising odds.** How to play now says "Rarer letters turn up more often as the game goes on" (only while `Tuning.rarerLettersRise`, i.e. the last odds row has a bigger share of non-common letters than the first), so an early rare letter reads as an investment.
 
 ## 4. Parameterization
 
