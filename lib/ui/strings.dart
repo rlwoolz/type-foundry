@@ -7,7 +7,7 @@ import '../engine/tuning.dart';
 
 /// Every user-facing word in one place. Rename anything here.
 abstract final class Strings {
-  static const gameTitle = 'Type Foundry';
+  static const gameTitle = 'LexiCast';
   static const tagline = 'A word duel for two';
 
   /// Display names for star index 0, 1, 2.

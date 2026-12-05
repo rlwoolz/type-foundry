@@ -1,4 +1,4 @@
-# Type Foundry
+# LexiCast
 
 A two-player pass-and-play word autobattler in Flutter, for an iPad (web app on the Home Screen) and later Android.
 
@@ -50,5 +50,6 @@ Flutter web draws to a canvas: drive it with screenshots and coordinates. The de
 - December 2026, items round two: six old items switched off (`"enabled": false`, effects kept), 17 candidates simulated (DESIGN.md 3.18); Robert chose 13: Double Strike, Lucky, Serif, Arrow, Capital, Full Stop (word ×1.5 when last), Magnet, Twin (×4), Bridge, Short Hand (×1.5), Mirror, Bookmark, Consonance. Watch: the chaser (56-57%).
 - December 2026, wording and tutorial: How to play and every item card say how scores add up (+ first, then all × multiply each other; DESIGN.md 3.6); Mirror says it copies only the printed number. "Play the tutorial" on How to play: a 4-round scripted game against the computer with spotlights, covering buying, the bench, putting into play, match 3, interest, reroll, the item for sale, attaching, locking, the draft and selling; Gold explained as 2 Silvers = 6 copies (DESIGN.md 3.19). Published from `9bd15e0`.
 - December 2026, after the tutorial: HP bars turn yellow at half HP and red at a quarter (theme `hpWarn`, `hpDanger`, `hpWarnAt`, `hpDangerAt`); a locked shop keeps its unbought letters and refills bought slots and a bought item (DESIGN.md 3.4).
+- December 2026: renamed LexiCast (Robert; DESIGN.md 4.4). The package, repo, web address and saved-game keys keep `type_foundry` / `type-foundry`.
 - Next: M6 Android (optional).
 - Git identity is repo-local: name `rlwoolz`, email = Robert's GitHub noreply address. Robert does not want his Gmail public: never commit with it.

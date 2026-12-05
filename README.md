@@ -1,4 +1,4 @@
-# Type Foundry
+# LexiCast
 
 A word duel for two, built with Flutter for the web (iPad Home Screen) and Android. Play pass-and-play on one device, or alone against the computer at five difficulty levels.
 

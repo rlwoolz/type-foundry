@@ -25,12 +25,12 @@ Future<void> main() async {
   final settings = await Settings.load(store,
       defaultTheme: assets.theme.id, themes: assets.themes.keys);
   final sounds = SoundBoard(assets.sounds, isOn: () => settings.soundOn);
-  runApp(TypeFoundryApp(
+  runApp(LexiCastApp(
       assets: assets, store: store, settings: settings, sounds: sounds));
 }
 
-class TypeFoundryApp extends StatefulWidget {
-  const TypeFoundryApp({
+class LexiCastApp extends StatefulWidget {
+  const LexiCastApp({
     super.key,
     required this.assets,
     required this.store,
@@ -46,10 +46,10 @@ class TypeFoundryApp extends StatefulWidget {
   final Sounds sounds;
 
   @override
-  State<TypeFoundryApp> createState() => _TypeFoundryAppState();
+  State<LexiCastApp> createState() => _LexiCastAppState();
 }
 
-class _TypeFoundryAppState extends State<TypeFoundryApp> {
+class _LexiCastAppState extends State<LexiCastApp> {
   late final Settings _settings = widget.settings ??
       Settings(store: widget.store, theme: widget.assets.theme.id);
   String? _soundsFor;

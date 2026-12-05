@@ -101,7 +101,7 @@ void main() {
       (tester) async {
     _landscape(tester);
     await tester.pumpWidget(
-        TypeFoundryApp(assets: _testAssets(), store: SaveStore()));
+        LexiCastApp(assets: _testAssets(), store: SaveStore()));
     await tester.pumpAndSettle();
 
     expect(find.text(Strings.newGame), findsOneWidget);
@@ -115,7 +115,7 @@ void main() {
     addTearDown(tester.view.reset);
 
     await tester.pumpWidget(
-        TypeFoundryApp(assets: _testAssets(), store: SaveStore()));
+        LexiCastApp(assets: _testAssets(), store: SaveStore()));
     await tester.pumpAndSettle();
 
     expect(find.text(Strings.rotateDevice), findsOneWidget);
@@ -126,7 +126,7 @@ void main() {
       (tester) async {
     _landscape(tester);
     final assets = _testAssets();
-    await tester.pumpWidget(TypeFoundryApp(assets: assets, store: SaveStore()));
+    await tester.pumpWidget(LexiCastApp(assets: assets, store: SaveStore()));
     await tester.pumpAndSettle();
 
     await tester.tap(find.text(Strings.newGame));
@@ -202,7 +202,7 @@ void main() {
       (tester) async {
     _landscape(tester);
     final assets = _testAssets();
-    await tester.pumpWidget(TypeFoundryApp(assets: assets, store: SaveStore()));
+    await tester.pumpWidget(LexiCastApp(assets: assets, store: SaveStore()));
     await tester.pumpAndSettle();
     await tester.tap(find.text(Strings.newGame));
     await tester.pumpAndSettle();
@@ -244,7 +244,7 @@ void main() {
     final offers = List.of(e.state.draft!.offers);
     await SaveStore().saveGame(e.state);
 
-    await tester.pumpWidget(TypeFoundryApp(assets: assets, store: SaveStore()));
+    await tester.pumpWidget(LexiCastApp(assets: assets, store: SaveStore()));
     await tester.pumpAndSettle();
     await tester.tap(find.text(Strings.continueGame));
     await tester.pumpAndSettle();
@@ -289,7 +289,7 @@ void main() {
     final id = p.shopItem!;
     await SaveStore().saveGame(e.state);
 
-    await tester.pumpWidget(TypeFoundryApp(assets: assets, store: SaveStore()));
+    await tester.pumpWidget(LexiCastApp(assets: assets, store: SaveStore()));
     await tester.pumpAndSettle();
     await tester.tap(find.text(Strings.continueGame));
     await tester.pumpAndSettle();
@@ -329,7 +329,7 @@ void main() {
     p.itemTray.add('double_strike');
     await SaveStore().saveGame(e.state);
 
-    await tester.pumpWidget(TypeFoundryApp(assets: assets, store: SaveStore()));
+    await tester.pumpWidget(LexiCastApp(assets: assets, store: SaveStore()));
     await tester.pumpAndSettle();
     await tester.tap(find.text(Strings.continueGame));
     await tester.pumpAndSettle();
@@ -412,7 +412,7 @@ void main() {
       ..addAll([tile('T'), tile('E'), k]);
     await SaveStore().saveGame(e.state);
 
-    await tester.pumpWidget(TypeFoundryApp(assets: assets, store: SaveStore()));
+    await tester.pumpWidget(LexiCastApp(assets: assets, store: SaveStore()));
     await tester.pumpAndSettle();
     await tester.tap(find.text(Strings.continueGame));
     await tester.pumpAndSettle();
@@ -437,7 +437,7 @@ void main() {
   testWidgets('how to play uses tuning numbers', (tester) async {
     _landscape(tester);
     final assets = _testAssets();
-    await tester.pumpWidget(TypeFoundryApp(assets: assets, store: SaveStore()));
+    await tester.pumpWidget(LexiCastApp(assets: assets, store: SaveStore()));
     await tester.pumpAndSettle();
     await tester.tap(find.text(Strings.howToPlay));
     await tester.pumpAndSettle();
@@ -451,7 +451,7 @@ void main() {
       (tester) async {
     _landscape(tester);
     final assets = _testAssets();
-    await tester.pumpWidget(TypeFoundryApp(assets: assets, store: SaveStore()));
+    await tester.pumpWidget(LexiCastApp(assets: assets, store: SaveStore()));
     await tester.pumpAndSettle();
     await tester.tap(find.text(Strings.settings));
     await tester.pumpAndSettle();
@@ -517,7 +517,7 @@ void main() {
 
     final log = _SoundLog();
     await tester.pumpWidget(
-        TypeFoundryApp(assets: assets, store: SaveStore(), sounds: log));
+        LexiCastApp(assets: assets, store: SaveStore(), sounds: log));
     await tester.pumpAndSettle();
     await tester.tap(find.text(Strings.continueGame));
     // A new page is built offstage for its first frame.
@@ -595,7 +595,7 @@ void main() {
 
     final log = _SoundLog();
     await tester.pumpWidget(
-        TypeFoundryApp(assets: assets, store: SaveStore(), sounds: log));
+        LexiCastApp(assets: assets, store: SaveStore(), sounds: log));
     await tester.pumpAndSettle();
     await tester.tap(find.text(Strings.continueGame));
     await tester.pumpAndSettle();
@@ -644,7 +644,7 @@ void main() {
           rarity: offer.rarity));
     }
     await SaveStore().saveGame(e.state);
-    await tester.pumpWidget(TypeFoundryApp(assets: assets, store: SaveStore()));
+    await tester.pumpWidget(LexiCastApp(assets: assets, store: SaveStore()));
     await tester.pumpAndSettle();
     await tester.tap(find.text(Strings.continueGame));
     await tester.pumpAndSettle();
@@ -684,7 +684,7 @@ void main() {
         p.ownedTiles.firstWhere((x) => x.isStarter && x.letter == 'E');
     await SaveStore().saveGame(e.state);
     await tester.pumpWidget(
-        TypeFoundryApp(assets: assets, store: SaveStore(), sounds: sounds));
+        LexiCastApp(assets: assets, store: SaveStore(), sounds: sounds));
     await tester.pumpAndSettle();
     await tester.tap(find.text(Strings.continueGame));
     await tester.pumpAndSettle();
@@ -778,7 +778,7 @@ void main() {
     _landscape(tester);
     final assets = _testAssets();
     final store = SaveStore();
-    await tester.pumpWidget(TypeFoundryApp(assets: assets, store: store));
+    await tester.pumpWidget(LexiCastApp(assets: assets, store: store));
     await tester.pumpAndSettle();
     await tester.tap(find.text(Strings.newGame));
     await tester.pumpAndSettle();
@@ -908,7 +908,7 @@ void main() {
     _landscape(tester);
     final assets = _testAssets();
     final store = SaveStore();
-    await tester.pumpWidget(TypeFoundryApp(assets: assets, store: store));
+    await tester.pumpWidget(LexiCastApp(assets: assets, store: store));
     await tester.pumpAndSettle();
     await tester.tap(find.text(Strings.howToPlay));
     await tester.pumpAndSettle();
@@ -1073,7 +1073,7 @@ void main() {
       (tester) async {
     _landscape(tester);
     final store = SaveStore();
-    await tester.pumpWidget(TypeFoundryApp(assets: _testAssets(), store: store));
+    await tester.pumpWidget(LexiCastApp(assets: _testAssets(), store: store));
     await tester.pumpAndSettle();
     await tester.tap(find.text(Strings.howToPlay));
     await tester.pumpAndSettle();

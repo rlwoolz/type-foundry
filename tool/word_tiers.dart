@@ -47,7 +47,7 @@ void main(List<String> args) {
   }
 
   final b = StringBuffer()
-    ..writeln('# Type Foundry word list: ENABLE (public domain), words of '
+    ..writeln('# LexiCast word list: ENABLE (public domain), words of '
         '$minLength to $maxLength letters.')
     ..writeln('# Grouped from most to least common by SCOWL size (see '
         'SCOWL-Copyright.txt);')
