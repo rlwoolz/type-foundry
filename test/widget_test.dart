@@ -1936,6 +1936,14 @@ void main() {
     await tester.pumpAndSettle();
     await tapL('tapTile');
     await next('tileScore');
+    // Round 1 is no big win: the round's damage, and what makes it more.
+    final rules = c.state.tuning;
+    await reach('result');
+    expect(
+        layer.director.value!.text,
+        allOf(
+            contains('you lose ${rules.damageForRound(1)} HP.'),
+            contains('extra HP when the scores are far apart')));
     await next('result');
     // While a step waits for Next, Enter does not leave the showdown.
     await reach('income');
@@ -1972,6 +1980,19 @@ void main() {
     await tapStep('draw2', TutorialIds.shopDraw);
     await spell('spell2', 'TONSIL');
     await tapStep('play2', TutorialIds.spellPlay);
+    // Round 2 is a big win (17 points against 4): the text and the
+    // showdown both say how much of the damage is extra.
+    final big = rules.marginBonuses.last;
+    await reach('result2');
+    expect(
+        layer.director.value!.text,
+        allOf(
+            contains('loses ${rules.damageForRound(2) + big.bonus} HP.'),
+            contains('That includes ${big.bonus} extra HP for a big win.')));
+    expect(
+        find.text(Strings.bigWinLine(
+            c.state.players[1].name, big.ratio, big.bonus)),
+        findsOneWidget);
     await next('result2');
     await tapStep('nextRound2', TutorialIds.showdownNext);
 

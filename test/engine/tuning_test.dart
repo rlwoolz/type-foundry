@@ -38,22 +38,25 @@ void main() {
   });
 
   test('a wide margin can also need a minimum lead in points', () {
-    // 6 against 3 is twice the score, but only 3 points apart.
+    // 6 against 2 is three times the score, but only 4 points apart.
     final base = t.damageForRound(1), most = t.marginBonuses.last.bonus;
+    final some = t.marginBonuses.first.bonus;
     final open = Tuning.fromJson({...t.toJson(), 'marginMinDifference': 0});
-    expect(open.damage(1, 6, 3), base + most);
+    expect(open.damage(1, 6, 2), base + most);
     final gated = Tuning.fromJson({...t.toJson(), 'marginMinDifference': 5});
-    expect(gated.damage(1, 6, 3), base);
-    expect(gated.damage(1, 10, 5), base + most);
+    expect(gated.damage(1, 6, 2), base);
+    expect(gated.damage(1, 10, 5), base + some);
+    expect(gated.damage(1, 15, 5), base + most);
     expect(gated.damage(1, 4, 0), base);
     expect(gated.damage(1, 5, 0), base + most);
     // Which bonus applied: the one with the most extra damage among those
     // met.
     expect(gated.marginTierFor(10, 9), isNull);
-    expect(gated.marginTierFor(6, 3), isNull);
-    expect(gated.marginTierFor(15, 10)!.ratio, t.marginBonuses.first.ratio);
-    expect(gated.marginTierFor(20, 10)!.ratio, t.marginBonuses.last.ratio);
-    expect(gated.marginBonusFor(15, 10), t.marginBonuses.first.bonus);
+    expect(gated.marginTierFor(6, 2), isNull);
+    expect(gated.marginTierFor(15, 10), isNull);
+    expect(gated.marginTierFor(20, 10)!.ratio, t.marginBonuses.first.ratio);
+    expect(gated.marginTierFor(30, 10)!.ratio, t.marginBonuses.last.ratio);
+    expect(gated.marginBonusFor(20, 10), some);
   });
 
   test('a single key can be overridden', () {

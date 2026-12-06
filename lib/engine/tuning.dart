@@ -270,8 +270,8 @@ class Tuning {
     'damageByRound': [6, 6, 6, 9, 9, 9, 12, 12, 12, 15, 15, 15],
     'damageGrowthAfterSchedule': 3,
     'marginBonuses': [
-      {'ratio': 1.5, 'bonus': 3},
-      {'ratio': 2.0, 'bonus': 6},
+      {'ratio': 2.0, 'bonus': 3},
+      {'ratio': 3.0, 'bonus': 6},
     ],
     'marginMinDifference': 5,
     'lengthMultipliers': [
