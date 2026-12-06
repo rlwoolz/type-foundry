@@ -770,7 +770,7 @@ void main() {
     final sorted = itemsByName(assets.items);
     final names = [for (final d in sorted) Strings.itemName(d.id)];
     expect(names, [...names]..sort());
-    expect(names.first, 'Ambidextrous');
+    expect(names.first, 'Ampersand');
     expect(names.last, 'Short Hand');
     final tops = [
       for (final d in sorted)

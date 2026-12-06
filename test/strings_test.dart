@@ -163,7 +163,7 @@ void main() {
     final shipped = loadItems();
     expect(
         Strings.strongerTileRule(shipped, t),
-        'Brackets and Consonance add a set number of points. They add more '
+        'Brackets, Elementary and Consonance add a set number of points. They add more '
         'when they are on a stronger tile: 3 times as many points on a '
         'Silver tile and 6 times as many on a Gold tile. For example, the '
         'bonus from Brackets is 1 point on a plain tile, 3 points on a Silver '
@@ -196,20 +196,30 @@ void main() {
     expect(rule([book['magnet']!]), endsWith(extra));
   });
 
-  test('Mirror adds its neighbour\'s number, and the same on every tile', () {
+  test('Ligature adds its neighbours\' numbers, and the same on every tile',
+      () {
     final mirror = book['mirror']!;
-    const text = 'Adds the points shown on the higher-scoring tile beside it '
-        'to this tile. It adds only the number shown on that tile, not the '
-        'bonuses from its items.';
+    const text = 'Adds the points shown on the tiles on both sides of this '
+        'tile to this tile. It adds only the numbers shown on those tiles, '
+        'not the bonuses from their items.';
     for (final star in [null, 0, 1, 2]) {
       expect(Strings.itemText(mirror, t: t, star: star), text);
     }
     final rule = Strings.scoreRule(loadItems());
-    expect(rule, contains('add to the tile (Brackets and Ambidextrous)'));
+    expect(rule, contains('add to the tile (Brackets and Ligature)'));
     expect(
         rule,
-        endsWith('Ambidextrous adds only the number shown on the tile beside it, '
-            'not the bonuses from that tile\'s items.'));
+        endsWith('Ligature adds only the numbers shown on the tiles beside '
+            'it, not the bonuses from those tiles\' items.'));
+    expect(rule, contains('add to the whole word (Elementary and Consonance)'));
+    expect(
+        Strings.itemText(book['elementary']!, t: t),
+        'Adds 1 point to your word for each starting tile in it. The bonus '
+        'is 3 points on a Silver tile and 6 points on a Gold tile.');
+    // The numbers reach the cards (Lucky 1 in 2, Ampersand 4).
+    expect(Strings.itemText(book['lucky']!, t: t),
+        matches(RegExp('1.in.2.chance')));
+    expect(Strings.itemText(book['twin']!, t: t), endsWith('4.'));
     expect(rule, contains('Brackets beside a Double Strike tile adds +2 to it, '
         'not +1'));
   });

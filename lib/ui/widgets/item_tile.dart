@@ -30,21 +30,6 @@ class ItemIcon extends StatelessWidget {
       child: switch (glyphFor(itemId)) {
         IconGlyph g =>
           Center(child: Icon(g.icon, size: size * g.scale, color: color)),
-        MirroredPairGlyph g => Stack(
-            children: [
-              Align(
-                alignment: Alignment.centerLeft,
-                child: Transform.flip(
-                  flipX: true,
-                  child: Icon(g.icon, size: size * g.scale, color: color),
-                ),
-              ),
-              Align(
-                alignment: Alignment.centerRight,
-                child: Icon(g.icon, size: size * g.scale, color: color),
-              ),
-            ],
-          ),
         TextGlyph g => Center(
             child: Text(
               g.text,

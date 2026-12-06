@@ -152,26 +152,31 @@ How each kind resolves (M3):
 - Item texts are built from the numbers in items.json (`Strings.itemText`), so changing a number there updates the text.
 - **Item texts are full sentences** (Robert, December 2026: testers did not understand cards like "This tile ×2" or "+2", a sign without saying what it acts on). Each text says what the item does to what, with a verb: "multiplies this tile's points by 2", "adds 2 points to the tile on each side". No bare + or × (`test/strings_test.dart` checks). Conditions come first ("If this tile is the first letter of your word, …"; "When you play this tile, …"). "by" and its number, and "1 in 3", are joined by no-break spaces, so a number never starts a line alone. Robert approved these texts.
 
-**Names** (Robert, 6 December 2026, 3.30): Serif is now **Brackets** (the name fits its picture `< >` and its effect on both sides), Twin is **Ampersand** (picture `&`; closer to the game's theme than "twin"), and Mirror is **Ambidextrous** (picture: a left and a right hand). The ids in items.json, the code, the tests and the older sections of this file keep the first names (`serif`, `twin`, `mirror`), as "fuse" stayed for forge.
+**Names** (Robert, 6 December 2026, 3.30): Serif is now **Brackets** (the name fits its picture `< >` and its effect on both sides), Twin is **Ampersand** (picture `&`; closer to the game's theme than "twin"), and Mirror is **Ligature** (two letters joined into one; picture `æ`. It was Ambidextrous for a day, with two hands as its picture; Robert preferred Ligature). The ids in items.json, the code, the tests and the older sections of this file keep the first names (`serif`, `twin`, `mirror`), as "fuse" stayed for forge.
+
+**Changed on 6 December 2026 (Robert, 3.30):** Elementary takes Arrow's place (Arrow is switched off; Robert liked it least, for its theme and its effect); Ligature adds the points of the tiles on both sides (it added the higher one's; that form is `mirror_best`, switched off); Lucky has a 1 in 2 chance (was 1 in 3). Ampersand stays at ×4: it was ×5 for an hour, then Robert took it back ("5 feels too high": the computer does not shop for a second copy of the Ampersand's letter on purpose, and a person would, so the item is worth more to a person than the simulation shows).
+- Elementary (effect `perStarter`): adds 1 point to the word for each starting tile in it, and like Consonance 3 on a Silver tile and 6 on a Gold. Its picture is an apple (drawn in `item_glyphs.dart`; the icon font's apple is a company logo). It makes "Remove a starting tile" after a Gold a real choice for its holder.
+- Ligature (effect `addNeighbours`): one score step with the sum of both neighbours' printed numbers; at the end of a word it has one neighbour. The computer still puts it on its cheapest tile.
+- The computer's draft order (`draftOrder` in bots.json) follows the new strengths: Double Strike, Consonance, Bookmark, Short Hand, Capital, Lucky, Elementary, Full Stop, Bridge, Ampersand, Ligature, Brackets.
 
 The 12 items in play (Robert, December 2026; 13 with Magnet until 5 December), with the text on each card:
 
 | Id | Name | Text on the card | Level |
 |---|---|---|---|
 | double_strike | Double Strike | Multiplies this tile's points by 2. | tile multiplier |
-| lucky | Lucky | Each time you play this tile, it has a 1 in 3 chance to multiply its points by 3. (rolled at showdown) | tile multiplier |
+| lucky | Lucky | Each time you play this tile, it has a 1 in 2 chance to multiply its points by 3. (rolled at showdown) | tile multiplier |
 | serif | Brackets | Adds 1 point to the tile on each side of this tile. The bonus is 3 points on a Silver tile and 6 points on a Gold tile. (3.21: the card gives the number for the tile it is on) | flat on neighbours |
-| arrow | Arrow | Multiplies the points of the next tile to the right by 2. | multiplier on the next tile |
+| elementary | Elementary | Adds 1 point to your word for each starting tile in it. The bonus is 3 points on a Silver tile and 6 points on a Gold tile. | flat on word |
 | capital | Capital | If this tile is the first letter of your word, multiplies the word's score by 1.5. | word multiplier |
 | full_stop | Full Stop | If this tile is the last letter of your word, multiplies the word's score by 1.5. | word multiplier |
 | twin | Ampersand | If your word has this tile's letter at least twice, multiplies this tile's points by 4. | tile multiplier |
 | bridge | Bridge | If the letters on both sides of this tile are vowels, multiplies this tile's points by 3. | tile multiplier |
 | short_hand | Short Hand | If your word has 4 letters or fewer, multiplies the word's score by 1.5. | word multiplier |
-| mirror | Ambidextrous | Adds the points shown on the higher-scoring tile beside it to this tile. It adds only the number shown on that tile, not the bonuses from its items. | flat on its tile |
+| mirror | Ligature | Adds the points shown on the tiles on both sides of this tile to this tile. It adds only the numbers shown on those tiles, not the bonuses from their items. | flat on its tile |
 | bookmark | Bookmark | When you play this tile, it goes back on top of your bag, so you draw it again next turn. | next turn |
 | consonance | Consonance | Adds 1 point to your word for each consonant in it. The bonus is 3 points on a Silver tile and 6 points on a Gold tile. | flat on word |
 
-Switched off (December 2026): the first Mirror (`mirror_copy`: this tile scores the same as the higher tile beside it), Long Tail (+1 per letter after the 3rd), Pair (if its letter is in the word twice: this tile +4), Ditto (the same: word ×1.5), Umlaut (+1 per vowel), Full Stop's coins (if last letter: +3 coins), Gilded (+1 coin when played), Spinner (1 free reroll next shop), Chameleon (may be played as any vowel), Anchor (stays in hand if unused), Blotter (next turn, swap 1 tile from your hand).
+Switched off on 6 December 2026: Arrow (multiplies the points of the next tile to the right by 2) and the second Mirror (`mirror_best`: adds the higher neighbour's number). Switched off (December 2026): the first Mirror (`mirror_copy`: this tile scores the same as the higher tile beside it), Long Tail (+1 per letter after the 3rd), Pair (if its letter is in the word twice: this tile +4), Ditto (the same: word ×1.5), Umlaut (+1 per vowel), Full Stop's coins (if last letter: +3 coins), Gilded (+1 coin when played), Spinner (1 free reroll next shop), Chameleon (may be played as any vowel), Anchor (stays in hand if unused), Blotter (next turn, swap 1 tile from your hand).
 
 ### 3.9 Tuning targets
 - About 5–6 Silvers per player per game (Robert raised this from 3–5 in M2); about one Gold per game across both players.
@@ -1017,7 +1022,25 @@ Item strengths now, and with the letter table of before 3.29 (same code, old let
 - Brackets has no step between 1 point (44) and 2 points (about 100, 3.21).
 - **All four together** (Elementary at 1 in Arrow's place, Lucky 1 in 2, Ampersand ×5, Ambidextrous both sides): Consonance 72, Capital 62, Double Strike 62, Short Hand 59, Ampersand 59, Lucky 59, Elementary 57, Bridge 55, Full Stop 52, Ambidextrous 44, Brackets 42. Nine of eleven within 52–72 (today six within 51–73); in the field every item's holders win 52–57%; median game 13 rounds.
 
-**Open, for Robert:** which replaces Arrow (or neither), and whether to raise Lucky, Ampersand and Ambidextrous. New mechanics and tuning: ask before building.
+**Adopted (Robert, 6 December 2026): three of the four**, and the name Ligature in place of Ambidextrous: Elementary at 1 point in Arrow's place, Lucky 1 in 2, Ligature adding both sides (details in 3.8). **Ampersand stays at ×4:** Robert first took ×5, then took it back, because the simulation undervalues the item (the computer does not shop for the pair on purpose; a person would). Measured again with the real code and the computer's new draft order (same runs as above):
+
+| Item | Points | Field |
+|---|---|---|
+| Consonance | 70 | 56% |
+| Lucky | 64 | 56% |
+| Double Strike | 60 | 57% |
+| Capital | 60 | 52% |
+| Elementary | 59 | 53% |
+| Short Hand | 54 | 53% |
+| Bridge | 53 | 53% |
+| Full Stop | 51 | 52% |
+| Ligature | 41 | 53% |
+| Ampersand | 40 | 54% |
+| Brackets | 37 | 53% |
+
+Eight of the eleven scoring items are at 51–70 points (six at 51–73 before); every item's holders win 52–57% in the field (Bookmark 53%); median game 13 rounds, Silvers 4.1 per player, Golds 0.95 a game. Ligature, Ampersand and Brackets are the weakest by points for the computer, though not by win rate; Ampersand is the one a person can make much better than the computer does.
+
+**Computer levels rated again** (500 games per cell, about ±2.2; run while Ampersand was ×5, which matters only to level 5's drafts): level 1 27% / 18% / 11% / 8%, next 35%; level 2 34% / 29% / 21% / 15%, next 33%; level 3 54% / 44% / 35% / 25%, next 20%; level 4 77% / 71% / 60% / 56%, next 19%; level 5 94% / 88% / 84% / 80%. As after 3.29: nothing recalibrated.
 
 ## 4. Parameterization
 

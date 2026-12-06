@@ -178,13 +178,19 @@ ScoreBreakdown scoreWord(
           itemId: d.id));
       value = best;
     }
-    // Mirror: plus the more valuable neighbour's value before items.
+    // Ligature: plus both neighbours' values before items (the older form:
+    // plus the more valuable neighbour's).
     for (final d in defs[i]) {
-      if (d.effect != EffectKind.addBestNeighbour) continue;
+      final both = d.effect == EffectKind.addNeighbours;
+      if (!both && d.effect != EffectKind.addBestNeighbour) continue;
       num top = 0;
       for (final j in [i - 1, i + 1]) {
-        if (j >= 0 && j < n && tiles[j].baseValue(t) > top) {
-          top = tiles[j].baseValue(t);
+        if (j < 0 || j >= n) continue;
+        final beside = tiles[j].baseValue(t);
+        if (both) {
+          top += beside;
+        } else if (beside > top) {
+          top = beside;
         }
       }
       if (top <= 0) continue;
@@ -262,6 +268,7 @@ ScoreBreakdown scoreWord(
         EffectKind.perLetterBeyond => n - d.number('beyond'),
         EffectKind.perVowel => vowelCount,
         EffectKind.perConsonant => n - vowelCount,
+        EffectKind.perStarter => tiles.where((x) => x.isStarter).length,
         _ => 0,
       };
       if (count <= 0) continue;

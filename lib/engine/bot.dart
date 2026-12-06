@@ -483,8 +483,9 @@ class Bot {
 
   /// How well item [d] suits tile [x]: tiles with the first part true come
   /// first, then the higher second part. Most items go on the most valuable
-  /// tile. Items that help a neighbour (Arrow, Mirror) go on the least
-  /// valuable, so a big tile can sit beside it. Twin items prefer a letter
+  /// tile. Items that help a neighbour or take from one (Arrow, Ligature)
+  /// go on the least valuable, so big tiles can sit beside it. Twin items
+  /// prefer a letter
   /// the player owns twice; Bridge prefers a consonant.
   (bool, num) _attachWish(
       GameEngine e, PlayerState p, ItemDef? d, Tile x) {
@@ -492,7 +493,8 @@ class Bot {
     return switch (d?.effect) {
       EffectKind.nextTileMultiplier ||
       EffectKind.copyBestNeighbour ||
-      EffectKind.addBestNeighbour =>
+      EffectKind.addBestNeighbour ||
+      EffectKind.addNeighbours =>
         (false, -value),
       EffectKind.pairTileMultiplier ||
       EffectKind.pairFlat ||

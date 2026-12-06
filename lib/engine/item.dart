@@ -71,6 +71,13 @@ enum EffectKind {
   /// their value before items).
   addBestNeighbour,
 
+  /// The tile gets + the values of the tiles on both sides of it (their
+  /// values before items).
+  addNeighbours,
+
+  /// Word gets +params.amount per starting tile in it.
+  perStarter,
+
   /// Word gets +params.amount per vowel in it ([Tuning.vowels]).
   perVowel,
 
@@ -92,7 +99,8 @@ extension EffectScoreLevel on EffectKind {
   ScoreLevel? get scoreLevel => switch (this) {
         EffectKind.neighbourFlat ||
         EffectKind.pairFlat ||
-        EffectKind.addBestNeighbour =>
+        EffectKind.addBestNeighbour ||
+        EffectKind.addNeighbours =>
           ScoreLevel.tileAdd,
         EffectKind.tileMultiplier ||
         EffectKind.chanceTileMultiplier ||
@@ -102,7 +110,8 @@ extension EffectScoreLevel on EffectKind {
           ScoreLevel.tileMultiply,
         EffectKind.perLetterBeyond ||
         EffectKind.perVowel ||
-        EffectKind.perConsonant =>
+        EffectKind.perConsonant ||
+        EffectKind.perStarter =>
           ScoreLevel.wordAdd,
         EffectKind.positionWordMultiplier ||
         EffectKind.pairWordMultiplier ||
@@ -113,10 +122,12 @@ extension EffectScoreLevel on EffectKind {
 
   /// True for effects that add a fixed number of points (params.amount), to
   /// a tile or to the word: the ones `Tuning.flatItemsScaleWithStar` scales.
-  /// Not Mirror ([EffectKind.addBestNeighbour]), which adds another tile's
-  /// number, and that number already grows with its star.
+  /// Not Ligature ([EffectKind.addNeighbours], and the older
+  /// [EffectKind.addBestNeighbour]), which adds other tiles' numbers, and
+  /// those numbers already grow with their stars.
   bool get addsPoints =>
       this != EffectKind.addBestNeighbour &&
+      this != EffectKind.addNeighbours &&
       (scoreLevel == ScoreLevel.tileAdd || scoreLevel == ScoreLevel.wordAdd);
 }
 

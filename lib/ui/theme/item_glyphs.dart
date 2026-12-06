@@ -19,16 +19,6 @@ class IconGlyph extends ItemGlyph {
   final double scale;
 }
 
-/// A Material icon and its mirror image side by side, each at [scale] of
-/// the icon box (a left and a right hand). Above half the box the two
-/// boxes overlap in the middle, where an icon has empty space of its own.
-class MirroredPairGlyph extends ItemGlyph {
-  const MirroredPairGlyph(this.icon, {this.scale = 0.5});
-
-  final IconData icon;
-  final double scale;
-}
-
 /// A character in the game's own font, bold, at [scale] of the icon box
 /// (a sign the icon font does not have, such as &).
 class TextGlyph extends ItemGlyph {
@@ -51,6 +41,7 @@ const Map<String, ItemGlyph> itemGlyphs = {
   'lucky': PaintedGlyph(paintClover),
   'serif': IconGlyph(Icons.code),
   'arrow': IconGlyph(Icons.arrow_forward),
+  'elementary': PaintedGlyph(paintApple),
   'long_tail': IconGlyph(Icons.straighten),
   'capital': IconGlyph(Icons.format_size),
   'full_stop': IconGlyph(Icons.circle, scale: 0.45),
@@ -59,7 +50,8 @@ const Map<String, ItemGlyph> itemGlyphs = {
   'ditto': IconGlyph(Icons.format_quote),
   'bridge': IconGlyph(Icons.join_inner),
   'short_hand': IconGlyph(Icons.short_text),
-  'mirror': MirroredPairGlyph(Icons.back_hand, scale: 0.6),
+  'mirror': TextGlyph('æ', scale: 0.9),
+  'mirror_best': IconGlyph(Icons.flip),
   'mirror_copy': IconGlyph(Icons.flip),
   'bookmark': IconGlyph(Icons.bookmark),
   'umlaut': IconGlyph(Icons.more_horiz),
@@ -118,6 +110,50 @@ void paintClover(Canvas canvas, Size size, Color color) {
         paint);
     canvas.restore();
   }
+}
+
+/// An apple, as on a teacher's desk: a round body with a dip at the top
+/// and the bottom, a short stem and one leaf.
+void paintApple(Canvas canvas, Size size, Color color) {
+  final s = size.shortestSide;
+  final cx = size.width / 2;
+  final top = (size.height - s) / 2;
+  double y(double f) => top + s * f;
+  final fill = Paint()
+    ..color = color
+    ..isAntiAlias = true;
+
+  final body = Path()
+    ..moveTo(cx, y(0.37))
+    ..cubicTo(cx - s * 0.10, y(0.27), cx - s * 0.37, y(0.27), cx - s * 0.37,
+        y(0.53))
+    ..cubicTo(cx - s * 0.37, y(0.75), cx - s * 0.21, y(0.91), cx - s * 0.09,
+        y(0.91))
+    ..quadraticBezierTo(cx, y(0.87), cx + s * 0.09, y(0.91))
+    ..cubicTo(cx + s * 0.21, y(0.91), cx + s * 0.37, y(0.75), cx + s * 0.37,
+        y(0.53))
+    ..cubicTo(cx + s * 0.37, y(0.27), cx + s * 0.10, y(0.27), cx, y(0.37))
+    ..close();
+  canvas.drawPath(body, fill);
+
+  final stem = Path()
+    ..moveTo(cx, y(0.38))
+    ..quadraticBezierTo(cx - s * 0.01, y(0.24), cx - s * 0.06, y(0.14));
+  canvas.drawPath(
+      stem,
+      Paint()
+        ..color = color
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = s * 0.06
+        ..strokeCap = StrokeCap.round
+        ..isAntiAlias = true);
+
+  final leaf = Path()
+    ..moveTo(cx + s * 0.04, y(0.27))
+    ..quadraticBezierTo(cx + s * 0.08, y(0.10), cx + s * 0.30, y(0.10))
+    ..quadraticBezierTo(cx + s * 0.26, y(0.28), cx + s * 0.04, y(0.27))
+    ..close();
+  canvas.drawPath(leaf, fill);
 }
 
 /// A horseshoe magnet, open end up, with its two poles marked off.

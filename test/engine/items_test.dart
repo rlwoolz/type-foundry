@@ -252,20 +252,30 @@ void main() {
           (2 * (max + 1) * t.lengthMultiplierFor(max + 1)).round());
     });
 
-    test('Mirror adds the value of its best neighbour, before items', () {
-      // A(2) with Mirror between K(6, with Double Strike) and T(2).
+    test('Ligature adds the values of both neighbours, before items', () {
+      // A(2) with Ligature (id mirror) between K(6, with Double Strike)
+      // and T(2).
       final tiles = [
         _tile('K', t, items: ['double_strike']),
         _tile('A', t, items: ['mirror']),
         _tile('T', t),
       ];
       final b = scoreWord(tiles, 'KAT', t, items: book);
-      expect(b.tileValues[1], 2 + 6);
-      final step = b.steps.firstWhere((s) => s.itemId == 'mirror');
-      expect([step.kind, step.amount, step.tileIndex],
-          [ScoreStepKind.tileFlat, 6, 1]);
-      // On the best tile it adds the better neighbour's value too, and the
-      // tile's own multipliers multiply the sum.
+      expect(b.tileValues[1], 2 + 6 + 2);
+      // One step for both neighbours.
+      final steps = b.steps.where((s) => s.itemId == 'mirror').toList();
+      expect(steps.length, 1);
+      expect([steps.single.kind, steps.single.amount, steps.single.tileIndex],
+          [ScoreStepKind.tileFlat, 6 + 2, 1]);
+      // A starting tile beside it counts with its 1 point.
+      final starter =
+          Tile(id: _nextId++, letter: 'T', kind: TileKind.starter, rarity: -1);
+      expect(
+          scoreWord([tiles[0], tiles[1], starter], 'KAT', t, items: book)
+              .tileValues[1],
+          2 + 6 + t.starterValue);
+      // At the end of a word it has one neighbour, and the tile's own
+      // multipliers multiply the sum.
       final top = [
         _tile('K', t, items: ['mirror', 'double_strike']),
         _tile('A', t),
@@ -280,6 +290,54 @@ void main() {
         _tile('T', t),
       ];
       expect(scoreWord(silver, 'AKT', t, items: book).tileValues[0], 6 + 6);
+    });
+
+    test('the first Ligature (Mirror) adds its best neighbour only', () {
+      // Switched off (mirror_best); the effect still works.
+      final tiles = [
+        _tile('K', t, items: ['double_strike']),
+        _tile('A', t, items: ['mirror_best']),
+        _tile('T', t),
+      ];
+      final b = scoreWord(tiles, 'KAT', t, items: book);
+      expect(b.tileValues[1], 2 + 6);
+      final step = b.steps.firstWhere((s) => s.itemId == 'mirror_best');
+      expect([step.kind, step.amount, step.tileIndex],
+          [ScoreStepKind.tileFlat, 6, 1]);
+    });
+
+    test('Elementary adds to the word for each starting tile in it', () {
+      final x = f('elementary', 'amount');
+      Tile starter(String l) =>
+          Tile(id: _nextId++, letter: l, kind: TileKind.starter, rarity: -1);
+      // K(6) with Elementary, then two starting tiles.
+      final kat = [
+        _tile('K', t, items: ['elementary']),
+        starter('A'),
+        starter('T'),
+      ];
+      final b = scoreWord(kat, 'KAT', t, items: book);
+      expect(b.total, 6 + 2 * t.starterValue + 2 * x);
+      final step = b.steps.firstWhere((s) => s.itemId == 'elementary');
+      expect([step.kind, step.amount, step.tileIndex],
+          [ScoreStepKind.wordFlat, 2 * x, 0]);
+      // Bought tiles do not count, whatever their letter.
+      final bought = [
+        _tile('K', t, items: ['elementary']),
+        _tile('A', t),
+        _tile('T', t),
+      ];
+      expect(scoreWord(bought, 'KAT', t, items: book).steps
+          .where((s) => s.itemId == 'elementary'), isEmpty);
+      // On a Silver tile it adds as many times more as the tile scores.
+      final silver = [
+        shopTile(_nextId++, 'K', t, star: 1)..items.add('elementary'),
+        starter('A'),
+        starter('T'),
+      ];
+      final m = t.stars[1].valueMultiplier;
+      expect(scoreWord(silver, 'KAT', t, items: book).total,
+          6 * m + 2 * t.starterValue + 2 * x * m);
     });
 
     test('the old Mirror takes the value of its best neighbour', () {

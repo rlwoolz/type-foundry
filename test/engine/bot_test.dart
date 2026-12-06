@@ -252,7 +252,7 @@ void main() {
     expect(a.items, contains('twin'));
     // Bridge: a consonant.
     expect(k.items, contains('bridge'));
-    // Mirror: a cheap tile, to sit beside a big one.
+    // Ligature (id mirror): a cheap tile, to sit between big ones.
     expect([...ee.items, ...u.items], contains('mirror'));
     // Double Strike: the most valuable tile with a free slot.
     expect(a.items, contains('double_strike'));
@@ -404,7 +404,8 @@ void main() {
   });
 
   test('a bot puts Arrow on a cheap tile and never two of an item on one', () {
-    final e = newEngine(items: loadItems());
+    // Arrow is switched off; its effect still works.
+    final e = newEngine(items: loadItems(all: true));
     e.beginTurn();
     final t = e.t;
     final p = e.state.activePlayer;

@@ -5,14 +5,14 @@
     "consonance",
     "bookmark",
     "short_hand",
-    "full_stop",
     "capital",
-    "serif",
-    "arrow",
+    "lucky",
+    "elementary",
+    "full_stop",
     "bridge",
     "twin",
-    "lucky",
-    "mirror"
+    "mirror",
+    "serif"
   ],
   "levels": [
     {"vocabulary": 0.2, "sight": 0.5, "policies": ["roller", "saver"], "draft": "random"},

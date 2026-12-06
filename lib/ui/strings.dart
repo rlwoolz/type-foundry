@@ -761,19 +761,19 @@ abstract final class Strings {
   // ------------------------------------------------------------------ items
   /// Item names and one-line texts, keyed by item id in items.json. The
   /// ids keep the items' first names: Brackets was Serif, Ampersand was
-  /// Twin and Ambidextrous was Mirror (Robert, December 2026).
+  /// Twin and Ligature was Mirror (Robert, December 2026).
   static const itemNames = <String, String>{
     'double_strike': 'Double Strike',
     'lucky': 'Lucky',
     'serif': 'Brackets',
-    'arrow': 'Arrow',
+    'elementary': 'Elementary',
     'capital': 'Capital',
     'full_stop': 'Full Stop',
     'magnet': 'Magnet',
     'twin': 'Ampersand',
     'bridge': 'Bridge',
     'short_hand': 'Short Hand',
-    'mirror': 'Ambidextrous',
+    'mirror': 'Ligature',
     'bookmark': 'Bookmark',
     'consonance': 'Consonance',
     // Switched off in items.json (December 2026); kept so they can return.
@@ -782,6 +782,8 @@ abstract final class Strings {
     'ditto': 'Ditto',
     'umlaut': 'Umlaut',
     'full_stop_coins': 'Full Stop',
+    'arrow': 'Arrow',
+    'mirror_best': 'Mirror',
     'mirror_copy': 'Mirror',
     'gilded': 'Gilded',
     'spinner': 'Spinner',
@@ -877,13 +879,18 @@ abstract final class Strings {
             'adds ${plus(adds[0].number('amount') * factor(mults[0]))} to it, '
             'not ${plus(adds[0].number('amount'))}',
     ];
-    // Mirror: what it takes from the tile beside it.
+    // Ligature: what it takes from the tiles beside it.
     final mirror = [
       for (final d in items)
-        if (d.effect == EffectKind.addBestNeighbour)
-          '${itemName(d.id)} adds'
+        if (d.effect == EffectKind.addNeighbours)
+          '${itemName(d.id)} adds only the numbers shown on the tiles '
+              'beside it, not the bonuses from those tiles\' items.'
+        else if (d.effect == EffectKind.addBestNeighbour)
+          '${itemName(d.id)} adds only the number shown on the tile beside '
+              'it, not the bonuses from that tile\'s items.'
         else if (d.effect == EffectKind.copyBestNeighbour)
-          '${itemName(d.id)} copies'
+          '${itemName(d.id)} copies only the number shown on the tile '
+              'beside it, not the bonuses from that tile\'s items.'
     ];
     return 'The game scores each tile first. A tile starts with the number '
         'shown on it. Next, the game adds the points from items that add '
@@ -897,9 +904,7 @@ abstract final class Strings {
         'that add to the whole word${named(ScoreLevel.wordAdd)}. Last, the '
         'game multiplies that total by the length bonus and by each item '
         'that multiplies the word${named(ScoreLevel.wordMultiply)}.'
-        '${mirror.isEmpty ? '' : ' ${mirror.first} only the number '
-            'shown on the tile beside it, not the bonuses from that tile\'s '
-            'items.'}';
+        '${mirror.isEmpty ? '' : ' ${mirror.first}'}';
   }
 
   /// What an item does, in full sentences, built from its numbers in
@@ -992,6 +997,11 @@ abstract final class Strings {
       EffectKind.addBestNeighbour => 'Adds the points shown on the '
           'higher-scoring tile beside it to this tile. It adds only the '
           'number shown on that tile, not the bonuses from its items.',
+      EffectKind.addNeighbours => 'Adds the points shown on the tiles on '
+          'both sides of this tile to this tile. It adds only the numbers '
+          'shown on those tiles, not the bonuses from their items.',
+      EffectKind.perStarter => 'Adds ${points('amount')} to your word for '
+          'each starting tile in it.$growth',
       EffectKind.perVowel =>
         'Adds ${points('amount')} to your word for each vowel in it.$growth',
       EffectKind.perConsonant =>
