@@ -251,7 +251,14 @@ class RoundsTable extends StatelessWidget {
   }
 }
 
-/// Every item in the game: its picture, name and what it does.
+/// [items] in the order of their names on screen, A to Z, so a player can
+/// find one by name.
+List<ItemDef> itemsByName(List<ItemDef> items) => [...items]..sort((a, b) =>
+    Strings.itemName(a.id)
+        .toLowerCase()
+        .compareTo(Strings.itemName(b.id).toLowerCase()));
+
+/// Every item in the game, A to Z: its picture, name and what it does.
 class ItemsTable extends StatelessWidget {
   const ItemsTable({super.key, required this.tuning, required this.items});
 
@@ -265,7 +272,7 @@ class ItemsTable extends StatelessWidget {
       headers: Strings.itemsTableHeaders,
       flex: const {2: 1.0},
       rows: [
-        for (final d in items)
+        for (final d in itemsByName(items))
           [
             ItemTile(
                 key: ValueKey('help-item-${d.id}'),

@@ -763,6 +763,17 @@ void main() {
       expect(find.text(Strings.itemName(d.id)), findsOneWidget);
       expect(find.text(Strings.itemText(d, t: t)), findsOneWidget);
     }
+    // The items stand A to Z by name, from top to bottom.
+    final sorted = itemsByName(assets.items);
+    final names = [for (final d in sorted) Strings.itemName(d.id)];
+    expect(names, [...names]..sort());
+    expect(names.first, 'Arrow');
+    expect(names.last, 'Twin');
+    final tops = [
+      for (final d in sorted)
+        tester.getTopLeft(find.byKey(ValueKey('help-item-${d.id}'))).dy,
+    ];
+    expect(tops, [...tops]..sort());
     await close();
   });
 
