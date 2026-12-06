@@ -60,6 +60,7 @@ class GameAssets {
     WordFinder? wordFinder,
     this.tutorial,
     this.turnTimer = const TurnTimerConfig(),
+    this.maxNameLength = 0,
   })  : itemBook = itemsById(items),
         themes = themes ?? {theme.id: theme},
         bots = bots ?? const BotConfig(levels: []),
@@ -96,6 +97,10 @@ class GameAssets {
 
   /// The turn timer's choices (app.json).
   final TurnTimerConfig turnTimer;
+
+  /// The most characters a player's name can have (app.json), so a name
+  /// fits every place that shows it; 0 means no limit.
+  final int maxNameLength;
 
   Future<WordFinder>? _finder;
 
@@ -150,6 +155,7 @@ class GameAssets {
         bots: bots,
         tutorial: tutorial,
         turnTimer: TurnTimerConfig.fromJson(
-            Map<String, dynamic>.from((app['turnTimer'] ?? const {}) as Map)));
+            Map<String, dynamic>.from((app['turnTimer'] ?? const {}) as Map)),
+        maxNameLength: ((app['maxNameLength'] ?? 0) as num).toInt());
   }
 }

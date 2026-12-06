@@ -1,5 +1,6 @@
 import 'dart:math' show Random;
 
+import 'package:flutter/services.dart' show LengthLimitingTextInputFormatter;
 import 'package:material_ui/material_ui.dart';
 
 import '../game_assets.dart';
@@ -89,7 +90,7 @@ class _NewGameScreenState extends State<NewGameScreen> {
     widget.store.loadNames().then((names) {
       if (!mounted || names == null) return;
       for (var i = 0; i < _fields.length && i < names.length; i++) {
-        _fields[i].text = names[i];
+        _fields[i].text = _fit(names[i]);
       }
     });
     // The level first, then how many play, then how many of them the
@@ -118,12 +119,20 @@ class _NewGameScreenState extends State<NewGameScreen> {
     super.dispose();
   }
 
+  /// The most characters a name can have (0 = no limit).
+  int get _maxName => widget.assets.maxNameLength;
+
+  /// [name] cut to the longest a name can be (a name saved before there
+  /// was a limit).
+  String _fit(String name) =>
+      _maxName > 0 ? name.characters.take(_maxName).toString() : name;
+
   Future<void> _start() async {
     final names = [
       for (var i = 0; i < _fields.length; i++)
         _fields[i].text.trim().isEmpty
             ? Strings.defaultNames[i]
-            : _fields[i].text.trim(),
+            : _fit(_fields[i].text.trim()),
     ];
     await widget.store.saveNames(names);
     await widget.store.saveOpponent(vsComputer: _computers > 0, level: _level);
@@ -164,6 +173,11 @@ class _NewGameScreenState extends State<NewGameScreen> {
             key: ValueKey('name-$i'),
             controller: _fields[i],
             textCapitalization: TextCapitalization.words,
+            // A name stops at the limit, so it fits every place that
+            // shows it (the top bar, the showdown, the draft's lines).
+            inputFormatters: [
+              if (_maxName > 0) LengthLimitingTextInputFormatter(_maxName),
+            ],
             style: layout.textStyle('bodyText', theme.text),
             cursorColor: theme.highlight,
             decoration: InputDecoration(

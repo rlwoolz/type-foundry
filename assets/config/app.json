@@ -2,6 +2,8 @@
   "theme": "plain",
   "themes": ["plain", "night"],
 
+  "maxNameLength": 12,
+
   "turnTimer": {
     "optionsSeconds": [0, 30, 60, 120, 300],
     "defaultSeconds": 0,
