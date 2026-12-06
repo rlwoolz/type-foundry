@@ -1130,7 +1130,7 @@ The widest step is now from Medium to Hard (Hard wins 78%); the others are 66–
 
 **Items when forging** (details in 3.4): every item on the copies moves to the forged tile, and when a Gold has no room for the fourth, the item attached last goes back to the tray (before: whichever lay last in the order hand, bag, discard). Robert had seen a Lead's item go back when he forged it with a Silver that held 2 items, where all 3 should fit. That could not be reproduced with three different items (tests: all three stay). The one rule that sends an item back while a slot is free is "one of each item per tile" (the Lead's item was the same as one on the Silver), and the message then said "One item did not fit", which reads as a missing slot. The message now names the item and gives the reason.
 
-### 3.33 Three players (Robert, 6 December 2026; built on the branch `three-players`, not published)
+### 3.33 Three players (Robert, 6 December 2026; built on the branch `three-players`; merged into `main` and published on his go-ahead the same day)
 
 **Why:** Robert and his wife like a word game best as two people plus a computer player; it feels less confrontational than one against one. **His decisions:** two or three players in any mix of people and computer players, never a fourth (too much for the screens); everyone but the best word loses HP, and second place loses less than last place, so that scoring as high as possible always pays; the first knockout ends the game and the most HP left wins, so nobody sits out; the draft stays at 4 items; he leans towards the same shared supply as today; the last-word lines may leave the top bar. Today's game is kept as the tag `two-players`; the work is on the branch `three-players`.
 
@@ -1236,7 +1236,7 @@ Strong spellers give the same row but for 13 [13–15] at 125. Two players at 10
 - **Then a third, rounded to the nearest whole number** (Robert, 6 December 2026, after seeing the screens: "1/3rd, rounded normally based on decimal like the rest of the game behaves"). It replaces the fifth: 2 HP in rounds 1–3, 3 HP in rounds 4–6, 4 HP in rounds 7–9, 5 HP in rounds 10–12, and so on. The cost is game length: `tool/simulate.dart --players 3 --games 1000` at 100 HP gives a **median of 12 rounds** (middle half 11–13, 10%–90% 10–14; strong spellers the same), one round shorter than two players (13, 12–14). With this share 105 or 110 HP gives 13 (12–14) again, 115 HP 13 (12–15), 95 HP 12 (11–13). **Robert keeps 100 HP** (6 December 2026, with these figures in front of him): a three-player game is a round shorter than a two-player game, by choice. One strong speller among two casual ones wins 46% (47% before). Two players: the simulator's output is the same as before.
 - `tuning.json`: `startingHpByPlayers` {"3": 100}, `poolScaleByPlayers` {"3": 1}, `secondPlaceDamageShare` 0.3333, `damageShareRounding` `nearest`, `marginBonusAppliesTo` `all`, `maxPlayers` 3.
 
-**Screens and texts** are in section 5, "Three players' screens". **Still to do:** a trial copy for the iPad at its own address, Robert's own games, then `main` and a publish (each with his go-ahead); later, rating the computer levels for three players.
+**Screens and texts** are in section 5, "Three players' screens". Robert skipped the trial copy: the three-player game replaced the main game on `main` and on the site (6 December 2026). The two-player game stays as the tag `two-players`. **Still to do:** rating the computer levels for three players.
 
 ## 4. Parameterization
 
