@@ -47,6 +47,13 @@ void main() {
     expect(gated.damage(1, 10, 5), base + most);
     expect(gated.damage(1, 4, 0), base);
     expect(gated.damage(1, 5, 0), base + most);
+    // Which bonus applied: the one with the most extra damage among those
+    // met.
+    expect(gated.marginTierFor(10, 9), isNull);
+    expect(gated.marginTierFor(6, 3), isNull);
+    expect(gated.marginTierFor(15, 10)!.ratio, t.marginBonuses.first.ratio);
+    expect(gated.marginTierFor(20, 10)!.ratio, t.marginBonuses.last.ratio);
+    expect(gated.marginBonusFor(15, 10), t.marginBonuses.first.bonus);
   });
 
   test('a single key can be overridden', () {

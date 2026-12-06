@@ -925,7 +925,13 @@ void main() {
     await tester.tap(find.byType(ShowdownScreen));
     await tester.pumpAndSettle();
     expect(find.text(Strings.nextRound), findsOneWidget);
-    expect(find.text(Strings.minus(result.damage)), findsOneWidget);
+    // A word against a pass is a big win: the round's damage and the extra
+    // damage each have a label.
+    final baseDamage = t.damageForRound(result.round);
+    final extra = result.damage - baseDamage;
+    expect(extra, t.marginBonuses.last.bonus);
+    expect(find.text(Strings.minus(baseDamage)), findsOneWidget);
+    expect(find.text(Strings.bigWinDamage(extra)), findsOneWidget);
     expect(log.played.last, Sfx.damage);
 
     // Then a tap on a tile shows how it scored.
@@ -960,6 +966,96 @@ void main() {
     expect(find.byKey(const ValueKey('income')), findsOneWidget);
     expect(find.text(Strings.incomeLine(result.incomeParts![next])),
         findsOneWidget);
+  });
+
+  testWidgets(
+      'showdown: a big win shows the damage of the round first, then the extra '
+      'damage with its reason', (tester) async {
+    _landscape(tester);
+    final assets = _testAssets();
+    final t = assets.tuning;
+    final theme = assets.theme;
+    final e = _engine(assets);
+    // The first player spells with the starting tiles, the second passes.
+    e.beginTurn();
+    e.endShop();
+    final p = e.state.activePlayer;
+    final word = [
+      for (final letter in ['T', 'E', 'A'])
+        Tile(
+            id: e.state.nextTileId++,
+            letter: letter,
+            kind: TileKind.shop,
+            rarity: t.rarityIndexOf(letter)),
+    ];
+    p.discard.addAll(p.hand);
+    p.hand
+      ..clear()
+      ..addAll(word);
+    expect(e.submitWord([for (final x in word) x.id]), isNull);
+    e.beginTurn();
+    e.endShop();
+    expect(e.pass(), isNull);
+    final r = e.state.lastResult!;
+    final loser = r.loser!, winner = r.winner!;
+    final base = t.damageForRound(r.round);
+    final extra = r.damage - base;
+    final tier = t.marginTierFor(r.scores[winner].total, r.scores[loser].total)!;
+    expect(extra, tier.bonus);
+    expect(extra, greaterThan(0));
+    final names = [for (final x in e.state.players) x.name];
+    await SaveStore().saveGame(e.state);
+
+    final log = _SoundLog();
+    await tester.pumpWidget(
+        ForgewordApp(assets: assets, store: SaveStore(), sounds: log));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(Strings.continueGame));
+    await tester.pump();
+    await tester.pump();
+
+    int hits() => log.played.where((x) => x == Sfx.damage).length;
+    int loserHp() => tester
+        .widgetList<HpBar>(find.byType(HpBar))
+        .firstWhere((b) => b.name == names[loser])
+        .hp;
+    final baseLabel = find.byKey(const ValueKey('damage-base'));
+    final bigWinLabel = find.byKey(const ValueKey('damage-big-win'));
+    Opacity bigWinLine() => tester.widget<Opacity>(find
+        .ancestor(
+            of: find.byKey(const ValueKey('big-win')),
+            matching: find.byType(Opacity))
+        .first);
+
+    // Nothing is lost while the words are scored.
+    expect(loserHp(), r.hpBefore[loser]);
+    // The result: the round's own damage, said and shown.
+    for (var i = 0; i < 200 && baseLabel.evaluate().isEmpty; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(baseLabel, findsOneWidget);
+    expect(find.text(Strings.roundWinner(names[winner], names[loser], base)),
+        findsOneWidget);
+    expect(find.text(Strings.minus(base)), findsOneWidget);
+    expect(loserHp(), r.hpBefore[loser] - base);
+    expect(hits(), 1);
+    // The big win has not shown yet, and the round cannot be left.
+    expect(bigWinLabel, findsNothing);
+    expect(bigWinLine().opacity, 0);
+    expect(find.text(Strings.nextRound), findsNothing);
+
+    // Then the extra damage: its own label, line, drop and sound.
+    await tester.pump(theme.duration('bonusDamagePause'));
+    expect(bigWinLabel, findsOneWidget);
+    expect(find.text(Strings.bigWinDamage(extra)), findsOneWidget);
+    expect(find.text(Strings.bigWinLine(names[loser], tier.ratio, extra)),
+        findsOneWidget);
+    expect(bigWinLine().opacity, 1);
+    expect(loserHp(), r.hpAfter[loser]);
+    expect(hits(), 2);
+    expect(find.text(Strings.nextRound), findsOneWidget);
+    await tester.pumpAndSettle();
+    expect(find.text('${Strings.hp} ${r.hpAfter[loser]}'), findsOneWidget);
   });
 
   testWidgets(

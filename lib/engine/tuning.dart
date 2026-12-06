@@ -489,16 +489,21 @@ class Tuning {
 
   /// The extra damage for winning by a wide margin: the best margin bonus
   /// met, if the lead is also at least [marginMinDifference] points.
-  int marginBonusFor(int winnerScore, int loserScore) {
-    if (winnerScore - loserScore < marginMinDifference) return 0;
-    var bonus = 0;
+  int marginBonusFor(int winnerScore, int loserScore) =>
+      marginTierFor(winnerScore, loserScore)?.bonus ?? 0;
+
+  /// The margin bonus that applies to these scores (the one with the most
+  /// extra damage among those met), or null if none does.
+  MarginBonus? marginTierFor(int winnerScore, int loserScore) {
+    if (winnerScore - loserScore < marginMinDifference) return null;
+    MarginBonus? best;
     for (final m in marginBonuses) {
       final met = loserScore <= 0
           ? winnerScore > 0
           : winnerScore >= m.ratio * loserScore;
-      if (met && m.bonus > bonus) bonus = m.bonus;
+      if (met && m.bonus > (best?.bonus ?? 0)) best = m;
     }
-    return bonus;
+    return best;
   }
 
   /// Tiles drawn each turn by a player who has [upgradedLetters] different

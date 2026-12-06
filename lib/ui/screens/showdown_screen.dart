@@ -23,24 +23,32 @@ import '../widgets/labelled_row.dart' show lineHeightOf;
 import '../widgets/motion.dart';
 import '../widgets/tile_view.dart';
 
-/// One step of the reveal: a scoring step of one word, a pass, or the
-/// result at the end.
+/// One step of the reveal: a scoring step of one word, a pass, the result,
+/// or the extra damage of a big win at the end.
 class _Beat {
-  const _Beat(this.kind, {this.startsWord = false});
+  const _Beat(this.kind, {this.wait = _stepWait});
 
-  /// Null for a pass or the result.
+  /// Null for a pass, the result or the extra damage.
   final ScoreStepKind? kind;
 
-  /// The first step of a word (after the first word): a pause comes before.
-  final bool startsWord;
+  /// The theme duration waited before this step: longer before the first
+  /// step of the second word and before the result, longer still before
+  /// the extra damage (the bar's first drop has to finish).
+  final String wait;
 }
+
+const _stepWait = 'scoreStep';
+const _wordWait = 'showdownPause';
+const _bonusWait = 'bonusDamagePause';
 
 /// Both words revealed and scored step by step, then the damage.
 /// Driven entirely by the round's ScoreBreakdowns. Tap to skip ahead.
 ///
 /// Each tile lights up with a tick and a rising "+points"; word bonuses
 /// and multipliers chime; the total swells as it grows. A pause separates
-/// the two words and the result. The loser's HP bar shakes as it drops.
+/// the two words and the result. The loser's HP bar shakes as it drops by
+/// the round's damage. After a big win it shakes and drops a second time,
+/// by the extra damage, with a "Big win" label and a line that says why.
 class ShowdownScreen extends StatefulWidget {
   const ShowdownScreen({super.key, required this.controller});
 
@@ -68,17 +76,38 @@ class _ShowdownScreenState extends State<ShowdownScreen> {
   static List<ScoreStep> _shownSteps(ScoreBreakdown b) =>
       b.steps.where((s) => s.changesTotal).toList();
 
+  /// The loser's extra damage for a big win (0 if none, or a tie): what
+  /// the round cost beyond its base damage.
+  late final int _bonus = _result.isTie
+      ? 0
+      : math.max(
+          0,
+          _result.damage -
+              widget.controller.state.tuning.damageForRound(_result.round));
+
   late final List<_Beat> _beats = [
     for (final (n, p) in _result.order.indexed)
       if (_result.scores[p].isPass)
-        _Beat(null, startsWord: n > 0)
+        _Beat(null, wait: n > 0 ? _wordWait : _stepWait)
       else
         for (final (i, s) in _shownSteps(_result.scores[p]).indexed)
-          _Beat(s.kind, startsWord: n > 0 && i == 0),
-    const _Beat(null, startsWord: true),
+          _Beat(s.kind, wait: n > 0 && i == 0 ? _wordWait : _stepWait),
+    const _Beat(null, wait: _wordWait),
+    if (_bonus > 0) const _Beat(null, wait: _bonusWait),
   ];
 
+  /// The beat that shows the result and the round's base damage.
+  int get _resultBeat => _beats.length - (_bonus > 0 ? 2 : 1);
+
+  bool get _resultShown => _revealed > _resultBeat;
   bool get _done => _revealed >= _beats.length;
+
+  /// How much of the damage shows: 0 none yet, 1 the round's base damage,
+  /// 2 the extra damage of a big win too.
+  int get _damageStage => !_resultShown ? 0 : (_done && _bonus > 0 ? 2 : 1);
+
+  /// The stage the HP bar animates from (a skip can jump from 0 to 2).
+  int _damageStageBefore = 0;
 
   @override
   void didChangeDependencies() {
@@ -97,12 +126,13 @@ class _ShowdownScreenState extends State<ShowdownScreen> {
   void _scheduleNext() {
     if (_done) return;
     final theme = context.gameTheme;
-    final wait = _beats[_revealed].startsWord
-        ? theme.duration('showdownPause')
-        : theme.duration('scoreStep');
+    final wait = theme.duration(_beats[_revealed].wait);
     _timer = Timer(wait, () {
       if (!mounted) return;
-      setState(() => _revealed++);
+      setState(() {
+        _damageStageBefore = _damageStage;
+        _revealed++;
+      });
       _sound(_revealed - 1);
       if (_done) _tellTutorial(TutorialEvents.showdownDone);
       _scheduleNext();
@@ -114,7 +144,8 @@ class _ShowdownScreenState extends State<ShowdownScreen> {
   void _sound(int beat) {
     final sounds = AppScope.soundsOf(context);
     final kind = _beats[beat].kind;
-    if (beat == _beats.length - 1) {
+    // The result, and the extra damage after it: the bar drops.
+    if (beat >= _resultBeat) {
       if (!_result.isTie) sounds.play(Sfx.damage);
       return;
     }
@@ -135,7 +166,10 @@ class _ShowdownScreenState extends State<ShowdownScreen> {
   void _skip() {
     if (_done) return;
     _timer?.cancel();
-    setState(() => _revealed = _beats.length);
+    setState(() {
+      _damageStageBefore = _damageStage;
+      _revealed = _beats.length;
+    });
     _sound(_beats.length - 1);
     _tellTutorial(TutorialEvents.showdownDone);
   }
@@ -168,7 +202,7 @@ class _ShowdownScreenState extends State<ShowdownScreen> {
           ].reduce(math.max),
           breakdown: b,
           shownSteps: shown,
-          isWinner: _done && r.winner == p,
+          isWinner: _resultShown && r.winner == p,
           picked: _picked == null ? null : (_picked!.$1 == p ? _picked!.$2 : -1),
           onPick: _done
               ? (i) {
@@ -185,36 +219,69 @@ class _ShowdownScreenState extends State<ShowdownScreen> {
         : _tileDetail(r.scores[picked.$1], picked.$2, state.tuning,
             ItemBook.of(context));
 
+    // The result names the round's own damage; a big win's extra damage
+    // has its own line below, and its own drop of the HP bar.
+    final baseDamage = r.damage - _bonus;
+    final stage = _damageStage;
     final String resultText;
+    String? bigWinText;
     if (r.isTie) {
       resultText = Strings.tie;
     } else {
-      resultText = Strings.roundWinner(state.players[r.winner!].name,
-          state.players[r.loser!].name, r.damage);
+      final winner = r.winner!, loser = r.loser!;
+      resultText = Strings.roundWinner(
+          state.players[winner].name, state.players[loser].name, baseDamage);
+      if (_bonus > 0) {
+        final tier = state.tuning
+            .marginTierFor(r.scores[winner].total, r.scores[loser].total);
+        bigWinText = tier == null
+            ? Strings.bigWinDamage(_bonus)
+            : Strings.bigWinLine(state.players[loser].name, tier.ratio, _bonus);
+      }
     }
 
     Widget hpBar(int i) {
+      // The loser's HP after each stage of the damage.
+      int hpAt(int s) => r.loser != i
+          ? r.hpBefore[i]
+          : switch (s) {
+              0 => r.hpBefore[i],
+              1 => r.hpBefore[i] - baseDamage,
+              _ => r.hpAfter[i],
+            };
       final bar = HpBar(
-        key: ValueKey('hp-$i-$_done'),
+        key: ValueKey('hp-$i-$stage'),
         name: state.players[i].name,
-        hp: _done ? r.hpAfter[i] : r.hpBefore[i],
-        from: r.hpBefore[i],
+        hp: hpAt(stage),
+        from: hpAt(_damageStageBefore),
         maxHp: state.tuning.startingHp,
       );
       if (r.loser != i) return bar;
+      final style =
+          layout.textStyle('bodyText', theme.danger, weight: FontWeight.bold);
       return Stack(
         clipBehavior: Clip.none,
         children: [
-          Bump(trigger: _done, style: BumpStyle.shake, child: bar),
-          if (_done)
+          Bump(trigger: stage, style: BumpStyle.shake, child: bar),
+          // The round's damage rises off the right end of the bar, a big
+          // win's extra damage off the left end (after a skip both rise at
+          // once).
+          if (stage >= 1)
             Positioned(
+              key: const ValueKey('damage-base'),
               right: 0,
               bottom: 0,
               child: FloatUp(
-                child: Text(Strings.minus(r.damage),
-                    style: layout.textStyle('bodyText', theme.danger,
-                        weight: FontWeight.bold)),
-              ),
+                  child: Text(Strings.minus(baseDamage), style: style)),
+            ),
+          if (stage >= 2)
+            Positioned(
+              key: const ValueKey('damage-big-win'),
+              left: 0,
+              bottom: 0,
+              child: FloatUp(
+                  child: Text(Strings.bigWinDamage(_bonus),
+                      maxLines: 1, softWrap: false, style: style)),
             ),
         ],
       );
@@ -244,12 +311,27 @@ class _ShowdownScreenState extends State<ShowdownScreen> {
               TutorialTarget(
                 id: TutorialIds.showdownResult,
                 child: Opacity(
-                opacity: _done ? 1 : 0,
+                opacity: _resultShown ? 1 : 0,
                 child: Column(
                   children: [
                     Text(resultText,
+                        textAlign: TextAlign.center,
                         style: layout.textStyle('bodyText', theme.highlight,
                             weight: FontWeight.bold)),
+                    // The extra damage of a big win, shown with the bar's
+                    // second drop (its room is kept, so nothing moves).
+                    if (bigWinText != null)
+                      Opacity(
+                        opacity: stage >= 2 ? 1 : 0,
+                        child: Bump(
+                          trigger: stage >= 2,
+                          child: Text(bigWinText,
+                              key: const ValueKey('big-win'),
+                              textAlign: TextAlign.center,
+                              style: layout.textStyle('bodyText', theme.danger,
+                                  weight: FontWeight.bold)),
+                        ),
+                      ),
                     Text(
                         Strings.income([
                           for (final p in r.order)

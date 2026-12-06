@@ -190,6 +190,7 @@
     "floatUp": 800,
     "scoreStep": 300,
     "showdownPause": 600,
+    "bonusDamagePause": 1000,
     "hpBar": 700,
     "fuse": 650,
     "curtain": 220,

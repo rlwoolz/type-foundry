@@ -295,6 +295,18 @@ abstract final class Strings {
   static String roundWinner(String winner, String loser, int damage) =>
       '$winner wins the round. $loser loses $damage HP.';
   static const tie = 'Tie. Nobody loses HP.';
+
+  /// The name of a win by a wide margin, which costs the loser extra HP.
+  static const bigWin = 'Big win';
+
+  /// Under the showdown's result: why the loser loses extra HP, and how
+  /// much.
+  static String bigWinLine(String loser, num ratio, int extra) =>
+      '$bigWin: at least ${number(ratio)} times as many points. '
+      '$loser loses $extra extra $hp.';
+
+  /// The label that rises off the loser's HP bar with the extra damage.
+  static String bigWinDamage(int extra) => '$bigWin ${minus(extra)}';
   static String income(List<(String, int)> paid) =>
       'Coins: ${[for (final (name, n) in paid) '$name +$n'].join(', ')}';
   static const nextRound = 'Next round';
@@ -580,7 +592,8 @@ abstract final class Strings {
         '$byRound.'
         '${growth > 0 ? ' From round ${t.damageByRound.length + 1} on, the '
             'loss grows by $growth $hp each round.' : ''}'
-        '${margins.isEmpty ? '' : ' The loser also loses $margins.'}'
+        '${margins.isEmpty ? '' : ' A ${bigWin.toLowerCase()} costs the loser '
+            'more: $margins.'}'
         '${margins.isNotEmpty && t.marginMinDifference > 0 ? ' The loser '
             'loses this extra $hp only if the two scores are at least '
             '${t.marginMinDifference} points apart.' : ''}'
@@ -1166,7 +1179,7 @@ abstract final class Strings {
     return '${won ? 'Your word ${mine.word} scored ${mine.total}, and $theirWord' : '$theirWord, and your word ${mine.word} scored ${mine.total}'}. '
         '${won ? 'You won the round, so $cpu loses' : '$cpu won the round, so you lose'} '
         '${r.damage} HP.'
-        '${extra > 0 ? ' That includes $extra extra HP for winning by a wide margin.' : ''}'
+        '${extra > 0 ? ' That includes $extra extra HP for a ${bigWin.toLowerCase()}.' : ''}'
         '${explainHp && extra <= 0 ? ' The loser of a round loses more HP in '
             'later rounds, and extra HP when the scores are far apart.' : ''}';
   }
