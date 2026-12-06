@@ -426,6 +426,10 @@ Modelled as a shop style and played head to head (300 games per matchup, so abou
 
 **Adopted (Robert, December 2026): fix the computer first.** Two shop styles were added (`focused`, `patient`, 3.10) and levels 3 to 5 changed (3.12). The patient style is the model above with at most 3 letters. `ShopPolicy` gained `pairsOnly`, `newMaxRarity`, `maxLetters`, `rerollReserve` and `itemReserve` for them. The simulator's field is now eight styles: focused wins 75% and patient 79% in it (opportunist 53%, chaser 51%, balanced 44%, saver 36%, collector 34%, roller 29%; 2000 games, casual spellers); median game still 13 rounds, 4.2 Silvers per player, 1.08 Golds per game. The study's other styles (wide, the variants) lived in a temporary script and are not in the code. Not modelled: Robert's rerolling when he falls behind.
 
+**After playing it (Robert):** level 5 is "MUCH harder", "an impressively tough challenge"; he beats level 4 handily. Two things he raised, with what the simulator says (nothing changed yet):
+- Removing a starter after a Gold feels like it hurts (starters are so useful for spelling). Simulated, it helps: two patient bots, one removing a starter per Gold (the one whose letter it owns most tiles of, 3.4) and one keeping them all: the remover wins 58% (casual spellers, 1500 games), 56% (strong), 56% (perfect, 800 games). So the reward is real but does not feel like one.
+- He never takes items that add a fixed number of points: they matter little late, when the damage is high. Points added per word an item was played in (2000 games, casual, eight styles): Double Strike 16.6, Bridge 15.7, Lucky 12.3, Short Hand 12.0, Capital 11.2, Twin 10.7, Full Stop 9.4, Arrow 9.2, then Serif 5.3, Mirror 4.7, Consonance 4.6 (the three that add a fixed amount or copy a printed number).
+
 ## 4. Parameterization
 
 **Rule: no gameplay number, content list, colour, size, duration or user-facing string is a literal in logic or widget code.**
