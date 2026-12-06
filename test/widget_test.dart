@@ -1797,7 +1797,7 @@ void main() {
     // Two players by default: two name fields, no difficulty.
     expect(find.text(Strings.difficulty), findsNothing);
     expect(find.byKey(const ValueKey('name-1')), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('opponent-computer')));
+    await tester.tap(find.byKey(const ValueKey('computers-1')));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('name-1')), findsNothing);
     expect(find.text(Strings.yourName), findsOneWidget);
@@ -1886,7 +1886,7 @@ void main() {
     expect(find.byKey(ValueKey('players-${assets.tuning.maxPlayers + 1}')),
         findsNothing);
     // With the computer as one of the three: two name boxes and a level.
-    await tester.tap(find.byKey(const ValueKey('opponent-computer')));
+    await tester.tap(find.byKey(const ValueKey('computers-1')));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('name-1')), findsOneWidget);
     expect(find.byKey(const ValueKey('name-2')), findsNothing);
@@ -2188,6 +2188,91 @@ void main() {
     await take(offers[2]);
     expect(find.text(Strings.draftHeading), findsNothing);
     expect(find.textContaining('Pass to'), findsOneWidget);
+  });
+
+  testWidgets('three players: one person against two computer players',
+      (tester) async {
+    _landscape(tester);
+    final assets = _testAssets();
+    final t = assets.tuning;
+    final store = SaveStore();
+    await tester.pumpWidget(ForgewordApp(assets: assets, store: store));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(Strings.newGame));
+    await tester.pumpAndSettle();
+
+    // With two players the computer can play one; with three, two. One
+    // player is always a person.
+    expect(find.byKey(const ValueKey('computers-1')), findsOneWidget);
+    expect(find.byKey(const ValueKey('computers-2')), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('players-3')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('computers-3')), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('computers-2')));
+    await tester.pumpAndSettle();
+    expect(find.text(Strings.yourName), findsOneWidget);
+    expect(find.byKey(const ValueKey('name-1')), findsNothing);
+    expect(find.text(Strings.difficulty), findsOneWidget);
+    // Back to two players: the computer plays one of them.
+    await tester.tap(find.byKey(const ValueKey('players-2')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('computers-2')), findsNothing);
+    expect(find.text(Strings.yourName), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('players-3')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('computers-2')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const ValueKey('name-0')), 'Ann');
+    await tester.tap(find.text(Strings.start));
+    await tester.pump();
+    await tester.pump();
+
+    final c = tester.widget<GameScreen>(find.byType(GameScreen)).controller;
+    final players = c.state.players;
+    expect([for (final p in players) p.isBot], [false, true, true]);
+    expect([for (final p in players) p.botLevel],
+        [null, assets.bots.defaultLevel, assets.bots.defaultLevel]);
+    // Two different names.
+    expect(players[1].name, isNot(players[2].name));
+    expect(await store.loadComputers(), 2);
+    expect(await store.loadPlayers(), 3);
+    expect(c.passesDevice, isFalse);
+
+    // Ann passes every round. The computer players take their turns one
+    // after the other by themselves, and pick in the draft too. There is
+    // never a Pass to screen.
+    final draftRound = t.draftRounds.first;
+    var annPicked = false;
+    for (var step = 0; step < 100 && c.state.round <= draftRound; step++) {
+      await tester.pumpAndSettle();
+      expect(c.state.phase, isNot(Phase.handoff));
+      expect(c.isBotTurn, isFalse);
+      switch (c.state.phase) {
+        case Phase.shop:
+          expect(c.state.active, 0);
+          c.endShop();
+          c.pass();
+        case Phase.showdown:
+          c.continueFromShowdown();
+        case Phase.draft:
+          expect(c.isBotPicking, isFalse);
+          expect(c.state.draft!.picker, 0);
+          annPicked = true;
+          c.chooseDraftItem(c.state.draft!.remaining.first);
+          c.takeDraftItem();
+        default:
+          fail('unexpected ${c.state.phase}');
+      }
+    }
+    await tester.pumpAndSettle();
+    expect(annPicked, isTrue);
+    expect(c.state.round, draftRound + 1);
+    // One item each from the first draft.
+    expect([
+      for (final p in players)
+        p.itemTray.length +
+            p.ownedTiles.fold<int>(0, (n, x) => n + x.items.length),
+    ], [1, 1, 1]);
   });
 
   testWidgets('the computer drafts, resumes without a curtain and rematches',

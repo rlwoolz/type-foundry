@@ -103,6 +103,11 @@ class ShopOdds {
 /// Who can lose a margin bonus in a game of more than two players.
 enum MarginScope { all, last }
 
+/// How a number of HP that is not whole becomes whole: to the nearest
+/// whole number (a half goes up, as a score does), always up, or always
+/// down.
+enum Rounding { nearest, up, down }
+
 class Tuning {
   const Tuning({
     required this.handSize,
@@ -126,7 +131,7 @@ class Tuning {
     required this.startingHpByPlayers,
     required this.poolScaleByPlayers,
     required this.secondPlaceDamageShare,
-    required this.damageShareRoundsUp,
+    required this.damageShareRounding,
     required this.marginBonusAppliesTo,
     required this.damageByRound,
     required this.damageGrowthAfterSchedule,
@@ -217,9 +222,9 @@ class Tuning {
   /// With three players, the lowest score loses the round's whole damage,
   /// as the loser of a two-player game does, and a score in between loses
   /// this share of it (see [damageShareForRound]). A share that is not a
-  /// whole number of HP is rounded up ([damageShareRoundsUp]) or down.
+  /// whole number of HP is rounded as [damageShareRounding] says.
   final double secondPlaceDamageShare;
-  final bool damageShareRoundsUp;
+  final Rounding damageShareRounding;
 
   /// Who can lose a margin bonus: every player the best word beat by that
   /// margin ([MarginScope.all]) or only the lowest score ([MarginScope.last]).
@@ -325,8 +330,8 @@ class Tuning {
     'startingHp': 100,
     'startingHpByPlayers': <String, dynamic>{'3': 100},
     'poolScaleByPlayers': <String, dynamic>{'3': 1},
-    'secondPlaceDamageShare': 0.2,
-    'damageShareRoundsUp': false,
+    'secondPlaceDamageShare': 0.3333,
+    'damageShareRounding': 'nearest',
     'marginBonusAppliesTo': 'all',
     'damageByRound': [5],
     'damageGrowthAfterSchedule': 1,
@@ -431,7 +436,8 @@ class Tuning {
           int.parse('${e.key}'): (e.value as num).toDouble(),
       },
       secondPlaceDamageShare: d('secondPlaceDamageShare'),
-      damageShareRoundsUp: v('damageShareRoundsUp') as bool,
+      damageShareRounding:
+          Rounding.values.byName(v('damageShareRounding') as String),
       marginBonusAppliesTo:
           MarginScope.values.byName(v('marginBonusAppliesTo') as String),
       damageByRound: ints('damageByRound'),
@@ -493,7 +499,7 @@ class Tuning {
           for (final e in poolScaleByPlayers.entries) '${e.key}': e.value,
         },
         'secondPlaceDamageShare': secondPlaceDamageShare,
-        'damageShareRoundsUp': damageShareRoundsUp,
+        'damageShareRounding': damageShareRounding.name,
         'marginBonusAppliesTo': marginBonusAppliesTo.name,
         'damageByRound': damageByRound,
         'damageGrowthAfterSchedule': damageGrowthAfterSchedule,
@@ -591,10 +597,15 @@ class Tuning {
     if (beaters <= 0) return 0;
     final full = damageForRound(round);
     if (beaters >= players - 1) return full;
-    // A hair's allowance, so that 0.3 of 10 is 3 and not just over it.
-    const hair = 1e-9;
+    // A hair's allowance, so that 0.3 of 10 is 3 and not just over it,
+    // and a third written as 0.3333 is a third.
+    const hair = 1e-3;
     final share = full * secondPlaceDamageShare;
-    return damageShareRoundsUp ? (share - hair).ceil() : (share + hair).floor();
+    return switch (damageShareRounding) {
+      Rounding.nearest => (share + hair).round(),
+      Rounding.up => (share - hair).ceil(),
+      Rounding.down => (share + hair).floor(),
+    };
   }
 
   /// HP each player loses in [round] for the scores [totals] (by player

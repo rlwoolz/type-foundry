@@ -292,9 +292,12 @@ void main() {
       final share = t.damageShareForRound(1, 1, 3);
       expect(
           hp,
-          contains('${(t.secondPlaceDamageShare * 100).round()}% of that, '
-              'rounded ${t.damageShareRoundsUp ? 'up' : 'down'} '
+          contains('a third of that, rounded to the nearest whole number '
               '($share HP in round 1)'));
+      expect(Strings.shareName(0.5), 'half');
+      expect(Strings.shareName(0.25), 'a quarter');
+      expect(Strings.shareName(0.2), 'a fifth');
+      expect(Strings.shareName(0.4), '40%');
       expect(hp, contains('(${t.damageForRound(1)} HP in round 1)'));
       expect(hp, contains('${t.loserBonus} coins for losing'));
       // No section says "both players" any more.

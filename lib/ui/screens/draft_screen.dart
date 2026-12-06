@@ -129,7 +129,12 @@ class DraftScreen extends StatelessWidget {
                         style: layout.textStyle('smallText', theme.textMuted)),
                   SizedBox(height: layout.px('sectionGap')),
                   if (botPicking)
-                    BotThinking(durationKey: 'botPick', onDone: c.playBotDraft)
+                    // A new bar for each pick: two computer players can
+                    // pick one after the other.
+                    BotThinking(
+                        key: ValueKey('bot-pick-${d.taken.length}'),
+                        durationKey: 'botPick',
+                        onDone: c.playBotDraft)
                   else
                     Row(
                       mainAxisSize: MainAxisSize.min,

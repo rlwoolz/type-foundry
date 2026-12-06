@@ -45,7 +45,7 @@ abstract final class Strings {
   /// screen, so no two tiles of one colour sit side by side. Keep in step
   /// with the title when renaming.
   static const titleStarterLetters = 'OD';
-  static const tagline = 'A word duel for two or three';
+  static const tagline = 'A word battle for two or three';
 
   /// Display names for star index 0, 1, 2.
   static const starNames = ['Lead', 'Silver', 'Gold'];
@@ -96,12 +96,10 @@ abstract final class Strings {
   static const playerLabel = 'Player';
   static const defaultNames = ['Player 1', 'Player 2', 'Player 3'];
 
-  /// The two choices at the top of the New game screen: how many players,
-  /// and whether the computer is one of them.
+  /// The two choices at the top of the New Game screen: how many players,
+  /// and how many of them the computer plays.
   static const playersLabel = 'Players';
-  static const computerPlayerLabel = 'Computer player';
-  static const yes = 'Yes';
-  static const no = 'No';
+  static const computerPlayersLabel = 'Computer players';
   static const start = 'Start';
   static const back = 'Back';
   static const replaceSavedGame =
@@ -533,7 +531,8 @@ abstract final class Strings {
     final basics = HelpChapter(name: 'Basics', sections: [
       HelpSection(
         heading: 'The game',
-        body: '$gameTitle is a word duel for ${three ? 'two or three' : 'two'} '
+        body: '$gameTitle is a word '
+            '${three ? 'battle for two or three' : 'duel for two'} '
             'players. Each player starts '
             'with ${t.startingHp} $hpLong and ${coinCount(t.startingCoins)}. '
             'The first player to reach 0 HP loses the game.',
@@ -562,15 +561,16 @@ abstract final class Strings {
             'screen tells you to. $noPeeking',
       ),
       HelpSection(
-        heading: 'The computer player',
-        body: 'The computer can be one of the players. On the '
-            '$newGameHeading screen, choose $yes for $computerPlayerLabel. '
+        heading: computerPlayersLabel,
+        body: 'The computer can play one of the players'
+            '${three ? ', or two of three' : ''}. On the $newGameHeading '
+            'screen, choose the number of computer players. '
             'Then choose a difficulty from 1 '
             '(${botLevelNames.first.toLowerCase()}) to '
             '${botLevelNames.length} (${botLevelNames.last.toLowerCase()}). '
-            'The computer follows the same rules and sees only its own '
-            'tiles. To play alone, choose two players with the computer as '
-            'one of them.',
+            'A computer player follows the same rules and sees only its '
+            'own tiles. To play alone, let the computer play every other '
+            'player.',
       ),
       if (three)
         HelpSection(heading: threePlayersHeading, body: threePlayersRule(t)),
@@ -822,13 +822,28 @@ abstract final class Strings {
   static const threePlayersHeading = 'Three players';
   static const threePlayersHpHeading = 'Losing HP with three players';
 
-  /// What the player in between loses with three players: "20% of that,
-  /// rounded down (1 HP in round 1)".
+  /// What the player in between loses with three players: "a third of
+  /// that, rounded to the nearest whole number (2 HP in round 1)".
   static String secondPlaceShare(Tuning t) {
     const players = 3;
-    return '${percent(t.secondPlaceDamageShare * 100)} of that, rounded '
-        '${t.damageShareRoundsUp ? 'up' : 'down'} '
+    final rounded = switch (t.damageShareRounding) {
+      Rounding.nearest => 'rounded to the nearest whole number',
+      Rounding.up => 'rounded up',
+      Rounding.down => 'rounded down',
+    };
+    return '${shareName(t.secondPlaceDamageShare)} of that, $rounded '
         '(${t.damageShareForRound(1, 1, players)} $hp in round 1)';
+  }
+
+  /// A share in words when it is one part of a few ("half", "a third", "a
+  /// quarter", "a fifth"), else in percent ("40%").
+  static const shareNames = ['half', 'a third', 'a quarter', 'a fifth'];
+  static String shareName(double share) {
+    const close = 0.001;
+    for (final (i, name) in shareNames.indexed) {
+      if ((share * (i + 2) - 1).abs() < close * (i + 2)) return name;
+    }
+    return percent((share * 100).round());
   }
 
   /// What is different in a game for three, in short: the turns, the end

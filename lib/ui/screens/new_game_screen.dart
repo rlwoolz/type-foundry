@@ -12,9 +12,9 @@ import '../theme/game_theme.dart';
 import '../widgets/game_button.dart';
 import 'game_screen.dart';
 
-/// Choose how many play (two or three) and whether the computer is one of
-/// the players (at a chosen difficulty), enter the people's names, then
-/// start. Everything is remembered from last time.
+/// Choose how many play (two or three) and how many of them the computer
+/// plays (none, or all but one, at a chosen difficulty), enter the people's
+/// names, then start. Everything is remembered from last time.
 class NewGameScreen extends StatefulWidget {
   const NewGameScreen({
     super.key,
@@ -28,15 +28,19 @@ class NewGameScreen extends StatefulWidget {
   final bool hasSavedGame;
 
   /// "Bot " and a random name that is none of the [people]'s.
-  static String computerName(List<String> people) {
+  static String computerName(List<String> people) =>
+      computerNames(people, 1).single;
+
+  /// [count] such names, all different.
+  static List<String> computerNames(List<String> people, int count) {
     String key(String s) => s.trim().toLowerCase();
     final taken = {for (final p in people) key(p)};
     final options = [
       for (final n in Strings.aiNames)
         if (!taken.contains(key(n)) && !taken.contains(key(Strings.aiName(n))))
           n,
-    ];
-    return Strings.aiName(options[Random().nextInt(options.length)]);
+    ]..shuffle(Random());
+    return [for (final n in options.take(count)) Strings.aiName(n)];
   }
 
   @override
@@ -51,9 +55,11 @@ class _NewGameScreenState extends State<NewGameScreen> {
   /// The fewest players a game has.
   static const _fewest = 2;
 
-  /// How many play, the computer included.
+  /// How many play, the computer's players included.
   int _players = _fewest;
-  bool _vsComputer = false;
+
+  /// How many of them the computer plays: at least one is a person.
+  int _computers = 0;
   late int _level = widget.assets.bots.defaultLevel;
 
   int get _levels => widget.assets.bots.levels.length;
@@ -64,8 +70,17 @@ class _NewGameScreenState extends State<NewGameScreen> {
     return rules < _fields.length ? rules : _fields.length;
   }
 
-  /// How many people play: everyone but the computer.
-  int get _people => _vsComputer ? _players - 1 : _players;
+  /// How many people play: everyone but the computer's players.
+  int get _people => _players - _computers;
+
+  /// The most players the computer can play.
+  int get _mostComputers => _levels > 0 ? _players - 1 : 0;
+
+  void _set({int? players, int? computers}) => setState(() {
+        _players = players ?? _players;
+        final c = computers ?? _computers;
+        _computers = c > _mostComputers ? _mostComputers : c;
+      });
 
   @override
   void initState() {
@@ -76,20 +91,22 @@ class _NewGameScreenState extends State<NewGameScreen> {
         _fields[i].text = names[i];
       }
     });
-    widget.store.loadOpponent().then((saved) {
-      final (vs, level) = saved;
+    // The level first, then how many play, then how many of them the
+    // computer plays (a save from before two computer players says only
+    // whether it played).
+    () async {
+      final (vs, level) = await widget.store.loadOpponent();
+      final players = await widget.store.loadPlayers();
+      final computers = await widget.store.loadComputers();
       if (!mounted) return;
-      setState(() {
-        _vsComputer = (vs ?? false) && _levels > 0;
-        if (level != null && level >= 1 && level <= _levels) _level = level;
-      });
-    });
-    widget.store.loadPlayers().then((players) {
-      if (!mounted || players == null) return;
-      if (players >= _fewest && players <= _most) {
-        setState(() => _players = players);
-      }
-    });
+      if (level != null && level >= 1 && level <= _levels) _level = level;
+      _set(
+        players: players != null && players >= _fewest && players <= _most
+            ? players
+            : null,
+        computers: computers ?? ((vs ?? false) ? 1 : 0),
+      );
+    }();
   }
 
   @override
@@ -108,8 +125,9 @@ class _NewGameScreenState extends State<NewGameScreen> {
             : _fields[i].text.trim(),
     ];
     await widget.store.saveNames(names);
-    await widget.store.saveOpponent(vsComputer: _vsComputer, level: _level);
+    await widget.store.saveOpponent(vsComputer: _computers > 0, level: _level);
     await widget.store.savePlayers(_players);
+    await widget.store.saveComputers(_computers);
     if (!mounted) return;
     final people = names.take(_people).toList();
     final controller = GameController.newGame(
@@ -117,11 +135,11 @@ class _NewGameScreenState extends State<NewGameScreen> {
       store: widget.store,
       names: [
         ...people,
-        if (_vsComputer) NewGameScreen.computerName(people),
+        ...NewGameScreen.computerNames(people, _computers),
       ],
       botLevels: [
         for (final _ in people) null,
-        if (_vsComputer) _level,
+        for (var i = 0; i < _computers; i++) _level,
       ],
       sounds: AppScope.soundsOf(context),
     );
@@ -203,7 +221,7 @@ class _NewGameScreenState extends State<NewGameScreen> {
                   style: layout.textStyle('headingText', theme.text,
                       weight: FontWeight.bold)),
               gap,
-              // How many play, and whether the computer is one of them.
+              // How many play, and how many of them the computer plays.
               // The two choices stand side by side where there is room.
               Wrap(
                 alignment: WrapAlignment.center,
@@ -219,25 +237,19 @@ class _NewGameScreenState extends State<NewGameScreen> {
                           label: '$n',
                           width: layout.px('levelButton'),
                           kind: kind(n == _players),
-                          onPressed: () => setState(() => _players = n),
+                          onPressed: () => _set(players: n),
                         ),
                     ]),
                   if (_levels > 0)
-                    choice(Strings.computerPlayerLabel, [
-                      GameButton(
-                        key: const ValueKey('opponent-person'),
-                        label: Strings.no,
-                        width: layout.px('levelButton'),
-                        kind: kind(!_vsComputer),
-                        onPressed: () => setState(() => _vsComputer = false),
-                      ),
-                      GameButton(
-                        key: const ValueKey('opponent-computer'),
-                        label: Strings.yes,
-                        width: layout.px('levelButton'),
-                        kind: kind(_vsComputer),
-                        onPressed: () => setState(() => _vsComputer = true),
-                      ),
+                    choice(Strings.computerPlayersLabel, [
+                      for (var n = 0; n <= _mostComputers; n++)
+                        GameButton(
+                          key: ValueKey('computers-$n'),
+                          label: '$n',
+                          width: layout.px('levelButton'),
+                          kind: kind(n == _computers),
+                          onPressed: () => _set(computers: n),
+                        ),
                     ]),
                 ],
               ),
@@ -251,7 +263,7 @@ class _NewGameScreenState extends State<NewGameScreen> {
                 children: [for (var i = 0; i < _people; i++) named(i)],
               ),
               sectionGap,
-              if (_vsComputer) ...[
+              if (_computers > 0) ...[
                 choice(Strings.difficulty, [
                   for (var l = 1; l <= _levels; l++)
                     GameButton(

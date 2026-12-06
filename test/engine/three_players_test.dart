@@ -96,14 +96,13 @@ void main() {
   group('HP loss', () {
     test('last place loses the round\'s whole loss, second place a share',
         () {
-      expect(second, (full * t.secondPlaceDamageShare).floor());
+      expect(second, (full * t.secondPlaceDamageShare).round());
       expect(second, greaterThan(0));
       expect(second, lessThan(full));
-      // A fifth, rounded down: 1 HP in rounds 1 to 5, 2 HP from round 6,
-      // 3 HP from round 11.
-      expect([
-        for (final r in [1, 5, 6, 10, 11, 12]) t.damageShareForRound(r, 1, 3)
-      ], [1, 1, 2, 2, 3, 3]);
+      // A third, rounded to the nearest whole number, of 5, 6, 7, 8 ... HP.
+      expect(t.damageShareRounding, Rounding.nearest);
+      expect([for (var r = 1; r <= 13; r++) t.damageShareForRound(r, 1, 3)],
+          [2, 2, 2, 3, 3, 3, 4, 4, 4, 5, 5, 5, 6]);
       // The lowest score loses what the loser of a two-player game loses.
       expect(t.damageShareForRound(1, 2, 3), t.damageShareForRound(1, 1, 2));
       final e = newEngine(names: _three);
@@ -126,13 +125,17 @@ void main() {
     });
 
     test('a share that is not a whole number rounds as the tuning says', () {
-      expect(t.damageShareRoundsUp, isFalse);
-      for (final (up, share) in [(true, 3), (false, 2)]) {
+      // Half of 5 HP is 2.5: a half goes up, as a score's half point does.
+      for (final (how, share) in [
+        (Rounding.nearest, 3),
+        (Rounding.up, 3),
+        (Rounding.down, 2),
+      ]) {
         final odd = Tuning.fromJson({
           ...t.toJson(),
           'damageByRound': [5],
           'secondPlaceDamageShare': 0.5,
-          'damageShareRoundsUp': up,
+          'damageShareRounding': how.name,
         });
         expect(odd.damageShareForRound(1, 0, 3), 0);
         expect(odd.damageShareForRound(1, 1, 3), share);
@@ -141,6 +144,10 @@ void main() {
         expect(odd.damageShareForRound(1, 1, 2), 5);
         // An even loss halves exactly.
         expect(odd.damageShareForRound(2, 1, 3), 3);
+        // A fifth of 6 HP is 1.2: down to 1, or up to 2.
+        final fifth = Tuning.fromJson(
+            {...odd.toJson(), 'secondPlaceDamageShare': 0.2});
+        expect(fifth.damageShareForRound(2, 1, 3), how == Rounding.up ? 2 : 1);
       }
     });
 
