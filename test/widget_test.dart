@@ -401,6 +401,72 @@ void main() {
     expect(find.textContaining('Pass to'), findsOneWidget);
   });
 
+  testWidgets(
+      'draft: choosing an item moves nothing, and a short screen shrinks the '
+      'draft to fit', (tester) async {
+    final assets = _testAssets();
+    final e = _engine(assets);
+    for (var round = 1; round <= assets.tuning.draftRounds.first; round++) {
+      for (var turn = 0; turn < 2; turn++) {
+        e.beginTurn();
+        e.endShop();
+        e.pass();
+      }
+      e.continueFromShowdown();
+    }
+    final offers = List.of(e.state.draft!.offers);
+    await SaveStore().saveGame(e.state);
+
+    // A tablet, then a phone lying on its side (short: the test's wide
+    // font makes every item text several lines long).
+    for (final size in const [Size(1180, 820), Size(930, 327)]) {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(ForgewordApp(
+          key: ValueKey(size), assets: assets, store: SaveStore()));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(Strings.continueGame));
+      await tester.pumpAndSettle();
+
+      // Everything is on the screen, down to the buttons.
+      final take = find.text(Strings.take);
+      final heading = find.text(Strings.draftHeading);
+      expect(tester.getRect(take).bottom, lessThanOrEqualTo(size.height));
+      expect(tester.getRect(heading).top, greaterThanOrEqualTo(0));
+      // Choosing each item in turn moves neither the items nor the
+      // heading, and the buttons stay at their height (they move sideways
+      // as Take gets the item's name).
+      final headingAt = tester.getRect(heading);
+      final seeTiles = tester.getRect(find.text(Strings.seeMyTiles)).top;
+      final itemsAt = [
+        for (final id in offers) tester.getRect(find.byKey(ValueKey('draft-$id'))),
+      ];
+      for (final id in offers) {
+        await tester.tap(find.byKey(ValueKey('draft-$id')));
+        await tester.pumpAndSettle();
+        expect(
+            find.text(Strings.itemSummary(
+                Strings.itemName(id),
+                Strings.itemText(assets.items.firstWhere((d) => d.id == id),
+                    t: assets.tuning))),
+            findsOneWidget);
+        expect(tester.getRect(heading), headingAt, reason: id);
+        expect(tester.getRect(find.text(Strings.seeMyTiles)).top, seeTiles,
+            reason: id);
+        // (To a hair: the chosen item swells for a moment and settles.)
+        for (final (i, o) in offers.indexed) {
+          final at = tester.getRect(find.byKey(ValueKey('draft-$o')));
+          expect(at.top, closeTo(itemsAt[i].top, 0.01), reason: id);
+          expect(at.left, closeTo(itemsAt[i].left, 0.01), reason: id);
+          expect(at.height, closeTo(itemsAt[i].height, 0.01), reason: id);
+        }
+        final button = find.text(Strings.takeItem(Strings.itemName(id)));
+        expect(tester.getRect(button).bottom, lessThanOrEqualTo(size.height));
+      }
+    }
+  });
+
   testWidgets('an item for sale: tap, read what it does, buy; into the tray',
       (tester) async {
     _landscape(tester);
@@ -2255,8 +2321,10 @@ void main() {
         case Phase.showdown:
           c.continueFromShowdown();
         case Phase.draft:
+          // The computer players that pick before Ann have picked.
           expect(c.isBotPicking, isFalse);
           expect(c.state.draft!.picker, 0);
+          expect(c.state.draft!.taken.length, c.state.draft!.order.indexOf(0));
           annPicked = true;
           c.chooseDraftItem(c.state.draft!.remaining.first);
           c.takeDraftItem();
@@ -2267,12 +2335,15 @@ void main() {
     await tester.pumpAndSettle();
     expect(annPicked, isTrue);
     expect(c.state.round, draftRound + 1);
-    // One item each from the first draft.
+    // The draft is over (those that pick after Ann picked too), and each
+    // player has an item from it (a computer player may also have bought
+    // one in its shop).
+    expect(c.state.draft, isNull);
     expect([
       for (final p in players)
         p.itemTray.length +
             p.ownedTiles.fold<int>(0, (n, x) => n + x.items.length),
-    ], [1, 1, 1]);
+    ], everyElement(greaterThanOrEqualTo(1)));
   });
 
   testWidgets('the computer drafts, resumes without a curtain and rematches',
@@ -2401,8 +2472,12 @@ void main() {
           expect(r.overlaps(tester.getRect(end)), isFalse,
               reason: '$id covers End tutorial');
         }
+        // (Once an item is chosen. Before that the line is only a hint,
+        // and the draft keeps room for the longest item text, which in
+        // the test's wide font leaves no free place for a long step.)
         final summary = find.byKey(const ValueKey('chosen-item-text'));
-        if (summary.evaluate().isNotEmpty) {
+        if (summary.evaluate().isNotEmpty &&
+            tester.widget<Text>(summary).data != Strings.draftChoose) {
           expect(r.overlaps(tester.getRect(summary)), isFalse,
               reason: '$id covers what the item does');
         }
@@ -2601,7 +2676,16 @@ void main() {
         contains('Brackets adds points instead'));
     await next('draftAdds');
     await reach('draftChoose');
+    // Choosing an item moves nothing up or down, and the buttons stay on
+    // the screen.
+    final itemTop = tester.getRect(_keyed('draft-').first).top;
+    final buttonTop = tester.getRect(find.text(Strings.seeMyTiles)).top;
     await tap(_keyed('draft-').first);
+    expect(tester.getRect(_keyed('draft-').first).top, closeTo(itemTop, 0.01));
+    expect(tester.getRect(find.text(Strings.seeMyTiles)).top,
+        closeTo(buttonTop, 0.01));
+    expect(tester.getRect(find.text(Strings.seeMyTiles)).bottom,
+        lessThanOrEqualTo(tester.view.physicalSize.height));
     await tapStep('draftTake', TutorialIds.draftTake);
 
     // Round 4: the locked shop kept the K; a word of the player's own.

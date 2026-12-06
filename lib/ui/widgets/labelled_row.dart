@@ -19,6 +19,23 @@ double lineHeightOf(BuildContext context, String text, TextStyle style) {
   return height;
 }
 
+/// Height of [text] in [style] when it wraps at [maxWidth], as a `Text`
+/// in [context] draws it.
+double textHeightOf(
+    BuildContext context, String text, TextStyle style, double maxWidth) {
+  final painter = TextPainter(
+    text: TextSpan(text: text, style: DefaultTextStyle.of(context).style.merge(style)),
+    textDirection: Directionality.of(context),
+    textAlign: TextAlign.center,
+    textScaler: MediaQuery.textScalerOf(context),
+    textHeightBehavior: DefaultTextStyle.of(context).textHeightBehavior ??
+        DefaultTextHeightBehavior.maybeOf(context),
+  )..layout(maxWidth: maxWidth);
+  final height = painter.height;
+  painter.dispose();
+  return height;
+}
+
 /// A row of tiles with its name on the left: the shop's Shop, Bag, Drawn
 /// and Items rows, and the rows of See my tiles.
 ///
