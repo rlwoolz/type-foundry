@@ -10,6 +10,7 @@ import '../strings.dart';
 import '../theme/game_layout.dart';
 import '../theme/game_theme.dart';
 import '../widgets/game_button.dart';
+import '../widgets/table_background.dart';
 import 'game_screen.dart';
 
 /// Choose how many play (two or three) and how many of them the computer
@@ -212,7 +213,7 @@ class _NewGameScreenState extends State<NewGameScreen> {
 
     return Scaffold(
       backgroundColor: theme.table,
-      body: Center(
+      body: TableBackground(child: Center(
         child: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -301,7 +302,7 @@ class _NewGameScreenState extends State<NewGameScreen> {
             ],
           ),
         ),
-      ),
+      )),
     );
   }
 }

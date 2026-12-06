@@ -7,7 +7,14 @@ enum GameButtonKind { primary, secondary }
 
 /// The game's button, one size everywhere (theme sizes `buttonHeight`,
 /// `buttonPadding`, `buttonText`). Disabled when [onPressed] is null.
-class GameButton extends StatelessWidget {
+///
+/// A button that can be pressed stands a little above the table: its face
+/// is lit from above and it has a lower edge in a darker shade (theme sizes
+/// `buttonEdge`, `buttonEdgeShade`, `buttonFaceTop`, `buttonFaceBottom`).
+/// While pressed, the face moves down onto the edge. A disabled button is
+/// flat. The edge is drawn below the button's own box, so it changes no
+/// layout.
+class GameButton extends StatefulWidget {
   const GameButton({
     super.key,
     required this.label,
@@ -24,17 +31,24 @@ class GameButton extends StatelessWidget {
   final double? width;
 
   @override
+  State<GameButton> createState() => _GameButtonState();
+}
+
+class _GameButtonState extends State<GameButton> {
+  bool _down = false;
+
+  @override
   Widget build(BuildContext context) {
     final layout = GameLayout.of(context);
     final theme = context.gameTheme;
-    final enabled = onPressed != null;
+    final enabled = widget.onPressed != null;
 
     final Color fill;
     final Color text;
     if (!enabled) {
       fill = theme.color('buttonDisabled');
       text = theme.color('buttonDisabledText');
-    } else if (kind == GameButtonKind.primary) {
+    } else if (widget.kind == GameButtonKind.primary) {
       fill = theme.button;
       text = theme.buttonText;
     } else {
@@ -42,26 +56,48 @@ class GameButton extends StatelessWidget {
       text = theme.color('buttonSecondaryText');
     }
     final radius = BorderRadius.circular(layout.px('buttonRadius'));
+    // How far the face stands above its edge now.
+    final edge = enabled ? layout.px('buttonEdge') : 0.0;
+    final raised = enabled && _down ? 0.0 : edge;
 
-    return Material(
-      color: fill,
-      borderRadius: radius,
-      child: InkWell(
-        borderRadius: radius,
-        onTap: onPressed,
-        child: Container(
-          width: width,
-          height: layout.px('buttonHeight'),
-          padding:
-              EdgeInsets.symmetric(horizontal: layout.px('buttonPadding')),
-          // widthFactor 1: as wide as the label, not the whole parent.
-          child: Center(
-            widthFactor: 1,
-            child: Text(
-              label,
-              maxLines: 1,
-              style: layout.textStyle('buttonText', text,
-                  weight: FontWeight.bold),
+    return Transform.translate(
+      offset: Offset(0, edge - raised),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: enabled ? null : fill,
+          gradient: enabled ? theme.face(fill, 'buttonFace') : null,
+          borderRadius: radius,
+          boxShadow: [
+            if (raised > 0)
+              BoxShadow(
+                color: GameTheme.shade(fill, theme.size('buttonEdgeShade')),
+                offset: Offset(0, raised),
+              ),
+          ],
+        ),
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            borderRadius: radius,
+            onTap: widget.onPressed,
+            onHighlightChanged: (down) {
+              if (mounted) setState(() => _down = down);
+            },
+            child: Container(
+              width: widget.width,
+              height: layout.px('buttonHeight'),
+              padding:
+                  EdgeInsets.symmetric(horizontal: layout.px('buttonPadding')),
+              // widthFactor 1: as wide as the label, not the whole parent.
+              child: Center(
+                widthFactor: 1,
+                child: Text(
+                  widget.label,
+                  maxLines: 1,
+                  style: layout.textStyle('buttonText', text,
+                      weight: FontWeight.bold),
+                ),
+              ),
             ),
           ),
         ),

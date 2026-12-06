@@ -26,7 +26,17 @@ class TopBar extends StatelessWidget {
 
     return Container(
       height: layout.px('topBarHeight'),
-      color: theme.panel,
+      // A bar lit from above, with a lower edge that sets it off from the
+      // table.
+      decoration: BoxDecoration(
+        gradient: theme.face(theme.panel, 'topBarFace'),
+        boxShadow: [
+          BoxShadow(
+            color: GameTheme.shade(theme.panel, theme.size('topBarEdgeShade')),
+            offset: Offset(0, layout.px('topBarEdge')),
+          ),
+        ],
+      ),
       padding: EdgeInsets.symmetric(horizontal: layout.px('padding')),
       child: Row(
         children: [

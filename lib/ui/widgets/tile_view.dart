@@ -139,22 +139,28 @@ class TileView extends StatelessWidget {
           height: 1.0,
         );
 
+    // A plain face is lit from above; a metal face keeps its own sheen.
+    final plain = metal == null
+        ? theme.tileFill(rarityId)
+        : (metal.length == 1 ? metal.single : null);
+
     Widget tile = Container(
       width: s,
       height: s,
       decoration: BoxDecoration(
-        color: metal == null
-            ? theme.tileFill(rarityId)
-            : (metal.length == 1 ? metal.single : null),
-        gradient: metal == null || metal.length == 1
-            ? null
+        gradient: plain != null
+            ? theme.face(plain, 'tileFace')
             : LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: metal),
+                colors: metal!),
         borderRadius: BorderRadius.circular(theme.size('tileRadius') * s),
         border: Border.all(color: borderColor, width: border),
         boxShadow: [
+          // The tile is a piece with some thickness: a short shadow on the
+          // table and, over it, a lower edge in a darker shade of the
+          // border.
+          ...tileDepth(theme, s, borderColor),
           if (ringWidth > 0)
             BoxShadow(color: theme.highlight, spreadRadius: ringWidth),
           if (glow > 0)
@@ -220,6 +226,27 @@ class TileView extends StatelessWidget {
   }
 }
 
+/// What makes a square piece of [size] look thick: its shadow on the table,
+/// then its lower edge, a darker shade of [border]. Letter tiles and item
+/// tiles share it (amounts from the theme; 0 switches a part off).
+List<BoxShadow> tileDepth(GameTheme theme, double size, Color border) {
+  final edge = theme.size('tileEdge') * size;
+  final drop = theme.size('tileShadowDrop') * size;
+  return [
+    if (drop > 0)
+      BoxShadow(
+        color: theme.color('tileShadow'),
+        offset: Offset(0, drop),
+        blurRadius: theme.size('tileShadowBlur') * size,
+      ),
+    if (edge > 0)
+      BoxShadow(
+        color: GameTheme.shade(border, theme.size('tileEdgeShade')),
+        offset: Offset(0, edge),
+      ),
+  ];
+}
+
 /// A row of small squares, one per item slot: the item's picture for each
 /// attached item, an outline for each free slot.
 class _SlotMarks extends StatelessWidget {
@@ -269,7 +296,8 @@ class _SlotMarks extends StatelessWidget {
   }
 }
 
-/// An empty place where a tile can go.
+/// An empty place where a tile can go: sunken into the table, darker at
+/// the top where the rim casts its shadow.
 class TileSlot extends StatelessWidget {
   const TileSlot({super.key, this.size});
 
@@ -284,6 +312,11 @@ class TileSlot extends StatelessWidget {
       width: s,
       height: s,
       decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [theme.color('slotTop'), theme.color('slotBottom')],
+        ),
         borderRadius: BorderRadius.circular(theme.size('tileRadius') * s),
         border: Border.all(
             color: theme.color('slot'), width: theme.size('slotBorder') * s),

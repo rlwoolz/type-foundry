@@ -35,6 +35,7 @@ class HpBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final layout = GameLayout.of(context);
     final theme = context.gameTheme;
+    final radius = BorderRadius.circular(layout.px('hpBarRadius'));
 
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: (from ?? hp).toDouble(), end: hp.toDouble()),
@@ -66,15 +67,36 @@ class HpBar extends StatelessWidget {
                 ],
               ),
             ),
+            // A sunken track with round ends (darker at the top, where its
+            // rim casts a shadow) and a fill lit from above.
             Container(
               width: layout.px('hpBarWidth'),
               height: layout.px('hpBarHeight'),
-              color: theme.color('hpBack'),
+              clipBehavior: Clip.antiAlias,
+              decoration: BoxDecoration(
+                borderRadius: radius,
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    GameTheme.shade(
+                        theme.color('hpBack'), theme.size('hpTrackTop')),
+                    theme.color('hpBack'),
+                  ],
+                ),
+              ),
               alignment: Alignment.centerLeft,
               child: FractionallySizedBox(
                 widthFactor: fraction,
                 heightFactor: 1,
-                child: ColoredBox(color: colourFor(theme, shown, fraction)),
+                child: DecoratedBox(
+                  key: const ValueKey('hp-fill'),
+                  decoration: BoxDecoration(
+                    borderRadius: radius,
+                    gradient: theme.face(
+                        colourFor(theme, shown, fraction), 'hpFace'),
+                  ),
+                ),
               ),
             ),
           ],

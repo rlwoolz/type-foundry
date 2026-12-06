@@ -9,6 +9,7 @@ import '../tutorial/tutorial_director.dart';
 import '../tutorial/tutorial_layer.dart';
 import '../widgets/confirm_dialog.dart';
 import '../widgets/motion.dart';
+import '../widgets/table_background.dart';
 import 'bot_turn_screen.dart';
 import 'curtain_screen.dart';
 import 'draft_screen.dart';
@@ -111,7 +112,7 @@ class _GameScreenState extends State<GameScreen> {
 
     return Scaffold(
       backgroundColor: context.gameTheme.table,
-      body: ListenableBuilder(
+      body: TableBackground(child: ListenableBuilder(
         listenable: c,
         builder: (context, _) {
           final s = c.state;
@@ -126,7 +127,7 @@ class _GameScreenState extends State<GameScreen> {
             child: _screen(c, curtain, toMenu),
           );
         },
-      ),
+      )),
     );
   }
 

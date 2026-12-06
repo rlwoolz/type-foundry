@@ -10,6 +10,7 @@ import '../theme/game_theme.dart';
 import '../widgets/game_button.dart';
 import '../widgets/scroll_area.dart';
 import '../widgets/tile_view.dart';
+import '../widgets/table_background.dart';
 
 /// Pick the look (each theme shown as a little sample of itself), turn
 /// sound on or off, and set the turn timer. Changes apply at once and are
@@ -60,7 +61,7 @@ class SettingsScreen extends StatelessWidget {
 
         return Scaffold(
           backgroundColor: theme.table,
-          body: SafeArea(
+          body: TableBackground(child: SafeArea(
             child: ScrollArea(
               builder: (context, controller) => scrolling(
                 controller,
@@ -155,7 +156,7 @@ class SettingsScreen extends StatelessWidget {
                 ),
               ),
             ),
-          ),
+          )),
         );
       },
     );

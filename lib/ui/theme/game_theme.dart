@@ -100,6 +100,21 @@ class GameTheme extends ThemeExtension<GameTheme> {
       ? size('tileBorder')
       : starBorderWidths[star.clamp(0, starBorderWidths.length - 1)];
 
+  /// [c] made lighter (an [amount] above 0 mixes in white) or darker (below
+  /// 0, black): how the theme derives the lit top of a face, its shaded
+  /// bottom and its lower edge from one colour.
+  static Color shade(Color c, double amount) => amount >= 0
+      ? Color.lerp(c, const Color(0xFFFFFFFF), amount)!
+      : Color.lerp(c, const Color(0xFF000000), -amount)!;
+
+  /// A face lit from above: [c] from its `<key>Top` shade down to its
+  /// `<key>Bottom` shade (theme sizes).
+  LinearGradient face(Color c, String key) => LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [shade(c, size('${key}Top')), shade(c, size('${key}Bottom'))],
+      );
+
   /// A size in layout units (multiply by GameLayout.unit for pixels).
   double size(String key) {
     final s = sizes[key];

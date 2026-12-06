@@ -11,6 +11,7 @@ import '../theme/game_theme.dart';
 import '../widgets/game_button.dart';
 import '../widgets/motion.dart';
 import '../widgets/tile_view.dart';
+import '../widgets/table_background.dart';
 import 'game_screen.dart';
 import 'how_to_play_screen.dart';
 import 'new_game_screen.dart';
@@ -156,7 +157,7 @@ class _TitleScreenState extends State<TitleScreen> with RouteAware {
 
     return Scaffold(
       backgroundColor: theme.table,
-      body: Center(
+      body: TableBackground(child: Center(
         child: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -208,7 +209,7 @@ class _TitleScreenState extends State<TitleScreen> with RouteAware {
             ],
           ),
         ),
-      ),
+      )),
     );
   }
 

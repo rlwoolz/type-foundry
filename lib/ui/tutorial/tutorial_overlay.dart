@@ -221,6 +221,13 @@ class _Bubble extends StatelessWidget {
             color: theme.color('tutorialRing'),
             width: layout.px('tutorialRing'),
           ),
+          boxShadow: [
+            BoxShadow(
+              color: theme.color('shadow'),
+              blurRadius: layout.px('panelShadowBlur'),
+              offset: Offset(0, layout.px('panelShadowDrop')),
+            ),
+          ],
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,

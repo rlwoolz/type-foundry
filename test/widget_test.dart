@@ -1588,9 +1588,14 @@ void main() {
           as BoxDecoration;
     }
 
+    // A plain face is its rarity colour, lit from above; it has a lower
+    // edge and a shadow, like every tile.
+    List<Color> lit(Color c) =>
+        assets.theme.face(c, 'tileFace').colors;
     final plain = await face(0);
-    expect(plain.color, assets.theme.tileFill(assets.tuning.rarities.last.id));
-    expect(plain.gradient, isNull);
+    expect((plain.gradient! as LinearGradient).colors,
+        lit(assets.theme.tileFill(assets.tuning.rarities.last.id)));
+    expect(plain.boxShadow, hasLength(2));
     for (var star = 1; star < assets.tuning.stars.length; star++) {
       final metal = await face(star);
       expect((metal.gradient! as LinearGradient).colors,
@@ -1598,7 +1603,8 @@ void main() {
       expect(metal.color, isNull);
     }
     // A starter is always the starter colour.
-    expect((await face(1, starter: true)).color, assets.theme.starterTile);
+    expect(((await face(1, starter: true)).gradient! as LinearGradient).colors,
+        lit(assets.theme.starterTile));
   });
 
   testWidgets('forging a letter\'s first Silver grows the tile draw',

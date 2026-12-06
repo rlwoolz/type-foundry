@@ -8,6 +8,7 @@ import '../theme/game_theme.dart';
 import '../widgets/game_button.dart';
 import '../widgets/help_tables.dart';
 import '../widgets/scroll_area.dart';
+import '../widgets/table_background.dart';
 
 /// The rules, with numbers taken from the current tuning, and a way into
 /// the tutorial.
@@ -66,7 +67,7 @@ class _HowToPlayScreenState extends State<HowToPlayScreen> {
 
     return Scaffold(
       backgroundColor: theme.table,
-      body: SafeArea(
+      body: TableBackground(child: SafeArea(
         // The text keeps to a centred column; the list under the buttons
         // fills the screen's width, so the wheel, a drag and the scrollbar
         // work anywhere on it.
@@ -156,7 +157,7 @@ class _HowToPlayScreenState extends State<HowToPlayScreen> {
             );
           },
         ),
-      ),
+      )),
     );
   }
 }

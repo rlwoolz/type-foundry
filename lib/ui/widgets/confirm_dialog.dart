@@ -89,6 +89,9 @@ class GameDialog extends StatelessWidget {
     final gap = layout.px('tileGap');
     return Dialog(
       backgroundColor: theme.panel,
+      // A shadow lifts the dialog off the dimmed screen.
+      elevation: layout.px('dialogElevation'),
+      shadowColor: theme.color('dialogShadow'),
       insetPadding: EdgeInsets.all(pad),
       constraints: const BoxConstraints(),
       shape: RoundedRectangleBorder(

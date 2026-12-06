@@ -8,6 +8,7 @@ import '../theme/game_theme.dart';
 import '../theme/item_glyphs.dart';
 import 'labelled_row.dart';
 import 'peek.dart';
+import 'tile_view.dart' show tileDepth;
 
 /// An item's picture: the theme's image for it if there is one, otherwise
 /// the default drawing (see item_glyphs.dart).
@@ -99,13 +100,16 @@ class ItemTile extends StatelessWidget {
       height: s,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: theme.color('item'),
+        gradient: theme.face(theme.color('item'), 'itemFace'),
         borderRadius: BorderRadius.circular(theme.size('itemTileRadius') * s),
         border: Border.all(
           color: selected ? theme.highlight : theme.color('itemEdge'),
           width: theme.size(selected ? 'itemTileBorderSelected' : 'itemTileBorder') *
               s,
         ),
+        // A piece with thickness, like a letter tile.
+        boxShadow: tileDepth(theme, s,
+            selected ? theme.highlight : theme.color('itemEdge')),
       ),
       child: ItemIcon(itemId: itemId, size: theme.size('itemIcon') * s),
     );
@@ -251,6 +255,13 @@ class ItemPeekCard extends StatelessWidget {
           borderRadius: BorderRadius.circular(layout.px('panelRadius')),
           border: Border.all(
               color: theme.color('peekEdge'), width: layout.px('peekBorder')),
+          boxShadow: [
+            BoxShadow(
+              color: theme.color('shadow'),
+              blurRadius: layout.px('panelShadowBlur'),
+              offset: Offset(0, layout.px('panelShadowDrop')),
+            ),
+          ],
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
