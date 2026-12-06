@@ -786,7 +786,7 @@ abstract final class Strings {
     'full_stop': 'Full Stop',
     'magnet': 'Magnet',
     'twin': 'Ampersand',
-    'bridge': 'Rivet',
+    'bridge': 'Bridge',
     'short_hand': 'Shorthand',
     'mirror': 'Ligature',
     'bookmark': 'Bookmark',

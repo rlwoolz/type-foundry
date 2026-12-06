@@ -231,7 +231,7 @@ void main() {
     expect(Strings.itemText(book['twin']!, t: t), endsWith('4.'));
     // The spelling screen names the item by its name on screen.
     expect(Strings.itemName('lucky'), 'Horseshoe');
-    expect(Strings.itemName('bridge'), 'Rivet');
+    expect(Strings.itemName('bridge'), 'Bridge');
     expect(Strings.wordScoreLucky('LEARN', 12),
         'LEARN scores 12, or more if Horseshoe brings luck');
     expect(rule, contains('Brackets beside a Double Strike tile adds +2 to it, '

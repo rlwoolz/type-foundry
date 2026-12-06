@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:material_ui/material_ui.dart';
 
 /// The default picture for each item, drawn in one colour on the item tile.
@@ -48,7 +46,7 @@ const Map<String, ItemGlyph> itemGlyphs = {
   'twin': TextGlyph('&', scale: 0.9),
   'pair': IconGlyph(Icons.control_point_duplicate),
   'ditto': IconGlyph(Icons.format_quote),
-  'bridge': PaintedGlyph(paintRivet),
+  'bridge': IconGlyph(Icons.join_inner),
   'short_hand': IconGlyph(Icons.short_text),
   'mirror': TextGlyph('æ', scale: 0.9),
   'mirror_best': IconGlyph(Icons.flip),
@@ -101,36 +99,6 @@ void paintHorseshoe(Canvas canvas, Size size, Color color) {
     }
   }
   canvas.restore();
-}
-
-/// A rivet seen from the side: two plates that overlap, held together by
-/// a rivet with a round head above and a flatter one below.
-void paintRivet(Canvas canvas, Size size, Color color) {
-  final s = size.shortestSide;
-  final left = (size.width - s) / 2, top = (size.height - s) / 2;
-  double x(double f) => left + s * f;
-  double y(double f) => top + s * f;
-  final fill = Paint()
-    ..color = color
-    ..isAntiAlias = true;
-  final corner = Radius.circular(s * 0.02);
-
-  // The upper plate reaches in from the left, the lower one from the right.
-  canvas.drawRRect(
-      RRect.fromLTRBR(x(0.02), y(0.37), x(0.72), y(0.49), corner), fill);
-  canvas.drawRRect(
-      RRect.fromLTRBR(x(0.28), y(0.59), x(0.98), y(0.71), corner), fill);
-  // The shank, through both plates.
-  canvas.drawRect(Rect.fromLTRB(x(0.41), y(0.48), x(0.59), y(0.60)), fill);
-  // The head, a dome on the upper plate.
-  canvas.drawArc(
-      Rect.fromCircle(center: Offset(x(0.5), y(0.38)), radius: s * 0.26),
-      math.pi, math.pi, true, fill);
-  // The tail, a flatter dome under the lower plate.
-  canvas.drawArc(
-      Rect.fromCenter(
-          center: Offset(x(0.5), y(0.70)), width: s * 0.40, height: s * 0.30),
-      0, math.pi, true, fill);
 }
 
 /// An apple, as on a teacher's desk: a round body with a dip at the top
