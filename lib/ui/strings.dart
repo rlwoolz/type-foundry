@@ -45,7 +45,7 @@ abstract final class Strings {
   /// screen, so no two tiles of one colour sit side by side. Keep in step
   /// with the title when renaming.
   static const titleStarterLetters = 'OD';
-  static const tagline = 'A word battle for two or three';
+  static const tagline = 'A battle of words and mettle';
 
   /// Display names for star index 0, 1, 2.
   static const starNames = ['Lead', 'Silver', 'Gold'];
