@@ -336,7 +336,10 @@ void main() {
       expect(e.damageFor(15, 10), base);
       expect(e.damageFor(20, 10), base + 3);
       expect(e.damageFor(30, 10), base + 6);
-      expect(e.damageFor(5, 0), base + 6);
+      expect(e.damageFor(49, 10), base + 6);
+      expect(e.damageFor(50, 10), base + 9);
+      // A pass scores 0: the biggest bonus.
+      expect(e.damageFor(5, 0), base + 9);
       // Twice the score, but less than the minimum lead apart.
       expect(e.damageFor(6, 3), base);
       expect(e.damageFor(4, 0), base);

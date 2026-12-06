@@ -110,6 +110,23 @@ class GameTheme extends ThemeExtension<GameTheme> {
   Duration duration(String key) =>
       Duration(milliseconds: durationsMs[key] ?? 0);
 
+  /// The key a value that grows with a level (1, 2, 3, …) is stored under
+  /// in [map]: `<key><level>`, or that of the highest level below it the
+  /// theme gives; level 1 is [key] itself.
+  static String _levelKey(Map<String, Object> map, String key, int level) {
+    for (var l = level; l > 1; l--) {
+      if (map.containsKey('$key$l')) return '$key$l';
+    }
+    return key;
+  }
+
+  /// [size] for a [level] (see [_levelKey]): `bigWinForce`, `bigWinForce2`…
+  double levelSize(String key, int level) => size(_levelKey(sizes, key, level));
+
+  /// [duration] for a [level] (see [_levelKey]).
+  Duration levelDuration(String key, int level) =>
+      duration(_levelKey(durationsMs, key, level));
+
   /// Full asset path for an optional image, or null if the theme has none.
   String? imagePath(String key, {int? index}) {
     dynamic v = images[key];

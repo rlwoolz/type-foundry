@@ -146,11 +146,16 @@ class Bump extends StatefulWidget {
     required this.trigger,
     required this.child,
     this.style = BumpStyle.swell,
+    this.strength = 1.0,
   });
 
   final Object? trigger;
   final Widget child;
   final BumpStyle style;
+
+  /// Multiplies the theme's amount (`bumpScale`, `shakeAmount`): a bigger
+  /// event moves more.
+  final double strength;
 
   @override
   State<Bump> createState() => _BumpState();
@@ -191,10 +196,12 @@ class _BumpState extends State<Bump> with SingleTickerProviderStateMixin {
         final wave = t >= 1.0 ? 0.0 : math.sin(math.pi * t);
         return switch (widget.style) {
           BumpStyle.swell => Transform.scale(
-              scale: 1.0 + theme.size('bumpScale') * wave, child: child),
+              scale: 1.0 + theme.size('bumpScale') * widget.strength * wave,
+              child: child),
           BumpStyle.shake => Transform.translate(
               offset: Offset(
                   layout.px('shakeAmount') *
+                      widget.strength *
                       wave *
                       math.sin(math.pi * 2 * theme.size('shakeWaves') * t),
                   0),

@@ -66,9 +66,31 @@ void main() {
       expect(text, contains('6 HP in rounds 1 to 3'));
       expect(text, contains('15 HP in rounds 10 to 12'));
       expect(text, contains('From round 13 on, the loss grows by 3 HP each round.'));
-      expect(text, contains('A big win costs the loser more: 3 extra HP if the winner scored at least 2 times'));
-      expect(text, contains('6 extra HP if the winner scored at least 3 '));
+      expect(
+          text,
+          contains('A win by many points costs the loser extra HP. '
+              'A big win is a score at least 2 times the loser\'s score, '
+              'and it costs 3 extra HP. '
+              'A huge win is a score at least 3 times the loser\'s score, '
+              'and it costs 6 extra HP. '
+              'A crushing win is a score at least 5 times the loser\'s '
+              'score, and it costs 9 extra HP. '
+              'The loser loses this extra HP only if the two scores are at '
+              'least 5 points apart. '
+              'A pass scores 0 points, so a win of at least 5 points against '
+              'a pass is a crushing win. '
+              'In a tie, nobody loses HP.'));
       expect(text.contains('points apart'), t.marginMinDifference > 0);
+      // The names, by how big the win is; a level past the last name keeps
+      // the last name.
+      expect([for (var l = 1; l <= 4; l++) Strings.winName(l)],
+          ['Big win', 'Huge win', 'Crushing win', 'Crushing win']);
+      expect(Strings.bigWinDamage(9, 3), 'Crushing win −9');
+      expect(Strings.bigWinLine('Kai', 5.0, 9, 3),
+          'Crushing win: at least 5 times as many points. Kai loses 9 extra HP.');
+      final open = Tuning.fromJson({...t.toJson(), 'marginMinDifference': 0});
+      expect(Strings.damageRule(open),
+          contains('so any win against a pass is a crushing win.'));
 
       final gated =
           Tuning.fromJson({...t.toJson(), 'marginMinDifference': 5});

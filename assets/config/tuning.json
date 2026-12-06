@@ -22,7 +22,8 @@
   "damageGrowthAfterSchedule": 3,
   "marginBonuses": [
     { "ratio": 2.0, "bonus": 3 },
-    { "ratio": 3.0, "bonus": 6 }
+    { "ratio": 3.0, "bonus": 6 },
+    { "ratio": 5.0, "bonus": 9 }
   ],
   "marginMinDifference": 5,
 

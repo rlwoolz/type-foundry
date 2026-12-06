@@ -49,6 +49,10 @@ const _bonusWait = 'bonusDamagePause';
 /// the two words and the result. The loser's HP bar shakes as it drops by
 /// the round's damage. After a big win it shakes and drops a second time,
 /// by the extra damage, with a "Big win" label and a line that says why.
+/// The bigger the win (big, huge, crushing: [Tuning.marginLevelFor]), the
+/// longer the pause before it, the larger the label and the harder the
+/// shake (the theme's `bonusDamagePause`, `bigWinLabelScale`, `bigWinForce`,
+/// each with a number for the level).
 class ShowdownScreen extends StatefulWidget {
   const ShowdownScreen({super.key, required this.controller});
 
@@ -84,6 +88,16 @@ class _ShowdownScreenState extends State<ShowdownScreen> {
           0,
           _result.damage -
               widget.controller.state.tuning.damageForRound(_result.round));
+
+  /// How big the win was: 1 for the smallest margin bonus (also for a
+  /// result whose bonus the rules no longer have), 0 with no extra damage.
+  late final int _level = _bonus <= 0
+      ? 0
+      : math.max(
+          1,
+          widget.controller.state.tuning.marginLevelFor(
+              _result.scores[_result.winner!].total,
+              _result.scores[_result.loser!].total));
 
   late final List<_Beat> _beats = [
     for (final (n, p) in _result.order.indexed)
@@ -126,7 +140,10 @@ class _ShowdownScreenState extends State<ShowdownScreen> {
   void _scheduleNext() {
     if (_done) return;
     final theme = context.gameTheme;
-    final wait = theme.duration(_beats[_revealed].wait);
+    final key = _beats[_revealed].wait;
+    final wait = key == _bonusWait
+        ? theme.levelDuration(key, _level)
+        : theme.duration(key);
     _timer = Timer(wait, () {
       if (!mounted) return;
       setState(() {
@@ -235,10 +252,13 @@ class _ShowdownScreenState extends State<ShowdownScreen> {
         final tier = state.tuning
             .marginTierFor(r.scores[winner].total, r.scores[loser].total);
         bigWinText = tier == null
-            ? Strings.bigWinDamage(_bonus)
-            : Strings.bigWinLine(state.players[loser].name, tier.ratio, _bonus);
+            ? Strings.bigWinDamage(_bonus, _level)
+            : Strings.bigWinLine(
+                state.players[loser].name, tier.ratio, _bonus, _level);
       }
     }
+
+    final force = theme.levelSize('bigWinForce', math.max(1, _level));
 
     Widget hpBar(int i) {
       // The loser's HP after each stage of the damage.
@@ -259,13 +279,21 @@ class _ShowdownScreenState extends State<ShowdownScreen> {
       if (r.loser != i) return bar;
       final style =
           layout.textStyle('bodyText', theme.danger, weight: FontWeight.bold);
+      // A bigger win: a larger label and a harder shake.
+      final bigStyle = style.copyWith(
+          fontSize: style.fontSize! *
+              theme.levelSize('bigWinLabelScale', math.max(1, _level)));
       return Stack(
         clipBehavior: Clip.none,
         children: [
-          Bump(trigger: stage, style: BumpStyle.shake, child: bar),
+          Bump(
+              trigger: stage,
+              style: BumpStyle.shake,
+              strength: stage >= 2 ? force : 1.0,
+              child: bar),
           // The round's damage rises off the right end of the bar, a big
-          // win's extra damage off the left end (after a skip both rise at
-          // once).
+          // win's extra damage from above the bar (after a skip both rise
+          // at once, one above the other).
           if (stage >= 1)
             Positioned(
               key: const ValueKey('damage-base'),
@@ -274,14 +302,23 @@ class _ShowdownScreenState extends State<ShowdownScreen> {
               child: FloatUp(
                   child: Text(Strings.minus(baseDamage), style: style)),
             ),
+          // It starts above the bar, centred on it, with room at each side:
+          // a bigger win has a larger label, which may be wider than the
+          // bar.
           if (stage >= 2)
             Positioned(
               key: const ValueKey('damage-big-win'),
-              left: 0,
-              bottom: 0,
-              child: FloatUp(
-                  child: Text(Strings.bigWinDamage(_bonus),
-                      maxLines: 1, softWrap: false, style: style)),
+              top: 0,
+              left: -layout.px('hpBarWidth'),
+              right: -layout.px('hpBarWidth'),
+              child: FractionalTranslation(
+                translation: const Offset(0, -1),
+                child: Center(
+                  child: FloatUp(
+                      child: Text(Strings.bigWinDamage(_bonus, _level),
+                          maxLines: 1, softWrap: false, style: bigStyle)),
+                ),
+              ),
             ),
         ],
       );
@@ -325,6 +362,7 @@ class _ShowdownScreenState extends State<ShowdownScreen> {
                         opacity: stage >= 2 ? 1 : 0,
                         child: Bump(
                           trigger: stage >= 2,
+                          strength: force,
                           child: Text(bigWinText,
                               key: const ValueKey('big-win'),
                               textAlign: TextAlign.center,

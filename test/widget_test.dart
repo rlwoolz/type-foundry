@@ -925,13 +925,14 @@ void main() {
     await tester.tap(find.byType(ShowdownScreen));
     await tester.pumpAndSettle();
     expect(find.text(Strings.nextRound), findsOneWidget);
-    // A word against a pass is a big win: the round's damage and the extra
-    // damage each have a label.
+    // A word against a pass is the biggest kind of win: the round's damage
+    // and the extra damage each have a label.
     final baseDamage = t.damageForRound(result.round);
     final extra = result.damage - baseDamage;
     expect(extra, t.marginBonuses.last.bonus);
     expect(find.text(Strings.minus(baseDamage)), findsOneWidget);
-    expect(find.text(Strings.bigWinDamage(extra)), findsOneWidget);
+    expect(find.text(Strings.bigWinDamage(extra, t.marginBonuses.length)),
+        findsOneWidget);
     expect(log.played.last, Sfx.damage);
 
     // Then a tap on a tile shows how it scored.
@@ -1003,6 +1004,11 @@ void main() {
     final tier = t.marginTierFor(r.scores[winner].total, r.scores[loser].total)!;
     expect(extra, tier.bonus);
     expect(extra, greaterThan(0));
+    // A word against a pass is the biggest kind of win.
+    final level =
+        t.marginLevelFor(r.scores[winner].total, r.scores[loser].total);
+    expect(level, t.marginBonuses.length);
+    expect(Strings.winName(level), Strings.winNames.last);
     final names = [for (final x in e.state.players) x.name];
     await SaveStore().saveGame(e.state);
 
@@ -1045,10 +1051,23 @@ void main() {
     expect(find.text(Strings.nextRound), findsNothing);
 
     // Then the extra damage: its own label, line, drop and sound.
+    // The bigger the win, the longer the wait and the larger the label.
+    final wait = theme.levelDuration('bonusDamagePause', level);
+    expect(wait, greaterThan(theme.duration('bonusDamagePause')));
     await tester.pump(theme.duration('bonusDamagePause'));
+    expect(bigWinLabel, findsNothing);
+    await tester.pump(wait - theme.duration('bonusDamagePause'));
     expect(bigWinLabel, findsOneWidget);
-    expect(find.text(Strings.bigWinDamage(extra)), findsOneWidget);
-    expect(find.text(Strings.bigWinLine(names[loser], tier.ratio, extra)),
+    final label = find.text(Strings.bigWinDamage(extra, level));
+    expect(label, findsOneWidget);
+    expect(
+        tester.widget<Text>(label).style!.fontSize! /
+            tester.widget<Text>(find.text(Strings.minus(base))).style!.fontSize!,
+        closeTo(theme.levelSize('bigWinLabelScale', level), 0.001));
+    expect(theme.levelSize('bigWinLabelScale', level),
+        greaterThan(theme.levelSize('bigWinLabelScale', 1)));
+    expect(
+        find.text(Strings.bigWinLine(names[loser], tier.ratio, extra, level)),
         findsOneWidget);
     expect(bigWinLine().opacity, 1);
     expect(loserHp(), r.hpAfter[loser]);
@@ -1980,18 +1999,21 @@ void main() {
     await tapStep('draw2', TutorialIds.shopDraw);
     await spell('spell2', 'TONSIL');
     await tapStep('play2', TutorialIds.spellPlay);
-    // Round 2 is a big win (17 points against 4): the text and the
-    // showdown both say how much of the damage is extra.
-    final big = rules.marginBonuses.last;
+    // Round 2 is a huge win (17 points against 4, the second kind): the
+    // text and the showdown both say how much of the damage is extra.
+    final big = rules.marginTierFor(17, 4)!;
+    final level = rules.marginLevelFor(17, 4);
+    expect(level, 2);
     await reach('result2');
     expect(
         layer.director.value!.text,
         allOf(
             contains('loses ${rules.damageForRound(2) + big.bonus} HP.'),
-            contains('That includes ${big.bonus} extra HP for a big win.')));
+            contains('That includes ${big.bonus} extra HP for a '
+                '${Strings.winName(level).toLowerCase()}.')));
     expect(
         find.text(Strings.bigWinLine(
-            c.state.players[1].name, big.ratio, big.bonus)),
+            c.state.players[1].name, big.ratio, big.bonus, level)),
         findsOneWidget);
     await next('result2');
     await tapStep('nextRound2', TutorialIds.showdownNext);

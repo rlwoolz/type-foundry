@@ -272,6 +272,7 @@ class Tuning {
     'marginBonuses': [
       {'ratio': 2.0, 'bonus': 3},
       {'ratio': 3.0, 'bonus': 6},
+      {'ratio': 5.0, 'bonus': 9},
     ],
     'marginMinDifference': 5,
     'lengthMultipliers': [
@@ -504,6 +505,14 @@ class Tuning {
       if (met && m.bonus > (best?.bonus ?? 0)) best = m;
     }
     return best;
+  }
+
+  /// How big a win these scores are: 0 if no margin bonus applies, 1 for
+  /// the smallest bonus, 2 for the next, and so on.
+  int marginLevelFor(int winnerScore, int loserScore) {
+    final tier = marginTierFor(winnerScore, loserScore);
+    if (tier == null) return 0;
+    return marginBonuses.where((m) => m.bonus <= tier.bonus).length;
   }
 
   /// Tiles drawn each turn by a player who has [upgradedLetters] different

@@ -42,11 +42,14 @@ void main() {
     final base = t.damageForRound(1), most = t.marginBonuses.last.bonus;
     final some = t.marginBonuses.first.bonus;
     final open = Tuning.fromJson({...t.toJson(), 'marginMinDifference': 0});
-    expect(open.damage(1, 6, 2), base + most);
+    expect(open.damage(1, 6, 2), base + t.marginBonuses[1].bonus);
     final gated = Tuning.fromJson({...t.toJson(), 'marginMinDifference': 5});
     expect(gated.damage(1, 6, 2), base);
     expect(gated.damage(1, 10, 5), base + some);
-    expect(gated.damage(1, 15, 5), base + most);
+    final middle = t.marginBonuses[1].bonus;
+    expect(gated.damage(1, 15, 5), base + middle);
+    expect(gated.damage(1, 24, 5), base + middle);
+    expect(gated.damage(1, 25, 5), base + most);
     expect(gated.damage(1, 4, 0), base);
     expect(gated.damage(1, 5, 0), base + most);
     // Which bonus applied: the one with the most extra damage among those
@@ -55,8 +58,15 @@ void main() {
     expect(gated.marginTierFor(6, 2), isNull);
     expect(gated.marginTierFor(15, 10), isNull);
     expect(gated.marginTierFor(20, 10)!.ratio, t.marginBonuses.first.ratio);
-    expect(gated.marginTierFor(30, 10)!.ratio, t.marginBonuses.last.ratio);
+    expect(gated.marginTierFor(30, 10)!.ratio, t.marginBonuses[1].ratio);
+    expect(gated.marginTierFor(50, 10)!.ratio, t.marginBonuses.last.ratio);
     expect(gated.marginBonusFor(20, 10), some);
+    // How big the win is: 0 for none, then 1, 2, 3 by the bonus.
+    expect([
+      for (final w in [15, 20, 30, 49, 50]) gated.marginLevelFor(w, 10),
+    ], [0, 1, 2, 2, 3]);
+    expect(gated.marginLevelFor(5, 0), 3);
+    expect(gated.marginLevelFor(4, 0), 0);
   });
 
   test('a single key can be overridden', () {

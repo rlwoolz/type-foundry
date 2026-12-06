@@ -158,7 +158,7 @@ void main() {
     expect(r.scores[cpu].total, 4);
     expect(r.incomeParts![me].interest, 1);
     expect(c.hp,
-        t.startingHp - t.damageForRound(2) - t.marginBonuses.last.bonus);
+        t.startingHp - t.damageForRound(2) - t.marginBonusFor(17, 4));
     showdownSeen(e);
 
     // Round 3: the shop says the bag was refilled (3 of 9 left). Reroll,

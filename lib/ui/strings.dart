@@ -296,17 +296,25 @@ abstract final class Strings {
       '$winner wins the round. $loser loses $damage HP.';
   static const tie = 'Tie. Nobody loses HP.';
 
-  /// The name of a win by a wide margin, which costs the loser extra HP.
-  static const bigWin = 'Big win';
+  /// The names of a win by a wide margin, which costs the loser extra HP,
+  /// from the smallest margin bonus to the largest
+  /// ([Tuning.marginLevelFor]).
+  static const winNames = ['Big win', 'Huge win', 'Crushing win'];
+
+  /// The name of a win of [level] (1 for the smallest margin bonus); a
+  /// level past the last name has the last name.
+  static String winName(int level) =>
+      winNames[(level - 1).clamp(0, winNames.length - 1)];
 
   /// Under the showdown's result: why the loser loses extra HP, and how
   /// much.
-  static String bigWinLine(String loser, num ratio, int extra) =>
-      '$bigWin: at least ${number(ratio)} times as many points. '
+  static String bigWinLine(String loser, num ratio, int extra, int level) =>
+      '${winName(level)}: at least ${number(ratio)} times as many points. '
       '$loser loses $extra extra $hp.';
 
   /// The label that rises off the loser's HP bar with the extra damage.
-  static String bigWinDamage(int extra) => '$bigWin ${minus(extra)}';
+  static String bigWinDamage(int extra, int level) =>
+      '${winName(level)} ${minus(extra)}';
   static String income(List<(String, int)> paid) =>
       'Coins: ${[for (final (name, n) in paid) '$name +$n'].join(', ')}';
   static const nextRound = 'Next round';
@@ -583,20 +591,28 @@ abstract final class Strings {
         '$d $hp in ${from == to ? 'round $from' : 'rounds $from to $to'}',
     ]);
     final growth = t.damageGrowthAfterSchedule;
+    // One sentence for each kind of win, from the smallest bonus up.
+    final tiers = [...t.marginBonuses]
+      ..sort((a, b) => a.bonus.compareTo(b.bonus));
     final margins = [
-      for (final m in t.marginBonuses)
-        '${m.bonus} extra $hp if the winner scored at least '
-            '${number(m.ratio)} times as many points',
-    ].join(', or ');
+      for (final (i, m) in tiers.indexed)
+        ' A ${winName(i + 1).toLowerCase()} is a score at least '
+            '${number(m.ratio)} times the loser\'s score, and it costs '
+            '${m.bonus} extra $hp.',
+    ].join();
+    final gap = t.marginMinDifference;
+    final top = tiers.isEmpty ? '' : winName(tiers.length).toLowerCase();
     return 'The player with the lower score loses $hp. The loser loses '
         '$byRound.'
         '${growth > 0 ? ' From round ${t.damageByRound.length + 1} on, the '
             'loss grows by $growth $hp each round.' : ''}'
-        '${margins.isEmpty ? '' : ' A ${bigWin.toLowerCase()} costs the loser '
-            'more: $margins.'}'
-        '${margins.isNotEmpty && t.marginMinDifference > 0 ? ' The loser '
-            'loses this extra $hp only if the two scores are at least '
-            '${t.marginMinDifference} points apart.' : ''}'
+        '${tiers.isEmpty ? '' : ' A win by many points costs the loser '
+            'extra $hp.$margins'}'
+        '${tiers.isNotEmpty && gap > 0 ? ' The loser loses this extra $hp '
+            'only if the two scores are at least $gap points apart.' : ''}'
+        '${tiers.isEmpty ? '' : ' A pass scores 0 points, so '
+            '${gap > 0 ? 'a win of at least $gap points' : 'any win'} '
+            'against a pass is a $top.'}'
         ' In a tie, nobody loses $hp.';
   }
 
@@ -1175,11 +1191,13 @@ abstract final class Strings {
     final mine = r.scores[me], theirs = r.scores[1 - me];
     final won = r.winner == me;
     final extra = r.damage - f.t.damageForRound(r.round);
+    final level = f.t.marginLevelFor(
+        r.scores[r.winner!].total, r.scores[r.loser!].total);
     final theirWord = '$cpu\'s word ${theirs.word} scored ${theirs.total}';
     return '${won ? 'Your word ${mine.word} scored ${mine.total}, and $theirWord' : '$theirWord, and your word ${mine.word} scored ${mine.total}'}. '
         '${won ? 'You won the round, so $cpu loses' : '$cpu won the round, so you lose'} '
         '${r.damage} HP.'
-        '${extra > 0 ? ' That includes $extra extra HP for a ${bigWin.toLowerCase()}.' : ''}'
+        '${extra > 0 ? ' That includes $extra extra HP for a ${winName(level).toLowerCase()}.' : ''}'
         '${explainHp && extra <= 0 ? ' The loser of a round loses more HP in '
             'later rounds, and extra HP when the scores are far apart.' : ''}';
   }
