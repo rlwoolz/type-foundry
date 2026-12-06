@@ -63,11 +63,11 @@ void main() {
   group('How to play', () {
     test('Losing HP gives the loss by round and the wide-margin rule', () {
       final text = Strings.damageRule(t);
-      expect(text, contains('2 HP in rounds 1 to 3'));
-      expect(text, contains('5 HP in rounds 10 to 12'));
-      expect(text, contains('From round 13 on'));
-      expect(text, contains('1 extra HP if the winner scored at least 1.5'));
-      expect(text, contains('2 extra HP if the winner scored at least 2 '));
+      expect(text, contains('6 HP in rounds 1 to 3'));
+      expect(text, contains('15 HP in rounds 10 to 12'));
+      expect(text, contains('From round 13 on, the loss grows by 3 HP each round.'));
+      expect(text, contains('3 extra HP if the winner scored at least 1.5'));
+      expect(text, contains('6 extra HP if the winner scored at least 2 '));
       expect(text.contains('points apart'), t.marginMinDifference > 0);
 
       final gated =

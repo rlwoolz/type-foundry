@@ -106,11 +106,11 @@ Length multiplier (Robert, December 2026: a straight line, +0.25 per letter afte
 **The score line while spelling** (Robert, December 2026, tester feedback: show the word multiplier where the game says the projected points). Under "SLATE scores 6" a smaller line says how: "5 tile points × 1.25 for 5 letters = 6.25, rounded to 6" (`Strings.scoreParts`, from the `ScoreBreakdown`). With word items: "(8 tile points + 5 Consonance) × 1.75 for 7 letters × 1.5 Capital = 34.13, rounded to 34". A word too short for the bonus says "3 tile points. Words of 5 or more letters earn a length bonus." The rounding part shows only when the product is not whole. "Tile points" is the sum of the tiles after their own items.
 
 ### 3.7 Damage
-- Loser takes damage by round: 2 (rounds 1–3), 3 (4–6), 4 (7–9), 5 (10–12), then +1 each round.
-- Margin bonus: +1 if winner's score ≥ 1.5× loser's, +2 if ≥ 2×. Tie: no damage, no loser coin.
-- Starting HP 35 (Robert: 34 in M4, up from the placeholder 26; 35 in December 2026 as a rounder number). Simulation (3.11): HP 26 gave a median of 11 rounds; HP 34 and 35 give 13.
+- Loser takes damage by round: 6 (rounds 1–3), 9 (4–6), 12 (7–9), 15 (10–12), then +3 each round.
+- Margin bonus: +3 if winner's score ≥ 1.5× loser's, +6 if ≥ 2×. Tie: no damage, no loser coin.
+- **Starting HP 100** (Robert, 5 December 2026: 35 felt random, 100 feels natural), with every damage number three times what it was at 35 HP (2 3 4 5 then +1, bonus +1 / +2), so games last as long: median 13 rounds (3.23). Earlier: 34 in M4, up from the placeholder 26; 35 in December 2026. The older sections of this document give damage and HP on the 35 scale.
 - How to play has a "Losing HP" section with the exact rule, built from the tuning (`Strings.damageRule`; Robert, December 2026: testers asked what the rule is).
-- **A minimum lead for the margin bonus: 5 points** (`marginMinDifference`, 0 = off; Robert chose 5 in December 2026). Robert: in round 1 a 3-point word against a 6-point word lost 2 + 2 HP, because 6 is twice 3; he suggested the bonus should need a raw difference of at least X points. The margin bonus applies only when the scores are at least 5 apart (`Tuning.marginBonusFor`), so that round now costs 2 HP, and a pass against a 3- or 4-point word too. The How to play rule says: "The loser loses this extra HP only if the two scores are at least 5 points apart." Simulated (600 games each, casual v casual, HP 35; share of decided rounds with each bonus):
+- **A minimum lead for the margin bonus: 5 points** (`marginMinDifference`, 0 = off; Robert chose 5 in December 2026; the HP figures in this bullet are on the old 35 scale). Robert: in round 1 a 3-point word against a 6-point word lost 2 + 2 HP, because 6 is twice 3; he suggested the bonus should need a raw difference of at least X points. The margin bonus applies only when the scores are at least 5 apart (`Tuning.marginBonusFor`), so that round now costs 2 HP, and a pass against a 3- or 4-point word too. The How to play rule says: "The loser loses this extra HP only if the two scores are at least 5 points apart." Simulated (600 games each, casual v casual, HP 35; share of decided rounds with each bonus):
 
 | `marginMinDifference` | Median rounds | +1 HP | +2 HP |
 |---|---|---|---|
@@ -576,6 +576,67 @@ Recommended at first: A (three numbers, forging stays as common as now); C if Go
 **Adopted (Robert, 5 December 2026): the combination alone**; the income cut is held back for now. In the code: `stars` Gold ×6, `maxHandSize` 10, `poolCopies` 11 and 8, Magnet `"enabled": false` (and out of the computer's draft order). How to play's Tile draw section mentions extra tiles from an item only when an item in play adds them. Item cards, How to play and the tutorial take the new numbers from the tuning.
 
 
+### 3.23 100 HP, and damage as a lever (December 2026)
+Robert: starting at 35 HP feels random, 100 feels natural. Scale the damage so games last as long as before; and, while there, test two more levers for wide against deep (3.22): how fast damage grows over the game, and the thresholds and amounts of the bonus damage.
+
+**Method.** 1600 field games (casual spellers, a random shop style each) and the 2100 wide-against-deep games of 3.22 were played once under the adopted rules with HP that never runs out, recording each round's loser and scores. Every damage rule below was then applied to those same games, so two rules differ only by the rule (not by luck). Only the draft's pick order, which follows HP, is not replayed. The adopted rule was then confirmed by full simulation. The scripts were temporary.
+
+**Scaling to 100 HP** (bonus = extra damage at 1.5 times / 2 times the loser's score):
+
+| Rule | Mean rounds | Median [middle half] | Over by round 10 | Wide |
+|---|---|---|---|---|
+| Before: 35 HP, 2 3 4 5 then +1 a round, bonus 1 / 2 | 12.73 | 13 [12–14] | 8% | 40 |
+| The same × 100/35, rounded: 6 9 11 14 then +3, bonus 3 / 6 | 12.72 | 13 [12–14] | 8% | 40 |
+| **Everything × 3: 6 9 12 15 then +3, bonus 3 / 6 (adopted)** | 12.50 | 13 [11–14] | 10% | 42 |
+| 6 9 12 15 then +3, bonus 2 / 5 | 12.75 | 13 [12–14] | 7% | 40 |
+| 6 8 11 14 then +3, bonus 3 / 6 | 12.87 | 13 [12–14] | 7% | 40 |
+| 5 8 11 14 then +3, bonus 3 / 6 | 12.92 | 13 [12–14] | 6% | 39 |
+| 4 + the round number (5, 6, 7 …), bonus 3 / 6 | 12.44 | 13 [11–14] | 11% | 42 |
+| 5 + the round number, bonus 3 / 6 | 11.87 | 12 [11–13] | 19% | 45 |
+| 5 10 10 15 then +5, bonus 5 at 2 times only | 12.94 | 13 [12–14] | 4% | 40 |
+
+**How fast damage grows** (100 HP, bonus 3 / 6; the level of each shape set so the mean length stays 12.7):
+
+| Shape (damage in rounds 1, 4, 7, 10, 13) | Wide | Over by round 10 | Past round 15 | Player behind after round 8 wins |
+|---|---|---|---|---|
+| Flat: 11 every round | 42 | 19% | 8% | 27% |
+| High early, then flat: 14, then 10 | 40 | 19% | 11% | 27% |
+| Gentle: 8 9 11 12 13 | 40 | 12% | 6% | 28% |
+| Steps as now: 6 9 11 14 17 | 40 | 8% | 1% | 29% |
+| Straight line, steeper: 4 7 10 14 17 | 41 | 7% | 2% | 29% |
+| Straight line, much steeper: 2 6 10 14 19 | 40 | 6% | 1% | 29% |
+| Doubles every 3 rounds: 2 5 9 19 38 | 40 | 1% | 0% | 32% |
+| Low until round 6, then steep: 2 2 6 17 29 | 40 | 0% | 0% | 33% |
+
+**Bonus damage** (100 HP, steps as now; the base level reset each time so the mean length stays 12.7):
+
+| Bonus | Base it leaves (rounds 1, 4, 7, 10) | Wide | Over by round 10 | Past round 15 |
+|---|---|---|---|---|
+| None | 7 11 15 19 | 41 | 5% | 0% |
+| +3 at 1.5 times, +6 at 2 times (as now) | 6 9 11 14 | 40 | 8% | 1% |
+| +6 / +12 | 4 6 8 9 | 40 | 14% | 8% |
+| +10 / +20 | 2 2 3 4 | 40 | 20% | 15% |
+| +3 at 1.25 times, +6 at 1.5 times | 5 8 11 13 | 41 | 9% | 1% |
+| +3 at 2 times, +6 at 3 times | 6 9 13 16 | 42 | 7% | 0% |
+| +3 / +6 / +9 at 1.5, 2 and 3 times | 5 8 11 13 | 42 | 11% | 2% |
+| +5 at 2 times only | 6 9 13 16 | 41 | 8% | 0% |
+| +10 at 2 times only | 5 7 10 12 | 40 | 12% | 4% |
+| A share of the round's damage: +25% / +50% | 6 9 11 14 | 39 | 7% | 1% |
+| A share of the round's damage: +50% / +100% | 5 7 9 12 | 39 | 7% | 2% |
+
+**Length alone** (100 HP, the steps as now × k, bonus scaled with them): × 2.4 (5 7 10 12): median 14 rounds, wide 34 · × 2.86: 13, 40 · × 3.3 (7 10 13 17): 12, 46 · × 3.8 (8 11 15 19): 11, 50 · × 4.5 (9 14 18 23): 9–10, 53.
+
+- **Neither lever moves wide against deep.** With the game length held the same, every growth shape and every bonus gives wide 39–42%.
+- **Only the length moves it**: about 5 points for wide for each round the median game is shorter (as in 3.22: Golds come late).
+- What the two levers do change is the spread of game lengths. Steeper growth bunches games together (few end by round 10, few run past 15) and lets the player behind come back a little more often; flat damage or a big bonus spreads them out (more blowouts by round 10 and more long games).
+
+**Adopted (Robert asked for 100 HP at the same length): 100 HP with every damage number × 3**: 6 HP in rounds 1–3, 9 in 4–6, 12 in 7–9, 15 in 10–12, then 3 more each round; bonus +3 at 1.5 times and +6 at 2 times, still only with a lead of 5 points. Every old number times three is easy to remember, and it is 100 HP against an exact 105, so games are about a fifth of a round shorter (and wide gains 2 points). If the length should be exactly as before: rounds 7–9 at 11 and rounds 10–12 at 14.
+- Full simulation (1000 games, casual): median 13 rounds, middle half 11–14 (before 12–14), 10%–90% 11–14; strong spellers the same median. Bonus +3 in 14% of decided rounds, +6 in 45%. Silvers 4.1 per player, Golds 1.02 a game; patient 78%, focused 71%, opportunist 52%, chaser 51%. Median 12–14 rounds for any starting HP from 90 to 125.
+- Computer levels (300 games per cell; v weak / casual / strong / perfect, then v next): 1 26/17/11/6, 37 · 2 40/30/21/12, 28 · 3 59/42/30/29, 25 · 4 77/70/56/50, 17 · 5 94/93/87/81. No recalibration.
+- Wide against deep by full simulation (2100 games): 42% (43 / 40 / 42), median 13 rounds. Before the changes of 3.22 and this section: 31%.
+- A game saved before the change keeps the rules it started with (the tuning is saved with the game).
+- The simulator's HP sweep now runs 60–140 in steps of 5 (`--hp`), and its margin-bonus line reads the bonus amounts from the tuning.
+
 ## 4. Parameterization
 
 **Rule: no gameplay number, content list, colour, size, duration or user-facing string is a literal in logic or widget code.**
@@ -662,7 +723,7 @@ Game title, star names, item names and text, button labels, the How to play text
 - **Sound** (M5, `lib/ui/sound/`): the `audioplayers` package (Robert, M5), one player per effect, loaded at start and kept after playing. Browsers allow sound only after a tap, so every tap primes any effect not yet played (silently), which lets the showdown's timed sounds play on iPad Safari. Effects: tile pick and drop, shuffle and draw, turn start, buy, sell, reroll, lock, forge, attach, refusal, lock in, pass, tile score tick, word bonus chime, damage, draft pick, game over. All but the showdown's are played by `GameController` with the action. Files: Kenney's CC0 packs "Casino Audio" and "Interface Sounds" (Robert approved the download, M5), converted to 16-bit mono WAV (OGG does not play in older iPad Safari). Credits in `assets/sounds/CREDITS.txt`. Not yet heard on the real iPad.
 - **Bots** live in `lib/engine/bot.dart` (pure Dart, shared by both tools and the tests) with the anagram index in `lib/engine/word_finder.dart`. The damage formula is `Tuning.damage`, so the simulator replays games at any HP with the same rule as the engine. Shop styles since December 2026 also include **collector**: balanced, but while its hand can still grow it buys more copies only of letters it owns that are not Silver yet, and up to 2 new letters a turn. When a bot may remove a starter (3.14) it removes the one whose letter it has the most tiles of, then the one listed last in `starters` (a consonant).
 - **Word list** (December 2026): `assets/words/words.txt` holds the ENABLE words of 3 to 10 letters (public domain, from norvig.com/ngrams/enable1.txt; 125,445 words), grouped by `#tier N` lines from most to least common using the SCOWL size of each word (SCOWL 2020.12.07, `english-words.N` and `american-words.N`; tier 100 = not in SCOWL). Share of the list by tier: 10–35 everyday words 27%, up to 50 40%, up to 60 47%, up to 70 63%, 80 (mostly words only word games use, like "zax" or "trioses") 97%, 100 the rest. `tool/word_tiers.dart` rebuilds it from the two downloads; SCOWL's copyright notice is kept in `assets/words/SCOWL-Copyright.txt`. Every word in the file is accepted when spelling. A computer player's `vocabulary` is the share of the list it knows, most common first: 0.4 knows every everyday word and none of the word-game-only ones. Within a tier, which words it knows is fixed per player (a hash of the word and its seed).
-- **Whole-game simulator:** `dart run tool/simulate.dart [--games N] [--seed S] [--skill casual|strong|perfect|weak|v,s] [--hp 16-44] [--quick] [--tuning path] [--set key=value]`. About 2 minutes for the default run (bigger hands since December 2026; `dart compile exe` first for repeated runs). Prints game length, the HP sweep, margins, words by stage (with the starters' share of letters played), Silvers and Golds, different letters bought, hand size by stage, win rates by policy, letter and item, and skill gaps. `--levels [file]` instead plays each computer-opponent level (bots.json or the file given) against weak, casual, strong and perfect reference bots and the next level up (`--games` per cell; 300 takes about 5 minutes).
+- **Whole-game simulator:** `dart run tool/simulate.dart [--games N] [--seed S] [--skill casual|strong|perfect|weak|v,s] [--hp 60-140] [--quick] [--tuning path] [--set key=value]`. About 2 minutes for the default run (bigger hands since December 2026; `dart compile exe` first for repeated runs). Prints game length, the HP sweep, margins, words by stage (with the starters' share of letters played), Silvers and Golds, different letters bought, hand size by stage, win rates by policy, letter and item, and skill gaps. `--levels [file]` instead plays each computer-opponent level (bots.json or the file given) against weak, casual, strong and perfect reference bots and the next level up (`--games` per cell; 300 takes about 5 minutes).
 - **Publishing** (Robert's go-ahead, after the computer opponent): GitHub Pages from the `gh-pages` branch of `rlwoolz/type-foundry`, at https://rlwoolz.github.io/type-foundry/. `tool/deploy.ps1` builds the web app for that sub-path and force-pushes the build as the branch's only commit (refuses with uncommitted changes). The source is on `main`. Home Screen icons (`web/icons/`, `web/favicon.png`) are an "L" tile on the green table in the Plain theme's colours (a "T" until the rename).
 - **Item values:** `dart run tool/item_value.dart [--games N] [--seed S] [--skill …] [--tuning path] [--set key=value] [--items path] [--item id.param=value]` (December 2026). Two patient bots with the best drafts; prints coins spent on letters, rerolls and items, the points each brought, points per coin, and per item its points per holder, per coin and per play. `--item serif.amount=1` changes one item's number for the run. Results in 3.21. About 1 minute.
 - **Shop simulator:** `dart run tool/shop_odds.dart [--games N] [--rounds R] [--seed S] [--tuning path] [--set key=value]`. `--set` takes a dotted path into tuning.json and a JSON value (e.g. `--set rarities.0.poolCopies=10`). In PowerShell, pass list or object values through a `--tuning` file instead: PowerShell 5.1 strips the inner quotes.

@@ -3,14 +3,14 @@
 // Run from the project folder:
 //
 //   dart run tool/simulate.dart [--games 1000] [--seed 1] [--rounds 30]
-//       [--skill casual] [--hp 16-44] [--quick] [--levels [bots.json]]
+//       [--skill casual] [--hp 60-140] [--quick] [--levels [bots.json]]
 //       [--tuning assets/config/tuning.json] [--set key=value ...]
 //       [--items assets/config/items.json]
 //
 // --skill is the spelling skill of both bots in the even games: perfect,
 //   strong, casual (default) or weak, or "vocabulary,sight" such as 0.5,0.7
 //   (see SpellingSkill in lib/engine/bot.dart).
-// --hp is the starting-HP range for the sweep (step 2).
+// --hp is the starting-HP range for the sweep (step 5).
 // --quick skips the second skill level and the skill-gap matchups.
 // --levels instead plays each computer-opponent level (bots.json, or the
 //   file given) against weak, casual and strong bots with random shop
@@ -51,6 +51,9 @@ const skills = {
 /// Target median game length between even players (DESIGN.md 3.9).
 const targetMedian = (12, 14);
 
+/// The step between starting-HP values in the sweep.
+const hpSweepStep = 5;
+
 /// The round after which the comeback measure looks at who is behind.
 const comebackRound = 8;
 
@@ -61,7 +64,7 @@ late final List<ItemDef> items;
 void main(List<String> args) {
   var games = 1000, seed = 1, maxRounds = 30;
   var skillName = 'casual';
-  var hpFrom = 16, hpTo = 44;
+  var hpFrom = 60, hpTo = 140;
   var quick = false;
   String? levelsPath;
   var tuningPath = defaultTuningPath;
@@ -333,10 +336,12 @@ void report(Tuning t, List<GameRecord> recs, String label) {
   int bonusOf(RoundResult r) =>
       t.damage(r.round, r.scores[1 - r.loser!].total, r.scores[r.loser!].total) -
       t.damageForRound(r.round);
+  final bonuses = {for (final m in t.marginBonuses) m.bonus}.toList()..sort();
   print('  rounds: ${pct(played.length - decided.length, played.length)} ties; '
-      'of the rest, margin bonus +1 in '
-      '${pct(decided.where((r) => bonusOf(r) == 1).length, decided.length)}, '
-      '+2 in ${pct(decided.where((r) => bonusOf(r) >= 2).length, decided.length)}');
+      'of the rest, margin bonus ${[
+    for (final b in bonuses)
+      '+$b in ${pct(decided.where((r) => bonusOf(r) == b).length, decided.length)}'
+  ].join(', ')}');
 
   // Comebacks: in games still going after [comebackRound], how often the
   // player behind on HP then wins.
@@ -628,7 +633,7 @@ void hpSweep(Tuning t, List<GameRecord> recs, int from, int to, String label) {
   print('  HP sweep ($label): starting HP -> median rounds '
       '[middle half], share of games over by round 10 / past round 16');
   final hits = <int>[];
-  for (var hp = from; hp <= to; hp += 2) {
+  for (var hp = from; hp <= to; hp += hpSweepStep) {
     final lengths = [
       for (final g in recs) endOf(g, t, hp)?.$1 ?? 999
     ]..sort();
