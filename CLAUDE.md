@@ -12,7 +12,7 @@ No gameplay number, content list, colour, size, duration or user-facing string a
 - Items → `assets/config/items.json` (`lib/engine/item.dart`)
 - Computer opponent levels → `assets/config/bots.json` (`BotConfig` in `lib/engine/bot.dart`)
 - Tutorial script and steps → `assets/config/tutorial.json` (`lib/ui/tutorial/`, `TutorialScript` in `lib/engine/game_script.dart`); step texts in `Strings.tutorialText`
-- Look → `assets/themes/<name>/theme.json` (`lib/ui/theme/`), sizes in tile units via `GameLayout`; animation amounts and durations too (`lib/ui/widgets/motion.dart`)
+- Look → `assets/themes/<name>/theme.json` (`lib/ui/theme/`), sizes in tile units via `GameLayout`; animation amounts and durations too (`lib/ui/widgets/motion.dart`); fonts too (`fontFamily`, `displayFontFamily`, `displayText`; files in `assets/fonts/`, declared in `pubspec.yaml`)
 - Sounds → `assets/sounds/sounds.json` (`lib/ui/sound/`)
 - App choices (themes, turn timer options) → `assets/config/app.json` (`lib/ui/game_assets.dart`)
 - Text → `lib/ui/strings.dart`
@@ -78,6 +78,7 @@ Flutter web draws to a canvas: drive it with screenshots and coordinates. The de
 - December 2026, text check (Robert, 6 December 2026): every text read for consistency. Running text ends with a full stop, also one-line hints ("Ann, pick one."); titles, buttons, labels, values and sums do not. One word per thing: cannot, item tray, go back, Silver tile, forged, "N points", "Sell: 3 coins", less HP. The draft's two notes are one text. The rules are in DESIGN.md 4.4 "Writing style": follow them for any new text. Published with three players.
 - December 2026, New Game (Robert, 6 December 2026): the level row is named "Computer difficulty" (`Strings.difficulty`), like "Computer players" above it. Published.
 - December 2026, depth (Robert, 6 December 2026; DESIGN.md 5 "Depth: pieces on a table"; **on the branch `depth`, not on `main`, not published**): tiles and item tiles with a lower edge, a short shadow and a face lit from above; sunken empty places; buttons with an edge that press down; a table lit in the middle; a lit top bar; round, sunken HP bars; shadows under dialogs, item cards and the tutorial box. No pictures, no layout or text changes; every amount is in the theme (`tileEdge`, `buttonEdge`, `tableGlow`, …; 0 switches a part off), with its own colours in Night. Keep the light on tile faces small (`tileFaceTop` 0.1) so rarity colours stay clear. Not built: groups 2 and 3 of the review (moving tiles, draining HP, winner sparks, metal glint, title entrance, a typeface).
+- December 2026, typeface (Robert, 6 December 2026; DESIGN.md 5 "Typeface"; **on the branch `depth`, not on `main`, not published**): the game ships its own fonts: Bitter (a slab serif) on tile letters, tile values and titles, Roboto for everything else, the same in both themes. Chosen by Robert from seven versions tried in the game; the trial is the local branch `typeface-trial` (not for `main`).
 - December 2026, name length (Robert, 6 December 2026): a player's name has at most 12 characters (`maxNameLength` in `app.json`; DESIGN.md 5, "Name length"). On `main` and on `depth`. **Not published yet.**
 - Next: M6 Android (optional).
 - Git identity is repo-local: name `rlwoolz`, email = Robert's GitHub noreply address. Robert does not want his Gmail public: never commit with it.

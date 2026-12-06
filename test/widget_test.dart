@@ -34,6 +34,7 @@ import 'package:type_foundry/ui/tutorial/tutorial.dart';
 import 'package:type_foundry/ui/tutorial/tutorial_layer.dart';
 import 'package:type_foundry/ui/widgets/coin_badge.dart';
 import 'package:type_foundry/ui/widgets/confirm_dialog.dart';
+import 'package:type_foundry/ui/widgets/game_button.dart';
 import 'package:type_foundry/ui/widgets/help_tables.dart';
 import 'package:type_foundry/ui/widgets/hp_bar.dart';
 import 'package:type_foundry/ui/widgets/item_tile.dart';
@@ -2380,6 +2381,51 @@ void main() {
     final c = tester.widget<GameScreen>(find.byType(GameScreen)).controller;
     expect([for (final p in c.state.players) p.name],
         ['A' * most, 'B' * most]);
+  });
+
+  testWidgets('tile letters use the display font, the rest the text font',
+      (tester) async {
+    // A theme of its own, so the test does not depend on the fonts chosen.
+    final theme = GameTheme.fromJson({
+      ...Map<String, dynamic>.from(
+          jsonDecode(File('assets/themes/plain/theme.json').readAsStringSync())
+              as Map),
+      'fontFamily': 'Text font',
+      'displayFontFamily': 'Display font',
+      'displayText': ['tileLetter', 'tileValue'],
+    }, basePath: 'assets/themes/plain/');
+    final assets = _testAssets();
+    await tester.pumpWidget(MaterialApp(
+      theme: ThemeData(extensions: [theme]),
+      home: Center(
+        child: Column(children: [
+          TileView(
+              letter: 'K',
+              value: 5,
+              rarityId: assets.tuning.rarities.last.id),
+          GameButton(label: 'Go', onPressed: () {}),
+        ]),
+      ),
+    ));
+    TextStyle styleOf(String text) =>
+        tester.widget<Text>(find.text(text)).style!;
+    expect(styleOf('K').fontFamily, 'Display font');
+    expect(styleOf('5').fontFamily, 'Display font');
+    expect(styleOf('Go').fontFamily, 'Text font');
+    // A font with every weight in one file is told which weight to draw.
+    expect(styleOf('K').fontVariations, GameTheme.weightAxis(FontWeight.bold));
+    expect(styleOf('5').fontVariations,
+        GameTheme.weightAxis(FontWeight.normal));
+    // Without a display font, everything is the text font.
+    expect(
+        GameTheme.fromJson({
+          ...Map<String, dynamic>.from(jsonDecode(
+              File('assets/themes/plain/theme.json').readAsStringSync()) as Map),
+          'fontFamily': 'Text font',
+          'displayFontFamily': null,
+        }, basePath: 'assets/themes/plain/')
+            .fontFor('tileLetter'),
+        'Text font');
   });
 
   testWidgets('the computer drafts, resumes without a curtain and rematches',

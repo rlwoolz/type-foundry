@@ -40,6 +40,7 @@ class RoundBadge extends StatelessWidget {
             fontSize: d * theme.size('coinText'),
             color: theme.color('${colorKey}Text'),
             fontWeight: FontWeight.bold,
+            fontVariations: GameTheme.weightAxis(FontWeight.bold),
           ),
         ),
       ),

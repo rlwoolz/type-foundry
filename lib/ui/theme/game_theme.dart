@@ -18,6 +18,8 @@ class GameTheme extends ThemeExtension<GameTheme> {
     required this.starFaces,
     required this.starPips,
     required this.fontFamily,
+    this.displayFontFamily,
+    this.displayText = const {},
     required this.tilesAcross,
     required this.rowsDown,
     required this.sizes,
@@ -49,7 +51,27 @@ class GameTheme extends ThemeExtension<GameTheme> {
 
   /// Colour of the star pips per star (falls back to the star's border).
   final List<Color> starPips;
+  /// The font of running text, buttons and labels: a family declared in
+  /// pubspec.yaml (null: the device's own font).
   final String? fontFamily;
+
+  /// A second font for the text sizes named in [displayText] (tile letters,
+  /// titles); null: the same font as everything else.
+  final String? displayFontFamily;
+
+  /// The theme size keys whose text is drawn in [displayFontFamily].
+  final Set<String> displayText;
+
+  /// The font for text of the theme size [sizeKey].
+  String? fontFor(String sizeKey) => displayText.contains(sizeKey)
+      ? (displayFontFamily ?? fontFamily)
+      : fontFamily;
+
+  /// Tells a font that holds every weight in one file (a variable font)
+  /// which weight to draw. A font with one file for each weight ignores
+  /// it.
+  static List<FontVariation> weightAxis(FontWeight? weight) =>
+      [FontVariation.weight((weight ?? FontWeight.normal).value.toDouble())];
   final double tilesAcross;
   final double rowsDown;
   final Map<String, double> sizes;
@@ -202,6 +224,10 @@ class GameTheme extends ThemeExtension<GameTheme> {
           .map((e) => parseHexColor(e as String))
           .toList(),
       fontFamily: j['fontFamily'] as String?,
+      displayFontFamily: j['displayFontFamily'] as String?,
+      displayText: {
+        for (final k in (j['displayText'] ?? const []) as List) k as String
+      },
       tilesAcross: (layout['tilesAcross'] as num).toDouble(),
       rowsDown: (layout['rowsDown'] as num).toDouble(),
       sizes: m(j['sizes']).map((k, v) => MapEntry(k, (v as num).toDouble())),

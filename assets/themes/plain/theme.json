@@ -62,7 +62,9 @@
 
   "starBorderWidths": [0.05, 0.08, 0.09],
 
-  "fontFamily": null,
+  "fontFamily": "Roboto",
+  "displayFontFamily": "Bitter",
+  "displayText": ["titleText", "headingText", "dialogTitleText", "tileLetter", "tileValue"],
 
   "layout": {
     "tilesAcross": 12,

@@ -130,14 +130,17 @@ class TileView extends StatelessWidget {
     final ringWidth =
         highlighted && ring ? theme.size('highlightRing') * s : 0.0;
 
-    TextStyle style(String sizeKey, Color color, {bool bold = false}) =>
-        TextStyle(
-          fontFamily: theme.fontFamily,
-          fontSize: theme.size(sizeKey) * s,
-          color: color,
-          fontWeight: bold ? FontWeight.bold : null,
-          height: 1.0,
-        );
+    TextStyle style(String sizeKey, Color color, {bool bold = false}) {
+      final weight = bold ? FontWeight.bold : FontWeight.normal;
+      return TextStyle(
+        fontFamily: theme.fontFor(sizeKey),
+        fontSize: theme.size(sizeKey) * s,
+        color: color,
+        fontWeight: weight,
+        fontVariations: GameTheme.weightAxis(weight),
+        height: 1.0,
+      );
+    }
 
     // A plain face is lit from above; a metal face keeps its own sheen.
     final plain = metal == null

@@ -39,6 +39,7 @@ class ItemIcon extends StatelessWidget {
                 fontFamily: theme.fontFamily,
                 fontSize: size * g.scale,
                 fontWeight: FontWeight.bold,
+                fontVariations: GameTheme.weightAxis(FontWeight.bold),
                 color: color,
                 height: 1,
               ),

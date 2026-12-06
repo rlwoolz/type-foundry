@@ -23,6 +23,40 @@ void main() {
     expect(ids, contains(app['theme']));
   });
 
+  // A theme may name only fonts that ship with the game: a family declared
+  // in pubspec.yaml whose files exist, with the font's licence beside them.
+  for (final id in ids) {
+    test('theme "$id" names only fonts that ship with the game', () {
+      final theme = GameTheme.fromJson(_json('assets/themes/$id/theme.json'),
+          basePath: 'assets/themes/$id/');
+      final declared = <String, List<String>>{};
+      String? family;
+      for (final line in const LineSplitter().convert(pubspec)) {
+        final f = RegExp(r'^\s*- family:\s*(.+)$').firstMatch(line);
+        final a = RegExp(r'^\s*- asset:\s*(assets/fonts/.+)$').firstMatch(line);
+        if (f != null) family = f.group(1)!.trim();
+        if (a != null && family != null) {
+          (declared[family] ??= []).add(a.group(1)!.trim());
+        }
+      }
+      for (final name in [theme.fontFamily, theme.displayFontFamily]) {
+        if (name == null) continue;
+        expect(declared, contains(name),
+            reason: '$id theme.json names a font pubspec.yaml does not have');
+        for (final path in declared[name]!) {
+          expect(File(path).existsSync(), isTrue, reason: path);
+          expect(
+              File(path).parent.listSync().whereType<File>().any((f) =>
+                  RegExp(r'(OFL|LICENSE)\.txt$').hasMatch(f.path)),
+              isTrue,
+              reason: 'no licence file beside $path');
+        }
+      }
+      // The sizes drawn in the display font are sizes the theme has.
+      expect(theme.sizes.keys, containsAll(theme.displayText));
+    });
+  }
+
   // Swapping the skin must never hit a missing key: every theme defines
   // everything the default theme does.
   for (final id in ids) {

@@ -69,6 +69,18 @@ flutter:
     - assets/themes/plain/
     - assets/themes/night/
 
+  # Fonts a theme can name (theme.json: fontFamily, displayFontFamily).
+  # Each folder holds the font's licence.
+  fonts:
+    - family: Roboto
+      fonts:
+        - asset: assets/fonts/roboto/Roboto-Regular.ttf
+        - asset: assets/fonts/roboto/Roboto-Bold.ttf
+          weight: 700
+    - family: Bitter
+      fonts:
+        - asset: assets/fonts/bitter/Bitter-wght.ttf
+
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images
 

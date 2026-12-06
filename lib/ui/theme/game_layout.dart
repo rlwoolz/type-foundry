@@ -36,10 +36,11 @@ class GameLayout {
   TextStyle textStyle(String sizeKey, Color color,
           {FontWeight? weight, double? height}) =>
       TextStyle(
-        fontFamily: theme.fontFamily,
+        fontFamily: theme.fontFor(sizeKey),
         fontSize: px(sizeKey),
         color: color,
         fontWeight: weight,
+        fontVariations: GameTheme.weightAxis(weight),
         height: height,
       );
 }
