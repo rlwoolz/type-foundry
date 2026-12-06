@@ -498,6 +498,61 @@ Robert never took the items that add a fixed number of points (3.20): they matte
 - The tutorial: its item costs 7 too (the player then has 2 coins, still too few for the K), the computer takes Full Stop in the draft so that Serif stays on offer, and one new step explains it there (3.19). Recommended against a longer walk-through: round 4 is the player's own word, and the card gives the numbers.
 - The computer: Consonance moved from 11th to 2nd in its draft order (`draftOrder` in bots.json); levels re-rated in 3.12.
 
+### 3.22 Wide against deep: which rules move it (December 2026)
+Robert wants more than one shop strategy to be viable; "deep" (few letters, each to Gold: his own way and the patient style) is too dominant (3.20). He listed levers: copies per letter, reroll cost, letter prices, letter points, the strength of Silver and Gold, income, an explicit bonus for different letters, and HP and damage.
+
+**Method.** Deep = the patient style. Wide = the same care (pairs only, cheap letters) but a Silver of four different letters before any Gold, in two forms (saving 25 coins, or keeping 5). Three matchups per rule change, 300 games each, seats swapped: wide v deep with strong spellers, wide-keeping-5 v deep with strong spellers, wide v deep with casual spellers; both draft by the draft order. The figure is wide's share of all 900 games (about ±2; the three matchups agree within a few points). The script was temporary (`tool/_study.dart`, not in the code); the explicit bonuses were temporary changes to the scoring and the income.
+
+**Now: wide wins 31%** (2100 games). Why:
+- A deep player gets most of wide's reward anyway. Its three letters become Silvers on the way to Gold, so its last tile draw is 8.2 against wide's 8.6. Wide ends with 4.0 upgraded letters and 0.2 Golds, deep with 3.2 and 1.3.
+- Copy for copy a Gold is worth more than a Silver (×7 for 6 copies against ×3 for 3), in one tile that takes one place in the hand, holds 3 items and removes a starter.
+- The tile draw stops at 9, so a fifth different letter pays nothing.
+
+**One change at a time** (wide's share; median 13 rounds unless given):
+
+| Lever | Result |
+|---|---|
+| Copies of each common letter (12) | 14: 31 · 10: 32 · 9: 36 · 8: 38 · every letter 8: 39 |
+| Reroll cost (2) | 1: 24 · 3: 37 · 4: 40 |
+| Letter prices | commons 3 coins: 38 · every letter +1: 38 · every letter 2 coins: 33 |
+| Letter points | commons 3: 32 · commons 1: 35 · rare 7 and epic 12: 32 (neither style buys them) |
+| Silver and Gold | Gold ×6: 35 · Gold ×5: 39 · Silver ×4: 39 · Silver ×4 with Gold ×6: 42 · Silver ×4 with Gold ×5: 46 · Gold 2 item slots: 37 · no starter removal: 36 · Gold needs 3 Silvers: 63 (Golds all but vanish: 0.1 a game) |
+| Income | +1 a round: 29 · +2: 24 · −1: 37 · interest cap 3: 33 · cap 8: 36 · no interest: 38 |
+| Bonus for different letters | tile draw up to 10: 37 · word +10% per different Silver or Gold letter in it: 35 · +20%: 36 · +5 points per: 34 · +10 points per: 36 · +1 coin a round per such letter owned: 27 (after the first two: 32) |
+| HP (35) | 25: 45 (median 10 rounds) · 30: 41 (12) · 42: 26 (14) · 50: 22 (16) |
+| Damage | +1 every round: 42 (11) · flat 4: 37 (12) · low early, high late: 31 · no margin bonus: 25 (15) · margin bonus doubled: 42 (11) |
+| Other | no owned-letter favour: 40 · long words pay more: 34, much more: 39 · shop shows 6 letters: 25 · tile draw starts at 6: 31 |
+
+- **No single number gets wide past 42% without breaking something** (short games, or Golds that never happen).
+- **Plenty helps deep, scarcity helps wide.** More income, cheaper rerolls, more letters on show, more HP and longer games all let the deep player finish its Golds. Dearer letters and rerolls, fewer copies, less income and shorter games help wide, but they also mean fewer Silvers and Golds for everyone.
+- **A bonus for different letters hardly helps**, in points or in coins, because the deep player owns about three upgraded letters too; a coin bonus even pays for its Golds.
+- Two changes help wide without making anything scarce: a stronger Silver, and a tile draw that keeps growing (up to 10).
+
+**Combinations** (wide's share; median 13 rounds unless given):
+
+| Change | Wide | Notes |
+|---|---|---|
+| Silver ×4, Gold ×6 | 42 | |
+| Silver ×4, tile draw up to 10 | 44 | |
+| **A: Silver ×4, Gold ×6, tile draw up to 10** | **48** (2100 games) | field of eight: median 13, Golds 1.05 a game (now 1.08), Silvers 4.2 (4.2); patient 75%, focused 77%, chaser 40% (now 79 / 73 / 55) |
+| **C: Silver ×4, tile draw up to 10, owned-letter favour 1.25** (Gold stays ×7) | **49** (2100 games) | field: median 13, Golds 0.83 a game, Silvers 3.9; patient 78%, focused 71%, chaser 42%. Levels: 1 27/19/16/10, 2 39/23/21/15, 3 56/44/34/31, 4 77/66/61/54, 5 96/91/87/82 (no real change) |
+| Silver ×4, draw 10, Gold 2 item slots | 50 | Gold keeps ×7 |
+| Silver ×4, draw 10, no starter removal | 51 | Gold keeps ×7 |
+| Silver ×4, draw 10, no owned-letter favour | 51 | Golds 0.63 a game in the field (A with it: 55) |
+| Silver ×4, Gold ×6, draw 10, reroll 3 | 51 | |
+| Silver ×4, Gold ×6, draw 10, Gold 2 slots | 54 | |
+| Silver ×4, Gold ×6, HP 30 | 47 | median 12 |
+| Silver ×4, Gold ×6, every letter 8 copies | 49 | |
+| Silver ×4, Gold ×8, draw 10, no favour | 48 | |
+| Tile draw 10, no favour (Silver ×3) | 46 | |
+| Tile draw 10, no favour, HP 30 | 51 | median 12 |
+
+- With Silver ×4, two Silvers show more points (8 × the letter) than the Gold they forge (6 or 7 ×). The Gold still takes one place in the hand instead of two, holds 3 items and removes a starter, and the deep bot still wins about half its games.
+- Silver ×4 raises scores by about a tenth from round 7; the game stays at a median of 13 rounds. Items that add points give 4 on a Silver (3.21).
+- Limits: both styles are bots; a person may find a better wide (or deep) line. Not tested: styles that buy rare letters.
+
+**Nothing adopted yet** (Robert to choose). Recommended: A (three numbers, forging stays as common as now); C if Gold should stay ×7.
+
 ## 4. Parameterization
 
 **Rule: no gameplay number, content list, colour, size, duration or user-facing string is a literal in logic or widget code.**
