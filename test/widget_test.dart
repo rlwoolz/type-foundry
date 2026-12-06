@@ -745,7 +745,7 @@ void main() {
     expect([for (final r in rows) r.coins],
         [4, 4, 4, 5, 5, 5, 6, 6, 6, 7, 7, 7, 8]);
     expect([for (final r in rows) r.damage],
-        [6, 6, 6, 9, 9, 9, 12, 12, 12, 15, 15, 15, 18]);
+        [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]);
     expect(rows.first.odds, [73, 25, 2, 0]);
     expect(rows.last.odds, [20, 30, 30, 20]);
     await openTable(HelpTable.rounds);
@@ -771,7 +771,7 @@ void main() {
     final names = [for (final d in sorted) Strings.itemName(d.id)];
     expect(names, [...names]..sort());
     expect(names.first, 'Ampersand');
-    expect(names.last, 'Short Hand');
+    expect(names.last, 'Shorthand');
     final tops = [
       for (final d in sorted)
         tester.getTopLeft(find.byKey(ValueKey('help-item-${d.id}'))).dy,

@@ -88,10 +88,13 @@ void main() {
     expect(t.stipendForRound(12), 7);
     expect(t.stipendForRound(13), 8);
     expect(t.stipendForRound(15), 8);
-    expect(t.damageForRound(1), 6);
-    expect(t.damageForRound(12), 15);
-    expect(t.damageForRound(13), 18);
-    expect(t.damageForRound(15), 24);
+    expect(t.damageForRound(1), 5);
+    expect(t.damageForRound(2), 6);
+    expect(t.damageForRound(12), 16);
+    expect(t.damageForRound(13), 17);
+    expect(t.damageForRound(15), 19);
+    // The first 12 rounds cost as much as the old steps of 6, 9, 12 and 15.
+    expect([for (var r = 1; r <= 12; r++) t.damageForRound(r)].reduce((a, b) => a + b), 126);
     expect(t.lengthMultiplierFor(3), 1.0);
     expect(t.lengthMultiplierFor(5), 1.25);
     expect(t.lengthMultiplierFor(7), 1.75);

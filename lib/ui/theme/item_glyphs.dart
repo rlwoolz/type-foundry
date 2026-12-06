@@ -38,7 +38,7 @@ class PaintedGlyph extends ItemGlyph {
 /// Picture per item id.
 const Map<String, ItemGlyph> itemGlyphs = {
   'double_strike': IconGlyph(Icons.bolt),
-  'lucky': PaintedGlyph(paintClover),
+  'lucky': PaintedGlyph(paintHorseshoe),
   'serif': IconGlyph(Icons.code),
   'arrow': IconGlyph(Icons.arrow_forward),
   'elementary': PaintedGlyph(paintApple),
@@ -48,7 +48,7 @@ const Map<String, ItemGlyph> itemGlyphs = {
   'twin': TextGlyph('&', scale: 0.9),
   'pair': IconGlyph(Icons.control_point_duplicate),
   'ditto': IconGlyph(Icons.format_quote),
-  'bridge': IconGlyph(Icons.join_inner),
+  'bridge': PaintedGlyph(paintRivet),
   'short_hand': IconGlyph(Icons.short_text),
   'mirror': TextGlyph('æ', scale: 0.9),
   'mirror_best': IconGlyph(Icons.flip),
@@ -70,46 +70,67 @@ const ItemGlyph fallbackGlyph = IconGlyph(Icons.auto_awesome);
 
 ItemGlyph glyphFor(String itemId) => itemGlyphs[itemId] ?? fallbackGlyph;
 
-/// A four-leaf clover: four heart-shaped leaves and a curved stem.
-void paintClover(Canvas canvas, Size size, Color color) {
+/// A horseshoe, open end up (so the luck stays in): the iron narrows
+/// towards its two ends and has three nail holes on each side.
+void paintHorseshoe(Canvas canvas, Size size, Color color) {
   final s = size.shortestSide;
-  final paint = Paint()
-    ..color = color
-    ..isAntiAlias = true;
-  final centre = Offset(size.width / 2, size.height * 0.46);
+  final left = (size.width - s) / 2, top = (size.height - s) / 2;
+  double x(double f) => left + s * f;
+  double y(double f) => top + s * f;
 
-  // Stem first, so the leaves cover its top end.
-  final stem = Path()
-    ..moveTo(centre.dx, centre.dy)
-    ..quadraticBezierTo(centre.dx, centre.dy + s * 0.3,
-        centre.dx + s * 0.16, centre.dy + s * 0.44);
+  final shoe = Path()
+    ..moveTo(x(0.31), y(0.15))
+    ..cubicTo(x(0.06), y(0.42), x(0.19), y(0.84), x(0.50), y(0.84))
+    ..cubicTo(x(0.81), y(0.84), x(0.94), y(0.42), x(0.69), y(0.15));
+  // The holes are cut out of the iron, so they show the tile under it.
+  canvas.saveLayer(Offset.zero & size, Paint());
   canvas.drawPath(
-      stem,
+      shoe,
       Paint()
         ..color = color
         ..style = PaintingStyle.stroke
-        ..strokeWidth = s * 0.07
-        ..strokeCap = StrokeCap.round);
-
-  // One leaf points up from the centre; the others are turned copies.
-  // Leaves are narrow enough to leave a gap between neighbours.
-  final lobe = s * 0.078;
-  final reach = s * 0.24;
-  for (var i = 0; i < 4; i++) {
-    canvas.save();
-    canvas.translate(centre.dx, centre.dy);
-    canvas.rotate(math.pi / 4 + i * math.pi / 2);
-    canvas.drawCircle(Offset(-lobe, -reach), lobe * 1.05, paint);
-    canvas.drawCircle(Offset(lobe, -reach), lobe * 1.05, paint);
-    canvas.drawPath(
-        Path()
-          ..moveTo(0, -s * 0.02)
-          ..lineTo(-lobe * 2, -reach + lobe * 0.3)
-          ..lineTo(lobe * 2, -reach + lobe * 0.3)
-          ..close(),
-        paint);
-    canvas.restore();
+        ..strokeWidth = s * 0.17
+        ..isAntiAlias = true);
+  final hole = Paint()
+    ..blendMode = BlendMode.clear
+    ..isAntiAlias = true;
+  for (final metric in shoe.computeMetrics()) {
+    for (final at in [0.15, 0.27, 0.39, 0.61, 0.73, 0.85]) {
+      final where = metric.getTangentForOffset(metric.length * at);
+      if (where != null) canvas.drawCircle(where.position, s * 0.036, hole);
+    }
   }
+  canvas.restore();
+}
+
+/// A rivet seen from the side: two plates that overlap, held together by
+/// a rivet with a round head above and a flatter one below.
+void paintRivet(Canvas canvas, Size size, Color color) {
+  final s = size.shortestSide;
+  final left = (size.width - s) / 2, top = (size.height - s) / 2;
+  double x(double f) => left + s * f;
+  double y(double f) => top + s * f;
+  final fill = Paint()
+    ..color = color
+    ..isAntiAlias = true;
+  final corner = Radius.circular(s * 0.02);
+
+  // The upper plate reaches in from the left, the lower one from the right.
+  canvas.drawRRect(
+      RRect.fromLTRBR(x(0.02), y(0.37), x(0.72), y(0.49), corner), fill);
+  canvas.drawRRect(
+      RRect.fromLTRBR(x(0.28), y(0.59), x(0.98), y(0.71), corner), fill);
+  // The shank, through both plates.
+  canvas.drawRect(Rect.fromLTRB(x(0.41), y(0.48), x(0.59), y(0.60)), fill);
+  // The head, a dome on the upper plate.
+  canvas.drawArc(
+      Rect.fromCircle(center: Offset(x(0.5), y(0.38)), radius: s * 0.26),
+      math.pi, math.pi, true, fill);
+  // The tail, a flatter dome under the lower plate.
+  canvas.drawArc(
+      Rect.fromCenter(
+          center: Offset(x(0.5), y(0.70)), width: s * 0.40, height: s * 0.30),
+      0, math.pi, true, fill);
 }
 
 /// An apple, as on a teacher's desk: a round body with a dip at the top

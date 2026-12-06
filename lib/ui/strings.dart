@@ -432,10 +432,7 @@ abstract final class Strings {
             'Interest and the ${coinCount(t.loserBonus)} for the loser of '
             'the round are extra.',
         '$hp lost: what the loser of that round loses. A win by many points '
-            'costs extra $hp.'
-            '${t.damageGrowthAfterSchedule > 0 ? ' From round '
-                '${t.damageByRound.length + 1} on, the loss grows by '
-                '${t.damageGrowthAfterSchedule} $hp each round.' : ''}',
+            'costs extra $hp.${damageGrowth(t)}',
         'The other columns show how many of the letters in your shop cost '
             'that many coins, on average.',
       ];
@@ -723,13 +720,31 @@ abstract final class Strings {
     final first = t.damageByRound.first, last = t.damageByRound.last;
     final rounds = t.damageByRound.length;
     final growth = t.damageGrowthAfterSchedule;
-    return 'The player whose word scores less loses $hp. '
-        '${first == last ? 'The loser loses $first $hp'
-            '${growth > 0 ? ' in rounds 1 to $rounds' : ' each round'}.' : 'The loser loses $first $hp in round 1. The loss grows as the '
-            'game goes on, to $last $hp in round $rounds.'}'
-        '${growth > 0 ? ' From round ${rounds + 1} on, the loss grows by '
-            '$growth $hp each round.' : ''}'
-        ' In a tie, nobody loses $hp.';
+    final String byRound;
+    if (first == last && growth == 0) {
+      byRound = 'The loser loses $first $hp each round.';
+    } else if (rounds == 1) {
+      byRound = 'The loser loses $first $hp in round 1.';
+    } else if (first == last) {
+      byRound = 'The loser loses $first $hp in rounds 1 to $rounds.';
+    } else {
+      byRound = 'The loser loses $first $hp in round 1. The loss grows as '
+          'the game goes on, to $last $hp in round $rounds.';
+    }
+    return 'The player whose word scores less loses $hp. $byRound'
+        '${damageGrowth(t)} In a tie, nobody loses $hp.';
+  }
+
+  /// How the loss keeps growing after the rounds the tuning lists, as a
+  /// sentence with a space before it; empty when it does not grow.
+  static String damageGrowth(Tuning t) {
+    final growth = t.damageGrowthAfterSchedule;
+    if (growth <= 0) return '';
+    final rounds = t.damageByRound.length;
+    return rounds == 1
+        ? ' The loss grows by $growth $hp each round.'
+        : ' From round ${rounds + 1} on, the loss grows by $growth $hp '
+            'each round.';
   }
 
   /// The heading of How to play's section on wins by many points.
@@ -764,15 +779,15 @@ abstract final class Strings {
   /// Twin and Ligature was Mirror (Robert, December 2026).
   static const itemNames = <String, String>{
     'double_strike': 'Double Strike',
-    'lucky': 'Lucky',
+    'lucky': 'Horseshoe',
     'serif': 'Brackets',
     'elementary': 'Elementary',
     'capital': 'Capital',
     'full_stop': 'Full Stop',
     'magnet': 'Magnet',
     'twin': 'Ampersand',
-    'bridge': 'Bridge',
-    'short_hand': 'Short Hand',
+    'bridge': 'Rivet',
+    'short_hand': 'Shorthand',
     'mirror': 'Ligature',
     'bookmark': 'Bookmark',
     'consonance': 'Consonance',
@@ -1039,7 +1054,7 @@ abstract final class Strings {
   static const swapHint = 'Tap a tile in your hand to swap it for a new one';
   static String playAsTitle(String letter) => 'Play $letter as…';
   static String wordScoreLucky(String w, int score) =>
-      '$w scores $score, or more if Lucky hits';
+      '$w scores $score, or more if ${itemName('lucky')} brings luck';
 
   // ----------------------------------------------------------------- draft
   static const draftHeading = 'Item draft';

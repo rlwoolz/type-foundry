@@ -291,8 +291,8 @@ class Tuning {
     'interestPerStep': 1,
     'loserBonus': 2,
     'startingHp': 100,
-    'damageByRound': [6, 6, 6, 9, 9, 9, 12, 12, 12, 15, 15, 15],
-    'damageGrowthAfterSchedule': 3,
+    'damageByRound': [5],
+    'damageGrowthAfterSchedule': 1,
     'marginBonuses': [
       {'ratio': 2.0, 'bonus': 3},
       {'ratio': 3.0, 'bonus': 6},

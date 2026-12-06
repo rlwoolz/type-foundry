@@ -65,10 +65,19 @@ void main() {
       // The loss by round is short here: the round table has every round.
       expect(
           Strings.damageRule(t),
-          'The player whose word scores less loses HP. The loser loses 6 HP '
-          'in round 1. The loss grows as the game goes on, to 15 HP in '
-          'round 12. From round 13 on, the loss grows by 3 HP each round. '
+          'The player whose word scores less loses HP. The loser loses 5 HP '
+          'in round 1. The loss grows by 1 HP each round. '
           'In a tie, nobody loses HP.');
+      final steps = Tuning.fromJson({
+        ...t.toJson(),
+        'damageByRound': [6, 6, 9],
+        'damageGrowthAfterSchedule': 3,
+      });
+      expect(
+          Strings.damageRule(steps),
+          contains('The loser loses 6 HP in round 1. The loss grows as the '
+              'game goes on, to 9 HP in round 3. From round 4 on, the loss '
+              'grows by 3 HP each round.'));
       final flat = Tuning.fromJson({
         ...t.toJson(),
         'damageByRound': [4, 4],
@@ -220,6 +229,11 @@ void main() {
     expect(Strings.itemText(book['lucky']!, t: t),
         matches(RegExp('1.in.2.chance')));
     expect(Strings.itemText(book['twin']!, t: t), endsWith('4.'));
+    // The spelling screen names the item by its name on screen.
+    expect(Strings.itemName('lucky'), 'Horseshoe');
+    expect(Strings.itemName('bridge'), 'Rivet');
+    expect(Strings.wordScoreLucky('LEARN', 12),
+        'LEARN scores 12, or more if Horseshoe brings luck');
     expect(rule, contains('Brackets beside a Double Strike tile adds +2 to it, '
         'not +1'));
   });
