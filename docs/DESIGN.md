@@ -650,6 +650,34 @@ Robert: starting at 35 HP feels random, 100 feels natural. Scale the damage so g
 - Silvers 4.4 per player, Golds 1.13 a game; patient 80%, focused 73%, chaser 50%. Levels: 1 28/17/9/6, 36 · 2 41/27/19/12, 30 · 3 58/43/29/28, 23 · 4 77/71/59/52, 15 · 5 96/95/90/82. No recalibration.
 - The tutorial's round 2 (17 points against 4) is still a big win of the higher kind, so its texts hold; the walkthrough test now checks them.
 
+### 3.24 Item ideas after Magnet (Robert, December 2026; nothing built)
+Robert's ideas for the place Magnet left:
+1. **An offensive item:** when played in your word it deals HP damage to the opponent whatever the showdown's result, doubled on a Silver and tripled on a Gold. A wide player who wants a shorter game could draft or buy it.
+2. **Single-use items**, in a colour of their own (not the items' purple) to show they do not stay: remove a starting tile; make a plain copy of the (non-Gold) letter it is used on; raise a letter tile's base points; make the letter it is used on appear more often in the shop.
+
+**The offensive item, simulated.** A placeholder item with no effect on the score was drafted, attached (to the most valuable tile, like most items) and played by the bots; each round's record says who played it and on which star, so any damage amount can be worked out afterwards on the same games (the scripts were temporary). Damage is dealt after the round's own damage; if both players reach 0, the one with more HP left wins. The bots do not choose words so as to play the item, so a person gets a little more from it.
+
+Deep against deep, strong spellers, 1400 games (±2.6): one player puts the item first in the draft order, the other never wants it. 50% means it is worth as much as the best item it displaces (with no effect at all: 41%).
+
+| Damage on a plain tile | Same on every tile | ×2 Silver, ×3 Gold (Robert) | ×3 Silver, ×6 Gold (as items that add points) |
+|---|---|---|---|
+| 1 | 44% | 47% | 50% (13 HP a game) |
+| 2 | 46% | **53%** (15 HP a game; casual 50%) | 58% |
+| 3 | 49% | 58% | 63% |
+| 4 | 52% (14 HP a game) | 61% | 67% |
+| 5 | 55% | 64% (median 11–12 rounds) | 71% |
+
+- **A fair number: 2 HP on a plain tile, 4 on a Silver, 6 on a Gold** (Robert's scaling). It deals about 15 HP a game, is played in about 5 rounds, ends about 1 game in 8 with its own damage, and leaves the median at 13 rounds.
+- **It does not favour wide by itself.** Wide against deep (2100 games; 39% with no such item): if only wide wants it, wide gets 45% at 2 / 4 / 6; if both want it, wide's share hardly moves (44% with no effect, 45% at 2 / 4 / 6). The deep player gets it more often (it is behind early, so it picks first: 64% of games against 53%) and plays it on a Gold a third of the time, where it counts triple; wide plays it on a Silver 90% of the time.
+- So a version that should help wide must not grow with the star: the same on every tile (fair at 3–4 HP), or growing with the number of different Silver or Gold letters in the word (not simulated).
+- Open if built: a rule for both players reaching 0 HP; a third kind of damage for the showdown to show; the computer should value playing the tile.
+
+**The single-use items, not simulated.** They are a new kind of thing (used once, then gone), so they need their own rule, look and "use" step.
+- Remove a starting tile: the simplest. The rule, the dialog and the computer's choice exist (the Gold's reward, 3.4), and its worth is known (3.14, 3.20). It gives a wide player the thinner bag that only a Gold gives now.
+- A plain copy of a letter: worth a letter's price (2 to 5 coins) unless it completes a forge; best for whoever is finishing a Gold. It must say whether the copy comes out of the shared supply (3.4: with 11 and 8 copies the supply is meant to run short).
+- More base points on a tile: an added number that stays, like an adding item that needs no slot; strongest on a Gold.
+- A letter more often in the shop: the hardest to see working; close to what owning a letter already does (`ownedLetterWeight`).
+
 ## 4. Parameterization
 
 **Rule: no gameplay number, content list, colour, size, duration or user-facing string is a literal in logic or widget code.**
