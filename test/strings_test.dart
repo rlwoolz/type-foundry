@@ -62,10 +62,20 @@ void main() {
 
   group('How to play', () {
     test('Losing HP gives the loss by round and the big-win rule', () {
-      final text = Strings.damageRule(t);
-      expect(text, contains('6 HP in rounds 1 to 3'));
-      expect(text, contains('15 HP in rounds 10 to 12'));
-      expect(text, contains('From round 13 on, the loss grows by 3 HP each round.'));
+      // The loss by round is short here: the round table has every round.
+      expect(
+          Strings.damageRule(t),
+          'The player whose word scores less loses HP. The loser loses 6 HP '
+          'in round 1. The loss grows as the game goes on, to 15 HP in '
+          'round 12. From round 13 on, the loss grows by 3 HP each round. '
+          'In a tie, nobody loses HP.');
+      final flat = Tuning.fromJson({
+        ...t.toJson(),
+        'damageByRound': [4, 4],
+        'damageGrowthAfterSchedule': 0,
+      });
+      expect(Strings.damageRule(flat), contains('The loser loses 4 HP each round.'));
+      final text = Strings.bigWinRule(t);
       expect(
           text,
           contains('A win by many points costs the loser extra HP. '
@@ -78,8 +88,7 @@ void main() {
               'The loser loses this extra HP only if the two scores are at '
               'least 5 points apart. '
               'A pass scores 0 points, so a win of at least 5 points against '
-              'a pass is a crushing win. '
-              'In a tie, nobody loses HP.'));
+              'a pass is a crushing win.'));
       expect(text.contains('points apart'), t.marginMinDifference > 0);
       // The names, by how big the win is; a level past the last name keeps
       // the last name.
@@ -89,12 +98,17 @@ void main() {
       expect(Strings.bigWinLine('Kai', 5.0, 9, 3),
           'Crushing win: at least 5 times as many points. Kai loses 9 extra HP.');
       final open = Tuning.fromJson({...t.toJson(), 'marginMinDifference': 0});
-      expect(Strings.damageRule(open),
+      expect(Strings.bigWinRule(open),
           contains('so any win against a pass is a crushing win.'));
 
       final gated =
           Tuning.fromJson({...t.toJson(), 'marginMinDifference': 5});
-      expect(Strings.damageRule(gated), contains('at least 5 points apart'));
+      expect(Strings.bigWinRule(gated), contains('at least 5 points apart'));
+      // Both are sections of the same chapter.
+      final headings = [
+        for (final s in Strings.howToPlaySections(t)) s.heading,
+      ];
+      expect(headings, containsAllInOrder(['Losing HP', Strings.winsHeading]));
     });
 
     test('says Health Points before it says HP', () {

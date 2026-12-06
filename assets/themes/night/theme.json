@@ -174,6 +174,7 @@
     "upgradeGlow": 1.4,
     "overlayPanelWidth": 9.2,
     "panelTile": 0.7,
+    "helpTile": 0.5,
 
     "tutorialBubbleWidth": 5.0,
     "tutorialText": 0.23,

@@ -541,6 +541,14 @@ class Tuning {
     return result;
   }
 
+  /// The share of shop letters of each rarity in a 1-based round, in
+  /// whole percent (from [shopWeightsForRound]).
+  List<int> shopPercentForRound(int round) {
+    final w = shopWeightsForRound(round);
+    final total = w.fold<num>(0, (a, b) => a + b);
+    return [for (final x in w) total == 0 ? 0 : (100 * x / total).round()];
+  }
+
   /// Rarity weights for a 1-based round.
   List<num> shopWeightsForRound(int round) {
     var result = shopOdds.first.weights;

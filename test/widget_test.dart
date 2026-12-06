@@ -34,6 +34,7 @@ import 'package:type_foundry/ui/tutorial/tutorial.dart';
 import 'package:type_foundry/ui/tutorial/tutorial_layer.dart';
 import 'package:type_foundry/ui/widgets/coin_badge.dart';
 import 'package:type_foundry/ui/widgets/confirm_dialog.dart';
+import 'package:type_foundry/ui/widgets/help_tables.dart';
 import 'package:type_foundry/ui/widgets/hp_bar.dart';
 import 'package:type_foundry/ui/widgets/item_tile.dart';
 import 'package:type_foundry/ui/widgets/labelled_row.dart';
@@ -650,10 +651,119 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text(Strings.howToPlay));
     await tester.pumpAndSettle();
-    // An early paragraph: the list builds lazily, so later ones may not exist.
+    // The shop's chapter (the list builds lazily: an early paragraph).
+    await tester.tap(find.byKey(const ValueKey('help-chapter-1')));
+    await tester.pumpAndSettle();
+    final rarities = assets.tuning.rarities;
     expect(
-        find.textContaining('${Strings.rerollName} (${assets.tuning.rerollCost} coins)'),
+        find.textContaining('Letters cost ${rarities.first.cost} to '
+            '${rarities.last.cost} coins.'),
         findsOneWidget);
+  });
+
+  testWidgets('how to play: one chapter at a time, and links open the tables',
+      (tester) async {
+    _landscape(tester);
+    final assets = _testAssets();
+    final t = assets.tuning;
+    await tester.pumpWidget(ForgewordApp(assets: assets, store: SaveStore()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(Strings.howToPlay));
+    await tester.pumpAndSettle();
+    final chapters = Strings.howToPlayChapters(t, items: assets.items);
+    int chapterOf(HelpTable table) => chapters.indexWhere(
+        (c) => c.sections.first.tables.contains(table) ||
+            c.sections[1].tables.contains(table));
+    Future<void> open(int chapter) async {
+      await tester.tap(find.byKey(ValueKey('help-chapter-$chapter')));
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> openTable(HelpTable table) async {
+      final chapter = chapterOf(table);
+      await open(chapter);
+      // The list builds lazily: scroll to a link further down.
+      final link = find.text(Strings.helpTableLink(table));
+      if (link.evaluate().isEmpty) {
+        await tester.scrollUntilVisible(link, 100,
+            scrollable: find
+                .descendant(
+                    of: find.byKey(ValueKey('help-chapter-text-$chapter')),
+                    matching: find.byType(Scrollable))
+                .first);
+        await tester.pumpAndSettle();
+      }
+      await tester.tap(link.first);
+      await tester.pumpAndSettle();
+      expect(find.byKey(ValueKey('help-table-${table.name}')), findsOneWidget);
+      expect(find.text(Strings.helpTableTitle(table)), findsWidgets);
+    }
+
+    Future<void> close() async {
+      await tester.tap(find.text(Strings.close));
+      await tester.pumpAndSettle();
+      expect(find.text(Strings.close), findsNothing);
+    }
+
+    // The first chapter shows; the next one's sections do not.
+    expect(find.text(chapters[0].sections.first.heading), findsOneWidget);
+    expect(find.text(chapters[1].sections.first.heading), findsNothing);
+    await open(1);
+    expect(find.text(chapters[0].sections.first.heading), findsNothing);
+    expect(find.text(chapters[1].sections.first.heading), findsOneWidget);
+    // Every chapter has a button, and Back and the tutorial stay on screen.
+    for (final c in chapters) {
+      expect(find.text(c.name), findsOneWidget);
+    }
+    expect(find.text(Strings.back), findsOneWidget);
+    expect(find.text(Strings.tutorial), findsOneWidget);
+
+    // Every letter, with its price, points and copies.
+    await openTable(HelpTable.letters);
+    for (final r in t.rarities) {
+      for (final letter in r.letters.split('')) {
+        expect(find.byKey(ValueKey('help-letter-$letter')), findsOneWidget);
+      }
+      expect(find.text(Strings.coinCount(r.cost)), findsOneWidget);
+      expect(find.text(Strings.pointCount(r.baseValue)), findsOneWidget);
+    }
+    for (final h in Strings.lettersTableHeaders) {
+      expect(find.text(h), findsOneWidget);
+    }
+    for (final note in Strings.lettersTableNotes(t)) {
+      expect(find.text(note), findsOneWidget);
+    }
+    await close();
+
+    // Round by round: rounds with the same numbers share a line.
+    final rows = roundsRows(t);
+    expect([for (final r in rows) Strings.roundsLabel(r.from, r.to)], [
+      '1 to 2', '3', '4', '5 to 6', '7 to 8', '9', '10', '11 to 12',
+      '13 and later', //
+    ]);
+    expect([for (final r in rows) r.coins], [4, 4, 5, 5, 6, 6, 7, 7, 7]);
+    expect([for (final r in rows) r.damage], [6, 6, 9, 9, 12, 12, 15, 15, 18]);
+    expect(rows.first.odds, [75, 25, 0, 0]);
+    expect(rows.last.odds, [20, 30, 32, 18]);
+    await openTable(HelpTable.rounds);
+    for (final h in Strings.roundsTableHeaders(t)) {
+      expect(find.text(h), findsOneWidget);
+    }
+    for (final r in rows) {
+      expect(find.text(Strings.roundsLabel(r.from, r.to)), findsWidgets);
+    }
+    expect(find.text(Strings.fromAmount(rows.last.damage)), findsOneWidget);
+    expect(find.text(Strings.percent(75)), findsOneWidget);
+    await close();
+
+    // Every item, with its name and what it does.
+    await openTable(HelpTable.items);
+    for (final d in assets.items) {
+      expect(find.byKey(ValueKey('help-item-${d.id}')), findsOneWidget);
+      expect(find.text(Strings.itemName(d.id)), findsOneWidget);
+      expect(find.text(Strings.itemText(d, t: t)), findsOneWidget);
+    }
+    await close();
   });
 
   testWidgets('settings: pick another look and turn sound off; both saved',

@@ -5,8 +5,32 @@ import '../engine/player_state.dart';
 import '../engine/scoring.dart';
 import '../engine/tuning.dart';
 
-/// A section of the How to play screen.
-typedef HelpSection = ({String heading, String body});
+/// A lookup table How to play can open: every letter, every round, every
+/// item.
+enum HelpTable { letters, rounds, items }
+
+/// A section of the How to play screen: a heading, its text, and the lookup
+/// tables it links to.
+class HelpSection {
+  const HelpSection({
+    required this.heading,
+    required this.body,
+    this.tables = const [],
+  });
+
+  final String heading;
+  final String body;
+  final List<HelpTable> tables;
+}
+
+/// A chapter of the How to play screen: a short name for its button, and
+/// its sections.
+class HelpChapter {
+  const HelpChapter({required this.name, required this.sections});
+
+  final String name;
+  final List<HelpSection> sections;
+}
 
 /// Every user-facing word in one place. Rename anything here.
 abstract final class Strings {
@@ -349,8 +373,67 @@ abstract final class Strings {
   static const rarerLettersRise =
       'Rarer letters appear more often as the game goes on.';
 
-  /// The rules, one short section per topic, with numbers from the tuning.
-  static List<HelpSection> howToPlaySections(Tuning t,
+  /// The lookup tables How to play can open: the link under a section, and
+  /// the dialog's title.
+  static String helpTableLink(HelpTable table) => switch (table) {
+        HelpTable.letters => 'See all letters',
+        HelpTable.rounds => 'See the round table',
+        HelpTable.items => 'See all items',
+      };
+  static String helpTableTitle(HelpTable table) => switch (table) {
+        HelpTable.letters => 'All letters',
+        HelpTable.rounds => 'Round by round',
+        HelpTable.items => 'All items',
+      };
+
+  static const lettersTableHeaders = [
+    'Letters',
+    'Price',
+    'Points',
+    'Copies of each',
+  ];
+  static List<String> lettersTableNotes(Tuning t) => [
+        'Copies of each: how many tiles of each letter the shared supply '
+            'holds for both players.',
+        'Your ${t.starters.length} starting tiles (${t.starters.join(', ')}) '
+            'score ${pointCount(t.starterValue)} each. The shop does not '
+            'sell them, and they are not part of the supply.',
+        if (t.stars.length > 2)
+          'A ${starName(1)} tile scores '
+              '${number(t.stars[1].valueMultiplier)} times as many points '
+              'as its letter, and a ${starName(2)} tile '
+              '${number(t.stars[2].valueMultiplier)} times as many.',
+      ];
+
+  static List<String> roundsTableHeaders(Tuning t) => [
+        'Round',
+        'Coins',
+        '$hp lost',
+        for (final r in t.rarities) '${r.cost}-coin letters',
+      ];
+  static String roundsLabel(int from, int? to) => to == null
+      ? '$from and later'
+      : (from == to ? '$from' : '$from to $to');
+  static String fromAmount(int n) => 'from $n';
+  static String percent(num n) => '${number(n)}%';
+  static List<String> roundsTableNotes(Tuning t) => [
+        'Coins: what each player receives after the showdown of that round. '
+            'Interest and the ${coinCount(t.loserBonus)} for the loser of '
+            'the round are extra.',
+        '$hp lost: what the loser of that round loses. A win by many points '
+            'costs extra $hp.'
+            '${t.damageGrowthAfterSchedule > 0 ? ' From round '
+                '${t.damageByRound.length + 1} on, the loss grows by '
+                '${t.damageGrowthAfterSchedule} $hp each round.' : ''}',
+        'The other columns show how many of the letters in your shop cost '
+            'that many coins, on average.',
+      ];
+
+  static const itemsTableHeaders = ['', 'Item', 'What it does'];
+
+  /// The rules as chapters, each a few short sections, with numbers from
+  /// the tuning. The screen shows one chapter at a time.
+  static List<HelpChapter> howToPlayChapters(Tuning t,
       {List<ItemDef> items = const []}) {
     final mults = [
       for (final m in t.lengthMultipliers)
@@ -377,74 +460,83 @@ abstract final class Strings {
                 '${plural(t.stars[i].itemSlots, 'item', 'items')}'
             : 'a ${starName(i)} holds ${t.stars[i].itemSlots}',
     ]);
-    // Copies of each letter in the shared supply, by what the letter costs
-    // (the price is how a player tells rarities apart).
-    final costsByCopies = <int, List<int>>{};
-    for (final r in t.rarities) {
-      (costsByCopies[r.poolCopies] ??= []).add(r.cost);
-    }
-    final supply = listAnd([
-      for (final e in costsByCopies.entries)
-        '${e.key} copies of each letter that costs ${listOr(e.value)} '
-            '${plural(e.value.last, 'coin', 'coins')}',
-    ]);
-    return [
-      (
+    // Copies of each letter in the shared supply: the fewest and the most.
+    final copies = [for (final r in t.rarities) r.poolCopies]..sort();
+    final supply = copies.first == copies.last
+        ? '${copies.first} copies of each letter'
+        : '${copies.first} to ${copies.last} copies of each letter';
+    final hasBigWins = t.marginBonuses.isNotEmpty;
+
+    final basics = HelpChapter(name: 'Basics', sections: [
+      HelpSection(
         heading: 'The game',
         body: '$gameTitle is a word duel for two players. Each player starts '
-            'with ${t.startingHp} $hpLong and ${coinCount(t.startingCoins)}. Each '
-            'round, both players shop for letter tiles and then secretly '
-            'spell a word. The two words are revealed together in a '
-            'showdown, and the player with the lower score loses HP. The '
-            'first player to reach 0 HP loses the game.',
+            'with ${t.startingHp} $hpLong and ${coinCount(t.startingCoins)}. '
+            'The first player to reach 0 HP loses the game.',
       ),
-      (
-        heading: 'Your shop',
+      const HelpSection(
+        heading: 'A round',
+        body: 'Each round, both players take a turn. On your turn, you shop '
+            'for letter tiles. Then you draw tiles from your bag and '
+            'secretly spell a word. After both turns, the showdown reveals '
+            'the two words. The player whose word scores less loses HP. '
+            'Then both players receive coins for the next round.',
+      ),
+      const HelpSection(
+        heading: 'Two players',
+        body: 'Pass the device when the screen tells you to. $noPeeking',
+      ),
+      HelpSection(
+        heading: 'Playing alone',
+        body: 'To play alone, choose $vsComputer on the $newGameHeading '
+            'screen. Then choose a difficulty from 1 '
+            '(${botLevelNames.first.toLowerCase()}) to '
+            '${botLevelNames.length} (${botLevelNames.last.toLowerCase()}). '
+            'The computer follows the same rules and sees only its own '
+            'tiles.',
+      ),
+    ]);
+
+    final shop = HelpChapter(name: 'Shop', sections: [
+      HelpSection(
+        heading: 'Buying letters',
         body: 'Your turn starts in your shop. Tap a letter to buy it. '
             'Letters cost $cheapest to $dearest coins. Rarer letters cost '
-            'more and score more. A letter you buy goes into your bag. If '
-            'you do not want the letters on offer, tap '
+            'more and score more points. A letter you buy goes into your '
+            'bag.',
+        tables: const [HelpTable.letters],
+      ),
+      HelpSection(
+        heading: '$rerollName and $lockShop',
+        body: 'If you do not want the letters on offer, tap '
             '$rerollName (${t.rerollCost} coins) to replace them with new '
             'letters. To keep the letters for your next turn, tap $lockShop. '
             'A locked shop keeps the letters you did not buy and refills '
             'its empty slots.'
             '${t.rarerLettersRise ? ' $rarerLettersRise' : ''}',
+        tables: [if (t.rarerLettersRise) HelpTable.rounds],
       ),
-      (
+      HelpSection(
         heading: 'Your bag',
         body: 'Your bag holds every tile you own: your ${t.starters.length} '
             'starting tiles and the tiles you buy. Each turn, you draw your '
             'hand from the top of your bag. A tile you buy goes on top of '
             'your bag, so you draw it this turn. After your turn, the tiles '
             'you drew stay out of your bag, whether you played them or not. '
-            'The $drawnRow row shows these tiles. The $bagRow row shows the '
-            'tiles still in your bag and says how many are left to draw. '
             'When your bag runs out, the drawn tiles go back into it in a '
-            'new random order.',
+            'new random order. In your shop, the $bagRow row shows the '
+            'tiles still in your bag and says how many are left to draw. '
+            'The $drawnRow row shows the tiles you have drawn.',
       ),
-      (
-        heading: 'Forging $silver and $gold tiles',
-        body: 'Collect $match copies of the same bought letter to forge '
-            'one $silver tile. A $silver tile scores '
-            '${t.stars[1].valueMultiplier} times as many points as the plain '
-            'letter. Collect ${t.fuseCount(1)} $silver tiles of the same '
-            'letter to forge a $gold tile, which scores '
-            '${t.stars[2].valueMultiplier} times as many points as the plain '
-            'letter. The game forges the tile as soon as you buy the last '
-            'copy, and you draw the new tile this turn. The shop highlights '
-            'a letter that would forge a $silver tile and marks letters you '
-            'already own with $ownedMark. '
-            '${t.favourFromNextTurn ? 'Once you own a letter, it appears '
-                'in your shop about $often times as often, starting on your '
-                'next turn.' : 'Letters you own appear in your shop about '
-                '$often times as often.'}'
-            '${t.topStarLeavesShop ? ' Once you own a $gold tile of a '
-                'letter, your shop stops offering that letter.' : ''}'
-            '${t.topStarRemovesStarter ? ' When you forge a $gold tile, you '
-                'may also remove one of your starting tiles from the game, '
-                'so you draw your bought tiles more often.' : ''}',
+      HelpSection(
+        heading: 'Selling tiles',
+        body: 'To sell a bought tile, tap it in the $bagRow row or the '
+            '$drawnRow row and then tap '
+            '$sell. A tile you bought this turn sells for the full price '
+            'you paid, until you draw your tiles. Any other tile sells for '
+            'half. You cannot sell starting tiles.',
       ),
-      (
+      HelpSection(
         heading: 'The shared supply of letters',
         body: 'Both players buy from one shared supply of letter tiles. The '
             'supply holds $supply. A $gold tile takes ${t.copiesInStar(2)} '
@@ -454,9 +546,35 @@ abstract final class Strings {
             'appearing in the shops. If a player sells a tile, its copies '
             'return to the supply. Starting tiles are not part of the '
             'supply.',
+        tables: const [HelpTable.letters],
+      ),
+    ]);
+
+    final stars = HelpChapter(name: '$silver and $gold', sections: [
+      HelpSection(
+        heading: 'Forging $silver and $gold tiles',
+        body: 'Collect $match copies of the same bought letter to forge '
+            'one $silver tile. A $silver tile scores '
+            '${t.stars[1].valueMultiplier} times as many points as the plain '
+            'letter. Collect ${t.fuseCount(1)} $silver tiles of the same '
+            'letter to forge a $gold tile, which scores '
+            '${t.stars[2].valueMultiplier} times as many points as the plain '
+            'letter. The game forges the tile as soon as you buy the last '
+            'copy, and you draw the new tile this turn.',
+      ),
+      HelpSection(
+        heading: 'Letters you own',
+        body: 'Your shop marks letters you already own with $ownedMark, '
+            'and it highlights a letter that would forge a $silver tile. '
+            '${t.favourFromNextTurn ? 'Once you own a letter, it appears '
+                'in your shop about $often times as often, starting on your '
+                'next turn.' : 'Letters you own appear in your shop about '
+                '$often times as often.'}'
+            '${t.topStarLeavesShop ? ' Once you own a $gold tile of a '
+                'letter, your shop stops offering that letter.' : ''}',
       ),
       if (growing)
-        (
+        HelpSection(
           heading: tileDraw,
           body: 'Your tile draw is the number of tiles you draw each turn. '
               'It starts at ${t.handSize}. For each different letter you '
@@ -467,17 +585,18 @@ abstract final class Strings {
               '${extraDraw ? ' An item can add extra tiles for one turn. '
                   'You never draw more than ${t.maxDraw} tiles in a turn.' : ''}',
         ),
-      (
-        heading: 'Selling tiles',
-        body: 'To sell a bought tile, tap it in the $bagRow row or the '
-            '$drawnRow row and then tap '
-            '$sell. A tile you bought this turn sells for the full price '
-            'you paid, until you draw your tiles. Any other tile sells for '
-            'half. You cannot sell starting tiles'
-            '${t.topStarRemovesStarter ? '. Only forging a $gold tile lets '
-                'you remove one' : ''}.',
-      ),
-      (
+      if (t.topStarRemovesStarter)
+        HelpSection(
+          heading: 'Removing a starting tile',
+          body: 'When you forge a $gold tile, you may remove one of your '
+              'starting tiles from the game. With fewer starting tiles in '
+              'your bag, you draw your bought tiles more often. Forging a '
+              '$gold tile is the only way to remove a starting tile.',
+        ),
+    ]);
+
+    final words = HelpChapter(name: 'Words and $hp', sections: [
+      HelpSection(
         heading: 'Spelling your word',
         body: 'When you finish shopping, tap $drawTiles to draw your hand '
             'from your bag. '
@@ -485,21 +604,25 @@ abstract final class Strings {
             'Tap tiles to spell a word of at least ${t.minWordLength} '
             'letters, then tap $playWord. '
             '${t.noRepeatWords ? 'You cannot play the same word twice in one game. ' : ''}'
-            'With a keyboard, you can also type your '
+            'If you cannot spell a word, tap $pass. A pass scores 0 '
+            'points. With a keyboard, you can also type your '
             'word. Backspace takes back the last letter, and Enter plays '
             'the word.',
       ),
-      (
+      HelpSection(
         heading: 'Scoring',
         body: 'Your score is the total of the points on your tiles, '
             'multiplied by a length bonus for longer words: $mults. After '
             'the showdown, tap any tile to see how it scored.',
       ),
-      (
+      HelpSection(
         heading: 'Losing HP',
         body: damageRule(t),
+        tables: const [HelpTable.rounds],
       ),
-      (
+      if (hasBigWins)
+        HelpSection(heading: winsHeading, body: bigWinRule(t)),
+      HelpSection(
         heading: 'Coins',
         body: 'After each showdown, both players receive coins: '
             '${t.stipendForRound(1)} in the first rounds, rising to '
@@ -509,8 +632,20 @@ abstract final class Strings {
             'who lost the round receives ${t.loserBonus} more '
             '${plural(t.loserBonus, 'coin', 'coins')}. Your shop shows what '
             'you received after the last round.',
+        tables: const [HelpTable.rounds],
       ),
-      (
+      const HelpSection(
+        heading: turnTimerLabel,
+        body: 'You can limit the time each player has to spell a word. '
+            'Choose a limit on the $settings screen. The time left shows '
+            'above your word. When the time runs out, the game plays the '
+            'word you have spelled if it is valid. Otherwise, you pass and '
+            'score 0 points.',
+      ),
+    ]);
+
+    final itemChapter = HelpChapter(name: 'Items', sections: [
+      HelpSection(
         heading: 'Getting items',
         body: 'After rounds ${listAnd(t.draftRounds)}, there is an item '
             'draft. The game shows ${t.draftSize} items. The player with '
@@ -520,18 +655,19 @@ abstract final class Strings {
                 'on, your shop also sells one item each turn for '
                 '${coinCount(t.shopItemCost)}. A reroll replaces the item '
                 'too.' : ''}',
+        tables: [if (items.isNotEmpty) HelpTable.items],
       ),
-      (
+      HelpSection(
         heading: 'Using items',
         body: 'To use an item, attach it to one of your bought tiles. In '
             'your shop or while spelling, tap the item and then tap the '
             'tile. $slots. The small squares in a tile\'s corner show its '
             'item slots, also on the letters in your shop. An empty square '
-            'is a free slot. Starting tiles cannot hold items. To read what the items '
-            'on a tile do, press and hold the tile, or point at it with a '
-            'mouse.',
+            'is a free slot. Starting tiles cannot hold items. To read what '
+            'the items on a tile do, press and hold the tile, or point at '
+            'it with a mouse.',
       ),
-      (
+      HelpSection(
         heading: 'Keeping items',
         body: t.oneOfEachItemPerTile
             ? 'Once attached, an item stays on its tile, and a tile cannot '
@@ -546,54 +682,48 @@ abstract final class Strings {
                 'its items also return to your tray.',
       ),
       if (strongerTileRule(items, t) case final String rule when rule.isNotEmpty)
-        (heading: 'Items on $silver and $gold tiles', body: rule),
+        HelpSection(heading: 'Items on $silver and $gold tiles', body: rule),
       if (items.isNotEmpty)
-        (heading: 'How item bonuses combine', body: scoreRule(items)),
-      (
-        heading: turnTimerLabel,
-        body: 'You can limit the time each player has to spell a word. '
-            'Choose a limit on the $settings screen. The time left shows '
-            'above your word. When the time runs out, the game plays the '
-            'word you have spelled if it is valid. Otherwise, you pass and '
-            'score 0.',
-      ),
-      (
-        heading: 'Two players',
-        body: 'Pass the device when the screen tells you to. $noPeeking',
-      ),
-      (
-        heading: 'Playing alone',
-        body: 'To play alone, choose $vsComputer on the $newGameHeading '
-            'screen. Then choose a difficulty from 1 '
-            '(${botLevelNames.first.toLowerCase()}) to '
-            '${botLevelNames.length} (${botLevelNames.last.toLowerCase()}). '
-            'The computer follows the same rules and sees only its own '
-            'tiles.',
-      ),
-    ];
+        HelpSection(
+            heading: 'How item bonuses combine', body: scoreRule(items)),
+    ]);
+
+    return [basics, shop, stars, words, itemChapter];
   }
 
-  /// How much HP the loser of a round loses, with every number from the
-  /// tuning: by round, then the extra for a wide margin.
+  /// Every section of How to play, in order.
+  static List<HelpSection> howToPlaySections(Tuning t,
+          {List<ItemDef> items = const []}) =>
+      [
+        for (final c in howToPlayChapters(t, items: items)) ...c.sections,
+      ];
+
+  /// How much HP the loser of a round loses: the first round's loss, how
+  /// far it grows, and what happens after the schedule (the round table
+  /// has every round).
   static String damageRule(Tuning t) {
-    // Rounds with the same loss, as (first round, last round, HP).
-    final runs = <(int, int, int)>[];
-    for (var r = 1; r <= t.damageByRound.length; r++) {
-      final d = t.damageByRound[r - 1];
-      if (runs.isNotEmpty && runs.last.$3 == d) {
-        runs[runs.length - 1] = (runs.last.$1, r, d);
-      } else {
-        runs.add((r, r, d));
-      }
-    }
-    final byRound = listAnd([
-      for (final (from, to, d) in runs)
-        '$d $hp in ${from == to ? 'round $from' : 'rounds $from to $to'}',
-    ]);
+    final first = t.damageByRound.first, last = t.damageByRound.last;
+    final rounds = t.damageByRound.length;
     final growth = t.damageGrowthAfterSchedule;
-    // One sentence for each kind of win, from the smallest bonus up.
+    return 'The player whose word scores less loses $hp. '
+        '${first == last ? 'The loser loses $first $hp'
+            '${growth > 0 ? ' in rounds 1 to $rounds' : ' each round'}.' : 'The loser loses $first $hp in round 1. The loss grows as the '
+            'game goes on, to $last $hp in round $rounds.'}'
+        '${growth > 0 ? ' From round ${rounds + 1} on, the loss grows by '
+            '$growth $hp each round.' : ''}'
+        ' In a tie, nobody loses $hp.';
+  }
+
+  /// The heading of How to play's section on wins by many points.
+  static const winsHeading = 'Big, huge and crushing wins';
+
+  /// The extra HP a win by many points costs the loser, one sentence for
+  /// each kind of win, with every number from the tuning.
+  static String bigWinRule(Tuning t) {
+    // From the smallest bonus up.
     final tiers = [...t.marginBonuses]
       ..sort((a, b) => a.bonus.compareTo(b.bonus));
+    if (tiers.isEmpty) return '';
     final margins = [
       for (final (i, m) in tiers.indexed)
         ' A ${winName(i + 1).toLowerCase()} is a score at least '
@@ -601,19 +731,13 @@ abstract final class Strings {
             '${m.bonus} extra $hp.',
     ].join();
     final gap = t.marginMinDifference;
-    final top = tiers.isEmpty ? '' : winName(tiers.length).toLowerCase();
-    return 'The player with the lower score loses $hp. The loser loses '
-        '$byRound.'
-        '${growth > 0 ? ' From round ${t.damageByRound.length + 1} on, the '
-            'loss grows by $growth $hp each round.' : ''}'
-        '${tiers.isEmpty ? '' : ' A win by many points costs the loser '
-            'extra $hp.$margins'}'
-        '${tiers.isNotEmpty && gap > 0 ? ' The loser loses this extra $hp '
-            'only if the two scores are at least $gap points apart.' : ''}'
-        '${tiers.isEmpty ? '' : ' A pass scores 0 points, so '
-            '${gap > 0 ? 'a win of at least $gap points' : 'any win'} '
-            'against a pass is a $top.'}'
-        ' In a tie, nobody loses $hp.';
+    final top = winName(tiers.length).toLowerCase();
+    return 'A win by many points costs the loser extra $hp.$margins'
+        '${gap > 0 ? ' The loser loses this extra $hp only if the two '
+            'scores are at least $gap points apart.' : ''}'
+        ' A pass scores 0 points, so '
+        '${gap > 0 ? 'a win of at least $gap points' : 'any win'} '
+        'against a pass is a $top.';
   }
 
   // ------------------------------------------------------------------ items
