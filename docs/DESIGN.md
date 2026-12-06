@@ -866,6 +866,53 @@ Same rounds (from round 7), casual / strong spellers:
 
 - **Next (agreed method, nothing changed yet):** Robert chooses the payoff a dearer letter should give; the tool works out points per letter from how often each is played, and repeats until they settle; then whole tables are compared, all without Q: (a) today's tiers with points per letter, (b) letters moved between tiers by how much they are played, (c) both, each with today's shop odds and with the 5-coin letters earlier. Each table is judged by a picky computer player (buys only the best few letters) against one that buys any letter, and by the usual checks (game length, big wins, wide against deep, skill gap, Silvers and Golds).
 
+### 3.28 Letter tables compared (Robert, 6 December 2026; simulated, nothing adopted)
+
+**Method** (the script was temporary; the measure is 3.27's). All tables are without Q.
+- **Target** (Robert agreed): points per draw in the same rounds, every tile, of 3.4, 4.5, 6 and 7.5 for the four tiers, kept as multiples of the 2-coin tier (×1.32, ×1.76, ×2.21); letters within about 10% of their tier.
+- **Working out the points:** play 3,000 games (casual and strong spellers), set each letter's points to 1 + (points − 1) × target ÷ measured, in whole points, and play again until nothing changes. Done per letter and per tier, for today's tiers and for U and D swapped, with today's shop odds and with the 5-coin letters earlier (2% of shop letters in rounds 3–4, 6% in 5–6, 12% in 7–8, 16% in 9–10, 20% from round 11; today 0, 3, 8, 12, 18).
+- **Judging a table:** 3,000 field games for the letter figures and the usual checks; wide against deep (1,500 games); strong against casual (600); and buyers, 1,000 games a pair, the same games for every table: a careful buyer (at most 4 letters at once, keeps 5 coins) who may collect any letter, against the same buyer limited to some letters.
+
+**What the points came out as.**
+- **2- and 3-coin letters keep their points.** One point more or less is too large a step there (a 2-coin tile adds 1 point above a starting tile; 3 points would double that). U is 10–11% below its tier, L 9% below, B 8% below, D 8% above, E 10% above: points cannot fix these, only a tier can.
+- **V needs 6 points** (5 today). The other 4-coin letters sit between 5 (88% of the target) and 6 (110%); Y is 10–15% above its tier at either.
+- **J, X and Z need 10 to 11 points** (8 today): 11 with today's shop odds (X fits 10), 10 if they arrive earlier.
+- **U and D swapped fit their new tiers:** U is 103% of the 3-coin tier, D 94% of the 2-coin tier.
+
+**The tables** (per draw: same rounds, every tile, as a multiple of the 2-coin tier; the buyers' columns give the win rate of the buyer who leaves letters out).
+
+| Table | 4-coin points | 5-coin points | Shop odds | Per draw: 3-coin / 4-coin / 5-coin | Per coin, best ÷ worst letter | Only 2- and 3-coin letters v any | No 5-coin letters v any | Only 2-coin letters v any | Strong v casual |
+|---|---|---|---|---|---|---|---|---|---|
+| Target | | | | ×1.32 / ×1.76 / ×2.21 | | 50% or less | 50% or less | | |
+| Today (with Q) | 5 | 8 | today | ×1.31 / ×1.56 / ×0.93 | 11.4 | 55% | 54% | 45% | 61% |
+| Q out only | 5 | 8 | today | ×1.31 / ×1.56 / ×1.31 | 2.8 | 55% | 54% | 45% | 60% |
+| A: 5-coin 11 | 5 | 11 | today | ×1.31 / ×1.55 / ×2.20 | 2.0 | 54% | 53% | 45% | 62% |
+| B: A with V 6, X 10 | 5 (V 6) | 11 (X 10) | today | ×1.30 / ×1.62 / ×2.09 | 1.7 | 53% | 53% | 45% | 63% |
+| C: B with U and D swapped | 5 (V 6) | 11 (X 10) | today | ×1.29 / ×1.57 / ×2.06 | 1.8 | 56% | 53% | 50% | 60% |
+| D: earlier, 10 | 5 (V 6) | 10 | earlier | ×1.28 / ×1.60 / ×2.35 | 1.8 | 53% | 50% | 44% | 59% |
+| E: 4-coin 6, 5-coin 11 | 6 (V 7) | 11 | today | ×1.31 / ×2.07 / ×2.20 | 1.7 | 52% | 51% | 42% | 64% |
+| F: 4-coin 6, 5-coin 10, earlier | 6 (V 7) | 10 | earlier | ×1.28 / ×2.06 / ×2.30 | 1.6 | 51% | 49% | 44% | 60% |
+| G: E with U and D swapped | 6 (V 7) | 11 | today | ×1.28 / ×2.03 / ×2.17 | 1.7 | 54% | 53% | 48% | 61% |
+| 4-coin 6, 5-coin 12 | 6 (V 7) | 12 | today | ×1.30 / ×2.08 / ×2.50 | 1.5 | 52% | 51% | 42% | 64% |
+| 4-coin 7, 5-coin 14 | 7 (V 8) | 14 | today | ×1.29 / ×2.50 / ×3.07 | 1.6 | 50% | 49% | 40% | 63% |
+| U alone to 3 coins (B's points) | 5 (V 6) | 11 (X 10) | today | ×1.08 / ×1.49 / ×1.92 | 1.7 | 49% | 49% | 56% | 60% |
+
+Also measured, the same in every table: median game 13 rounds (middle half 12–14), big wins 43% of decided rounds, wide against deep 39–41%, passes 0.31–0.35 per player (casual), Silvers 4.2–4.4 per player, Golds 1.04–1.14 a game. Earlier 5-coin letters: 25% of their buyers make a Silver (17% with today's odds, 11% today with Q), and everyone makes slightly fewer Silvers (4.2–4.3 against 4.4). Average scores in rounds 10–12 rise by 1–5% (most with 4-coin letters at 6).
+
+**Reading.**
+- **Nothing here moves the game's length, the big wins or wide against deep.** Letter points are a safe lever.
+- **Taking Q out does most of the evening-out by itself** (best ÷ worst per coin from 11.4 to 2.8). Each of J, X and Z then turns up a third more often.
+- **5-coin letters: 10 to 12 points.** 11 with today's odds or 10 with earlier odds hit the target. At 14 (with 4-coin letters at 7) a best set of dear letters appears: a buyer limited to the best 8 letters per coin (A E K S V W X Y) wins 62% against one who buys any letter. That is the upper bound.
+- **At the target, skipping the dear letters is still a slightly winning habit** (53%): a dear letter costs more per copy, so it is forged less. It becomes even when the 4-coin letters are worth 6 (52%, 51%) or the 5-coin letters arrive earlier (50%), and with both (table F: 51%, 49%). That is the point where dear letters are worth buying for a careful player, which is Robert's goal.
+- **U and D swapped:** each fits its new tier, but the 2-coin tier as a whole gets stronger (D is a better letter than U): "only 2-coin letters" rises from 42–45% to 48–50%, and "only 2- and 3-coin letters" by 2–3 points. So the swap makes the letters inside each tier more alike and the cheap pool a little more attractive. Passes do not change.
+- **U alone down to 3 coins is out:** nine 2-coin letters each turn up more often and forge more easily; buying only 2-coin letters then wins 56%.
+- **Different points inside a tier are needed for V only** (and X could be 1 below J and Z). Everything else is within about 10% of its tier or cannot be fixed with whole points.
+- **Skill:** strong against casual stays at 58–64% (today 60–61%; 600 games, so ±2). It is highest where dear letters are worth most with today's odds (63–64%) and lowest with earlier odds (58–60%).
+- **A buyer who starts every dear letter it sees, whatever else it is collecting, loses in every table** (33–42% for 5-coin letters, 17–32% for 4- and 5-coin letters). Collecting few letters still matters more than which letters; the tables do not change that (3.20).
+- **Limits:** the computer finds words by search; people find J, X and Z harder than it does, so their worth to a person is likely below these figures. The buyers' columns are from 1,000 games a pair (about ±1.5 points), but on the same games for every table, so differences between tables are firmer than that.
+
+**Recommendation to Robert (not adopted):** table F: Q out; F, W, Y and K 6 points and V 7; J, X and Z 10 points; 5-coin letters in the shop from round 3 and more often; U and D stay where they are. Table B is the smaller step (only V 6, J and Z 11, X 10). If adopted: per-letter points need a place in the tuning (V), the How to play letters table shows points per letter, and the computer levels are rated again.
+
 ## 4. Parameterization
 
 **Rule: no gameplay number, content list, colour, size, duration or user-facing string is a literal in logic or widget code.**
