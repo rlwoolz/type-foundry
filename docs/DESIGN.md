@@ -650,6 +650,23 @@ Robert: starting at 35 HP feels random, 100 feels natural. Scale the damage so g
 - Silvers 4.4 per player, Golds 1.13 a game; patient 80%, focused 73%, chaser 50%. Levels: 1 28/17/9/6, 36 · 2 41/27/19/12, 30 · 3 58/43/29/28, 23 · 4 77/71/59/52, 15 · 5 96/95/90/82. No recalibration.
 - The tutorial's round 2 (17 points against 4) is still a big win of the higher kind, so its texts hold; the walkthrough test now checks them.
 
+
+**A third tier (Robert's idea, December 2026; worked out on the recorded games, not built):** +9 HP when the winner scored at least 5 times as many points, on top of +3 at 2 times and +6 at 3 times, so every bonus stays a multiple of 3. The same 3700 games under each rule (a paired comparison, so small differences count):
+
+| Bonus tiers | Wide | Field: mean length, median [middle half] | Share of decided rounds: +3, +6, top |
+|---|---|---|---|
+| 2× +3, 3× +6 (now) | 38.8% | 13.08, 13 [12–14] | 20%, 23% |
+| **+ 5× +9 (Robert)** | 40.3% | 12.88, 13 [12–14] | 20%, 13%, 11% |
+| + 4× +9 | 40.7% | 12.82, 13 [12–14] | 20%, 8%, 15% |
+| + 6× +9 | 40.1% | 12.93, 13 [12–14] | 20%, 15%, 8% |
+| + 5× +12 | 41.1% | 12.69, 13 [12–14] | 20%, 13%, 11% |
+| + 5× +9, but a 0 score only counts as the first tier | 39.1% | 13.04, 13 [12–14] | 25%, 13%, 6% |
+| 1.5× +3, 2× +6 (before) | 42.0% | 12.50, 13 [11–14] | 16%, 43% |
+
+- The third tier gives wide back 1.5 of the 3 points the rarer big wins cost, by making games 0.2 rounds shorter; the median stays 13. Who earns the top tier is even (wide wins 52% of them against deep).
+- It turns up in about 1 decided round in 10 (rounds 1–4: 8%, later: 12%). Nearly half of those are against a score of 0 (a pass, or no word found; casual computer spellers, people pass less): a 0 score meets every tier, as it does today, so a pass against 5 points or more would cost 9 extra HP. Without that, the tier does little (39.1%).
+- The tutorial's big win (17 points against 4) stays in the middle tier.
+
 ### 3.24 Item ideas after Magnet (Robert, December 2026; nothing built)
 Robert's ideas for the place Magnet left:
 1. **An offensive item:** when played in your word it deals HP damage to the opponent whatever the showdown's result, doubled on a Silver and tripled on a Gold. A wide player who wants a shorter game could draft or buy it.
