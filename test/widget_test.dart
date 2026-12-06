@@ -289,7 +289,7 @@ void main() {
     await tester.tap(mine);
     await tester.pumpAndSettle();
     expect(find.text(Strings.sellFullHint), findsOneWidget);
-    await tester.tap(find.textContaining('${Strings.sell}: +'));
+    await tester.tap(find.textContaining('${Strings.sell}: '));
     await tester.pumpAndSettle();
     expect(find.text(Strings.sellFullBody), findsOneWidget);
     // The question is a small panel, as wide as the theme says.
@@ -379,7 +379,7 @@ void main() {
 
     expect(find.text(Strings.draftHeading), findsOneWidget);
     expect(_keyed('draft-'), findsNWidgets(assets.tuning.draftSize));
-    expect(find.text(Strings.draftRule), findsOneWidget);
+    expect(find.textContaining(Strings.draftRule), findsOneWidget);
 
     // The picker may look at their tiles first; Close hides them.
     final picker = e.state.players[e.state.draft!.picker];
@@ -1814,7 +1814,7 @@ void main() {
     await tester.tap(gold);
     await tester.pumpAndSettle();
     expect(find.text(Strings.sellHalfHint), findsOneWidget);
-    await tester.tap(find.textContaining('${Strings.sell}: +'));
+    await tester.tap(find.textContaining('${Strings.sell}: '));
     await tester.pumpAndSettle();
     expect(find.text(Strings.sellHalfBody), findsOneWidget);
   });

@@ -5,7 +5,7 @@
     "display": "standalone",
     "background_color": "#1F3B2D",
     "theme_color": "#1F3B2D",
-    "description": "A word autobattler for two",
+    "description": "A word duel for two",
     "orientation": "landscape",
     "prefer_related_applications": false,
     "icons": [
