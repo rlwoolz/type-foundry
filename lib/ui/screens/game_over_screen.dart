@@ -56,6 +56,7 @@ class GameOverScreen extends StatelessWidget {
             if (state.players.length > 2)
               Text(Strings.hpLeft(standing),
                   key: const ValueKey('hp-left'),
+                  textAlign: TextAlign.center,
                   style: layout.textStyle('bodyText', theme.text)),
             gap,
             Expanded(
