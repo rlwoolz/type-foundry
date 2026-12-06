@@ -105,7 +105,7 @@ abstract final class Strings {
   static const replaceSavedGame =
       'Starting a new game replaces the game in progress.';
   static const yourName = 'Your name';
-  static const difficulty = 'Difficulty';
+  static const difficulty = 'Computer difficulty';
 
   /// One per level in bots.json, easiest first.
   static const botLevelNames = [
