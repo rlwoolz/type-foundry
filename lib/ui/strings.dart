@@ -34,6 +34,10 @@ class HelpChapter {
 }
 
 /// Every user-facing word in one place. Rename anything here.
+///
+/// A title at the top of a screen or a dialog has capitals like a book
+/// title ("Item Draft", "Round 3 Showdown", "How to Play"). Buttons,
+/// section headings and questions are sentences.
 abstract final class Strings {
   static const gameTitle = 'Forgeword';
 
@@ -88,7 +92,7 @@ abstract final class Strings {
       '${(seconds % 60).toString().padLeft(2, '0')}';
 
   // ------------------------------------------------------------- new game
-  static const newGameHeading = 'New game';
+  static const newGameHeading = 'New Game';
   static const playerLabel = 'Player';
   static const defaultNames = ['Player 1', 'Player 2'];
   static const start = 'Start';
@@ -387,7 +391,7 @@ abstract final class Strings {
   static const titleScreen = 'Title screen';
 
   // ----------------------------------------------------------- how to play
-  static const howToPlayHeading = 'How to play';
+  static const howToPlayHeading = 'How to Play';
   static const rarerLettersRise =
       'Rarer letters appear more often as the game goes on.';
 
@@ -399,9 +403,9 @@ abstract final class Strings {
         HelpTable.items => 'See all items',
       };
   static String helpTableTitle(HelpTable table) => switch (table) {
-        HelpTable.letters => 'All letters',
-        HelpTable.rounds => 'Round by round',
-        HelpTable.items => 'All items',
+        HelpTable.letters => 'All Letters',
+        HelpTable.rounds => 'Round by Round',
+        HelpTable.items => 'All Items',
       };
 
   static const lettersTableHeaders = [
@@ -1075,7 +1079,7 @@ abstract final class Strings {
       '$w scores $score, or more if ${itemName('lucky')} brings luck';
 
   // ----------------------------------------------------------------- draft
-  static const draftHeading = 'Item draft';
+  static const draftHeading = 'Item Draft';
   static String draftFirst(String name, DraftReason reason) =>
       switch (reason) {
         DraftReason.lowerHp => '$name picks first (lower HP)',
@@ -1091,7 +1095,7 @@ abstract final class Strings {
       'Items go to your item tray. Attach them in your shop.';
   static const draftRule = oneOfEachItem;
   static const seeMyTiles = 'See my tiles';
-  static String tilesOf(String name) => "$name's tiles";
+  static String tilesOf(String name) => "$name's Tiles";
   static const close = 'Close';
 
   // ------------------------------------------------------ showdown, items
