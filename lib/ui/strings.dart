@@ -87,8 +87,8 @@ abstract final class Strings {
     'Knows only the most common words and shops carelessly.',
     'Knows everyday words and shops sensibly.',
     'A fair match for a casual speller.',
-    'Knows most words and aims for Gold tiles.',
-    'Always finds the best word and shops skilfully.',
+    'Knows most words and shops well.',
+    'Always finds the best word and shops like an expert. Very hard to beat.',
   ];
   static String botLevel(int level) =>
       '${botLevelNames[level - 1]}: ${botLevelNotes[level - 1]}';

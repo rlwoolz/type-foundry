@@ -242,6 +242,10 @@ class BotStats {
   /// Each turn's round and hand size (without extra draws).
   final List<(int, int)> hands = [];
 
+  /// Coins spent on letters and on rerolls, by round.
+  final Map<int, int> letterCoins = {};
+  final Map<int, int> rerollCoins = {};
+
   int bought = 0;
   int rerolls = 0;
   int swaps = 0;
@@ -281,6 +285,7 @@ class Bot {
     this.coinValue = 0.5,
     this.maxArrangements = 24,
     this.draftOrder,
+    this.removesStarters = true,
   })  : _rng = Rng(seed),
         _vocabularySeed = seed & 0x3FFFFFFF;
 
@@ -289,6 +294,10 @@ class Bot {
   /// Item ids in the order this bot prefers them in a draft; null drafts at
   /// random.
   final List<String>? draftOrder;
+
+  /// Whether it removes a starting tile when a Gold lets it (false: it
+  /// keeps them all; for simulator studies).
+  final bool removesStarters;
 
   /// Anagram index of the word list; without one the bot always passes.
   final WordFinder? finder;
@@ -354,8 +363,11 @@ class Bot {
 
     bool tryBuy(int slot) {
       final letter = p.shop[slot]?.letter;
+      final coins = p.coins;
       if (letter == null || e.buy(slot) != null) return false;
       stats.bought++;
+      stats.letterCoins.update(e.state.round, (c) => c + coins - p.coins,
+          ifAbsent: () => coins - p.coins);
       stats.lettersBought.putIfAbsent(letter, () => e.state.round);
       for (final f in e.lastFused) {
         if (f.star == 1) {
@@ -393,16 +405,19 @@ class Bot {
       if (!focus && _buyShopItem(e, itemReserve)) continue;
       final canReroll =
           p.freeRerolls > 0 || p.coins - t.rerollCost >= rerollReserve;
+      final coins = p.coins;
       if (rerolls < maxRerolls && canReroll && e.reroll() == null) {
         rerolls++;
         stats.rerolls++;
+        stats.rerollCoins.update(e.state.round, (c) => c + coins - p.coins,
+            ifAbsent: () => coins - p.coins);
         continue;
       }
       break;
     }
     _buyShopItem(e, itemReserve);
 
-    while (p.starterRemovals > 0) {
+    while (removesStarters && p.starterRemovals > 0) {
       final starter = _starterToRemove(e, p);
       if (starter == null || e.removeStarter(starter.id) != null) break;
       stats.startersRemoved++;
