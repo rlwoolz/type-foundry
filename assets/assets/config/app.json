@@ -1,0 +1,10 @@
+{
+  "theme": "plain",
+  "themes": ["plain", "night"],
+
+  "turnTimer": {
+    "optionsSeconds": [0, 30, 60, 120, 300],
+    "defaultSeconds": 0,
+    "warnAtSeconds": 10
+  }
+}
