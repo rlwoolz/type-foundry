@@ -738,6 +738,67 @@ Robert's two ideas, both items that stay (no single-use rule needed):
 
 **Reading.** Neither item closes the gap between wide and deep (3.22: only shorter games, fewer Golds or lower income do). The starter upgrade is the more interesting one to play and is fair as designed, but leans deep and needs the selling rule. The different-letters item is the simple one, fair at 2 points a letter on every tile, and leans wide slightly.
 
+### 3.26 Passes, wild starting tiles, random starting tiles and the 5-coin letters (Robert, 6 December 2026; simulated, nothing built)
+Robert: having to pass feels terrible, though good shopping avoids much of it (a tile bought goes on top of the bag, so a player who sees an all-vowel or all-consonant draw coming can buy the other kind). Three ideas, and a question:
+1. **Two wild starting tiles:** worth 0 points, played as any letter. Meant to cut passes, to help wide play use its larger tile draw sooner, and to help Q, which needs a U.
+2. **Random starting tiles:** 8 of the 10 two-coin letters, always 4 vowels and 4 consonants (so a U sometimes).
+3. **Are the 5-coin letters worth their price,** and should they be made stronger?
+
+**How it was simulated** (temporary code; copies in the scratchpad folder `start`). A wild is a starting tile the computer may play as any letter (it scores 0, cannot hold an item, and the computer never removes it after a Gold). Per variant: 1000 games of the eight shop styles with casual spellers, 500 with strong and 300 with perfect spellers; wide against deep as in 3.22 (2100 games, about ±1.1); skill gaps (500 games each, about ±2.2). The median game is 13 rounds in every variant, and big wins stay at 43–44% of decided rounds.
+
+**Passes today.** A player passes 0.32 times a game (casual; strong 0.29, perfect 0.28): 3.5% of turns in rounds 1–3, 1.4% in rounds 10–12. 27% of players pass at least once in a game.
+- **Most passes are hands without a vowel:** 65% of them for casual spellers, 77% for strong, 84% for perfect. Hands of only vowels are 8–13%. These come from the shop: the eight starting tiles alone always give a word (5 tiles of 4 vowels and 4 consonants), and the computer buys consonants without looking at what it will draw. A player who plans the draw avoids most of them.
+- Hands with both kinds that the speller found no word for: 24% of passes (casual), 10% (strong), 8% (perfect).
+
+**Wild and random starting tiles.**
+
+| Starting tiles | Passes per player per game (casual / strong) | Average score, rounds 10–12 | Words of 7+ letters, rounds 10–12 (casual / strong) | Wide v deep | Strong v casual | Perfect v casual |
+|---|---|---|---|---|---|---|
+| Today: A E I O R S T N | 0.32 / 0.29 | 46 | 11% / 23% | 40% | 60% | 67% |
+| A E I R S T + 2 wilds | 0.12 / 0.12 | 62 | 34% / 45% | 40% | 59% | 60% |
+| A E O R T N + 2 wilds | 0.12 / 0.11 | 59 | 30% / 41% | 40% | 54% | 64% |
+| All 8 + 2 wilds (10 tiles) | 0.16 / 0.13 | 54 | 32% / 43% | 40% | 59% | 63% |
+| A E I O R S T + 1 wild | 0.19 / 0.16 | 54 | 24% / 34% | 40% | 55% | 63% |
+| Random 4 vowels + 4 consonants | 0.39 / 0.30 | 43 | 8% / 17% | 38% | 60% | 68% |
+| Random 3 + 3, and 2 wilds | 0.15 / 0.14 | 59 | 29% / 40% | 40% | 57% | 62% |
+
+- **Two wilds cut passes by about 60%** (0.32 to 0.12 a game). A hand with a wild in it never passed. What is left are no-vowel hands without a wild.
+- **Words get much longer:** 7 letters or more in 34% of words in rounds 10–12 (11% today), so the length bonus comes far more often and scores rise by a quarter to a third from round 4 on (rounds 10–12: 46 to 62). Both players gain, so the game is as long as before. A wild is in two of every three words (78% in rounds 1–3); both wilds in one word in one of five.
+- **Wide against deep does not move** (40%): both styles hold the same two wilds, and the deep style's few strong tiles gain as much from a longer word as the wide style's many.
+- **The better speller gains no more than today:** strong against casual 54–59% (60% today), perfect against casual 60–64% (67%).
+- **Q:** played in 4–5% of the rounds its owner holds it today (J 21%, X 24%, Z 18%). With two wilds 10% (casual) and 17% (strong). Still the least played letter.
+- **Random starting tiles change little and help nothing:** slightly more passes (0.39) and lower scores (U and L make fewer words than the letters they replace), wide 38%. They are fair: a player lacking any one letter wins 47–53% (within the noise). Q is played in 8–9% of rounds owned.
+- **What wilds need if built** (a new mechanic): a way to choose the letter each time a wild is played (in two of three words; a letter picker on the iPad, the typed letter on a keyboard); the word row and the showdown showing the chosen letter on a tile worth 0; a faster word search for the computer (with the present search, simulated games ran about 20 times slower once wilds were in the hands; the study's method checks every word against the hand instead, and scores only the 200 best-looking ones in full); How to play, the tutorial's script and its texts; the computer levels rated again (scores and word lengths change for every level). Which two starting letters go is open: the two sets tried behave alike.
+
+**The 5-coin letters.** Points a letter adds to its owner's words over the game, per coin spent on it (casual / strong spellers, field of eight styles):
+
+| Variant | 2-coin | 3-coin | 4-coin | 5-coin | Played, share of rounds owned |
+|---|---|---|---|---|---|
+| Today (8 points) | 3.4 | 2.5 | 2.1 / 2.4 | **1.0 / 1.1** | 17% (Q 4%) |
+| 10 points | 3.3 | 2.5 | 2.1 | 1.5 | 20% |
+| 12 points | 3.3 | 2.5 | 2.1 / 2.4 | 2.0 / 2.3 | 22% |
+| Price 4 coins | 3.3 | 2.5 | 2.0 | 1.3 | 17% |
+| In the shop from round 3, and more often | 3.3 | 2.5 | 2.2 | 1.3 | 18% |
+| 12 points, and from round 3 | 3.3 | 2.4 | 2.1 / 2.3 | 2.4 / 2.6 | 23% |
+| No Q (J, X, Z only) | 3.3 | 2.5 | 2.1 / 2.4 | 1.4 / 1.6 | 22% |
+| No Q, 12 points | 3.3 | 2.5 | 2.1 / 2.4 | 2.7 / 3.1 | 29% |
+| No Q, 12 points, from round 3 | 3.3 | 2.5 | 2.1 / 2.3 | 3.1 / 3.7 | 29% |
+| Two wilds (8 points) | 3.9 | 3.1 | 2.5 | 1.4 | 20% (Q 10%) |
+| Two wilds, 12 points | 3.9 | 3.0 | 2.5 / 2.8 | 2.9 / 3.5 | 27% (Q 15–22%) |
+
+("From round 3, and more often": 2% of shop letters in rounds 3–4, 6% in 5–6, 12% in 7–8, 16% in 9–10, 20% from round 11; today 0, 3, 8, 12, 18.)
+
+- **Today they are the worst buy by far:** about 1 point per coin, a third of what a 2-coin letter gives and half of a 4-coin letter. A player buys 0.9 of them a game, plays one in 17% of the rounds they own it (a 2-coin letter: 49%), and almost never forges one (0.07 Silvers per player). They arrive late, so there are few rounds left to play them.
+- **Buying them hardly costs games, because so few are bought:** a careful style that buys any letter wins 47–48% against the same style without 5-coin letters. So they are a weak choice, not a trap that loses games.
+- **Price and timing do little; points do the work.** At 12 points they give 2.0–2.3 points per coin, level with the 4-coin letters. Game length, Silvers, Golds and wide against deep do not change (so few are in play). A Gold of one would be 72 points, but needs 6 of the 8 copies.
+- **Q is the weak one among them** (played in 4–5% of rounds owned, against 18–24%). Without Q, the other three at 12 points give 2.7–3.1 per coin; two wilds lift Q to 15–22% at 12 points.
+
+**Reading.**
+- Wilds do what Robert wants for passes and partly for Q, but not for wide play. They are a large change to how the game feels: most words would hold a wild, and long words become common. One wild is half the dose (passes 0.19, long words 24%).
+- Random starting tiles are harmless variety with no gain.
+- The 5-coin letters deserve more points: 12 is the single number that brings them level with the 4-coin letters.
+- Nothing is adopted; Robert decides. New mechanics and tuning: ask before building.
+
 ## 4. Parameterization
 
 **Rule: no gameplay number, content list, colour, size, duration or user-facing string is a literal in logic or widget code.**
@@ -759,7 +820,7 @@ Computer opponent: `assets/config/bots.json` → `BotConfig` (`lib/engine/bot.da
 ### 4.3 Look: `assets/themes/<name>/theme.json` → `GameTheme`
 - `GameTheme` is a Flutter `ThemeExtension`: colours (table, tile by rarity and star, text, highlight), font family and sizes, corner radii, spacing, animation durations, optional image paths (tile face per star, table background, item icons) and optional sound paths.
 - `TileView` is the only widget that draws a letter tile. It uses the theme image if present, otherwise drawn shapes. Items: `ItemIcon` uses `images.items.<id>` from the theme if set, otherwise the default picture in `lib/ui/theme/item_glyphs.dart` (Material icons, plus a drawn clover for Lucky and a drawn magnet; their proportions are artwork, like an icon font, so that file is outside the literal check).
-- Themes (M5): `plain` (green table, the default) and `night` (navy table, softly glowing tiles, pill buttons, gold highlights). Both use drawn shapes only. A new theme is a folder with a theme.json, listed under `assets:` in `pubspec.yaml` and in `"themes"` in `assets/config/app.json` (`"theme"` is the default). Players pick one in Settings; it applies at once. A theme must define every key the default theme does (`test/theme_sound_data_test.dart` checks).
+- Themes (M5): `plain` (green table, the default; shown in Settings as "Standard", Robert, 6 December 2026: it was "Plain"; the folder and the saved setting keep `plain`) and `night` (navy table, softly glowing tiles, pill buttons, gold highlights). Both use drawn shapes only. A new theme is a folder with a theme.json, listed under `assets:` in `pubspec.yaml` and in `"themes"` in `assets/config/app.json` (`"theme"` is the default). Players pick one in Settings; it applies at once. A theme must define every key the default theme does (`test/theme_sound_data_test.dart` checks).
 - Starter tiles are white (`starterTile`) with a light edge (`starterEdge`) in both themes (Robert, December 2026: the old grey was too close to the Silver border). Night's common colour was warmed to cream (#EDE5D2, was #F2EFE7) so a white starter and a common Lead tile still differ by fill, as in Plain.
 - **Tile faces: Silver and Gold are metal** (Robert, December 2026: Silvers blended in with plain tiles, most of all in Night, where a cream face with a pale border sat next to white starters; a bolder border was not enough). A Silver or Gold tile no longer shows its rarity colour: its face is a gradient from the theme (`colors.starFace`, one list of colours per star, top-left to bottom-right; `null` for Lead, which keeps the rarity colour), steel grey for Silver and gold for Gold, with a darker edge of the same metal (`starBorder`) and dark pips (`starPip`). The value in the corner still tells a Silver K from a Silver L. `test/theme_sound_data_test.dart` checks in every theme that these faces are darker than every plain face.
 - **Highlight ring** (December 2026, with the metal faces): a highlighted tile (can take the picked item, picked to sell, would forge) has its border in the highlight colour and a ring of the same colour around it (`highlightRing` 0.05 of the tile), so the highlight also shows on a gold face and on the small tiles of the Bag and Drawn rows. The showdown's tiles have no ring (`TileView.ring: false`): there a whole word is lit at once and the rings of neighbours would run together.
