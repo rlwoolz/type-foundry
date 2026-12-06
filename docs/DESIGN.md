@@ -1127,6 +1127,94 @@ The widest step is now from Medium to Hard (Hard wins 78%); the others are 66–
 
 **Items when forging** (details in 3.4): every item on the copies moves to the forged tile, and when a Gold has no room for the fourth, the item attached last goes back to the tray (before: whichever lay last in the order hand, bag, discard). Robert had seen a Lead's item go back when he forged it with a Silver that held 2 items, where all 3 should fit. That could not be reproduced with three different items (tests: all three stay). The one rule that sends an item back while a slot is free is "one of each item per tile" (the Lead's item was the same as one on the Silver), and the message then said "One item did not fit", which reads as a missing slot. The message now names the item and gives the reason.
 
+### 3.33 Three players (Robert, 6 December 2026; engine and simulator built, numbers not fixed yet)
+
+**Why:** Robert and his wife like a word game best as two people plus a computer player; it feels less confrontational than one against one. **His decisions:** two or three players in any mix of people and computer players, never a fourth (too much for the screens); everyone but the best word loses HP, and second place loses less than last place, so that scoring as high as possible always pays; the first knockout ends the game and the most HP left wins, so nobody sits out; the draft stays at 4 items; he leans towards the same shared supply as today; the last-word lines may leave the top bar. Today's game is kept as the tag `two-players`; the work is on the branch `three-players`.
+
+**Rules as built** (each gives today's game with two players; `lib/engine`, tests in `test/engine/three_players_test.dart`):
+- Turn order: the first player moves on by one seat each round; the others follow in seat order (`GameState.orderThisRound`).
+- HP loss: a player loses half of the round's HP loss for each player whose word scored more. Second place loses half, last place all of it (round 1: 3 HP and 5 HP); a half that is not a whole number rounds up (`damageShareRoundsUp`). Only higher scores count: two tied for the best word are both safe, two tied behind it both lose half, and when all scores are equal nobody loses HP. A pass scores 0. One function has the rule, `Tuning.roundLosses`, used by the engine and by the tools.
+- Big, huge and crushing wins are measured against the best word (`marginBonusAppliesTo`: `all`, every player beaten by that much, or `last`, only the lowest score).
+- Every player who lost HP gets the coins for losing.
+- The game ends after the showdown in which any player is at 0 HP or less. The most HP left wins; equal HP shares the win (`GameState.winners`).
+- Draft: 4 items; the lowest HP picks first, then the next lowest; equal HP: who lost more HP in the last round, then a coin toss. The third picker chooses from 2.
+- Starting HP and the shared supply can differ for three players (`startingHpByPlayers`, `poolScaleByPlayers`; `maxPlayers` 3).
+- A two-player game saved before this version is still read (`saveVersion` 3 reads 2).
+
+**Two players are unchanged:** the 190 tests from before pass as they were, and `tool/simulate.dart` gives the same output as before on the same seeds (300 games, and the level table).
+
+**Simulated** (`tool/simulate.dart --players 3`, and a temporary script; 800 games a line, about ±2 points, unless said). Bots pick one of the eight shop styles at random, as in 3.11.
+
+*Starting HP* (three casual spellers, the same supply as today, big wins for every loser):
+
+| Starting HP | 95 | 100 | 105 | 110 | 115 | 120 | 125 | 130 |
+|---|---|---|---|---|---|---|---|---|
+| Median rounds [middle half] | 11 [10–12] | 12 [11–13] | 12 [11–13] | 12 [12–13] | 13 [12–14] | 13 [12–14] | 14 [13–15] | 14 [13–15] |
+
+Strong spellers give the same row but for 13 [13–15] at 125. Two players at 100 HP: 13 [12–14]. So **115 or 120 HP** keeps the length of today's game.
+
+*The shared supply* (three players; the two-player game beside it):
+
+| | Two players, today | Three, same copies (11/10/9/8) | Three, ×1.25 (14/13/11/10) | Three, ×1.5 (17/15/14/12) |
+|---|---|---|---|---|
+| Silver letters per player | 3.7 | 3.3 | 3.4 | 3.4 |
+| Gold letters per player | 0.50 | 0.40 | 0.45 | 0.49 |
+| Letters owned by more than one player, at the end | 2.5 | 5.5 | 5.5 | 5.5 |
+| Of a player's letters below Gold: another player owns it too | 31% | 51% | 51% | 51% |
+| ... and it can no longer reach its next star (too few copies left) | 1% | 1–2% | 0% | 0% |
+| Letters sold out at the end (of 25) | 0.0 | 0.0 | 0.0 | 0.0 |
+| Median rounds at 100 HP | 13 | 12 | 12 | 12 |
+| Patient style: Gold letters per player (strong spellers, best drafts) | – | 1.29 | 1.47 | 1.50 |
+| One "wide" player among two patient ones wins (even: 33.3%; 700 games) | – | 27.1% | 25.8% | 23.8% |
+| Two "wide" players and one patient one: a wide player wins | – | 30.0% | 29.5% | 30.1% |
+
+- The supply hardly ever runs dry, even with today's copies and three buyers: no letter is sold out at the end of an average game, and 1–2% of the letters a player is collecting can no longer be finished. The game is over before the copies are.
+- What the smaller supply does change: Golds are rarer (0.40 a player against 0.49 with ×1.5; among careful players 1.29 against 1.50), and half of a player's letters are also being collected by someone else (a third with two players). That is Robert's "fierce competition", and it is there with every supply size, because it comes from three players sharing 25 letters.
+- The same copies are also the best of the three for a wide player among deep ones (27% against 24%), since Golds are what the deep player wins with (3.22).
+- Game length and the win rates of the shop styles do not move with the supply.
+- **Recommended: the same copies as today** (`poolScaleByPlayers` 1), as Robert leaned.
+
+*Big wins: for every loser, or for last place only* (three players):
+
+| | Every loser (`all`) | Last place only (`last`) |
+|---|---|---|
+| An HP loss that carries a big-win bonus | 50% | 37% |
+| Second place carries one | 30% | 5% (tied for last) |
+| Median rounds at 110 / 115 / 120 HP | 12 / 13 / 13 | 13 / 13 / 14 |
+| One strong speller among two casual wins (even: 33%) | 47% | 47% |
+| ... and is the one knocked out | 25% | 24% |
+| Last on HP after round 8 goes on to win | 14% | 12% |
+| First on HP after round 8 goes on to win | 65% | 65% |
+
+- The choice changes little: about half a round of game length, and nothing in who wins. With two players 46% of HP losses carry a bonus, so `all` is the closer match (50%).
+- **Recommended: `all`**, the simpler rule to say ("a big win is measured against the best word") and the one that keeps Robert's point that every place has a reason to score more. With `last`, 110 HP would do.
+
+*What the game is like* (three players, 115 HP, `all`): two players lose HP in 93% of rounds, one in 6% (two tied for the best word), none in 1–2%. A shared win ends 1–2% of games. The better speller wins more but is not safe: 47% for one strong speller among two casual ones, and that player is still the one knocked out in a quarter of the games.
+
+**Frank note on comebacks:** because the game ends at the first knockout, the player in front after round 8 wins 60–65% of the games and the player in last place 12–14% (with two players the one behind wins 31%; an even chance would be 50% there and 33% here). A third player makes a lead safer. It follows from "the game ends" and "everyone but the best word loses HP", not from a number.
+
+*The computer levels in a three-player game* (two people of one skill and one computer player, 115 HP, 400 games a cell, about ±2.5; an even game is 33% each):
+
+| People | Level | Computer wins | Each person wins | Computer is the one knocked out | Computer alone has the best word (both people lose HP) |
+|---|---|---|---|---|---|
+| casual | 1 Easy | 12% | 44% | 64% | 21% of rounds |
+| casual | 2 Medium | 30% | 35% | 37% | 30% |
+| casual | 3 Hard | 55% | 23% | 16% | 39% |
+| casual | 4 Very hard | 68% | 16% | 8% | 43% |
+| casual | 5 Expert | 79% | 11% | 4% | 46% |
+| strong | 2 Medium | 16% | 42% | 53% | 24% |
+| strong | 3 Hard | 43% | 29% | 24% | 34% |
+| strong | 4 Very hard | 58% | 21% | 13% | 39% |
+| strong | 5 Expert | 68% | 16% | 8% | 42% |
+| weak | 1 Easy | 18% | 41% | 47% | 24% |
+| weak | 2 Medium | 39% | 31% | 30% | 32% |
+| weak | 3 Hard | 66% | 17% | 10% | 42% |
+
+- The levels keep their order and need no change. Medium is an even three-way game for casual spellers; Hard is the computer as favourite (55%); for strong spellers Hard is the nearest to even.
+- At Expert the computer alone has the best word in nearly half the rounds, and both people lose HP together in each of them.
+
+**Open, for Robert:** starting HP for three players (recommended 115), the supply (recommended: the same copies), big wins (recommended: every loser). `tuning.json` holds placeholders until he decides (`startingHpByPlayers` 100, `poolScaleByPlayers` 1, `marginBonusAppliesTo` `all`). No screen offers three players yet.
+
 ## 4. Parameterization
 
 **Rule: no gameplay number, content list, colour, size, duration or user-facing string is a literal in logic or widget code.**
