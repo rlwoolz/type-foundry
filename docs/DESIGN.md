@@ -799,6 +799,12 @@ Robert: having to pass feels terrible, though good shopping avoids much of it (a
 - The 5-coin letters deserve more points: 12 is the single number that brings them level with the 4-coin letters.
 - Nothing is adopted; Robert decides. New mechanics and tuning: ask before building.
 
+**Robert's decisions (6 December 2026).**
+- **No wilds.** Passes come from how the computer shops (it buys consonants without looking at its draw), not from the rules. Do not re-add wilds to fix passes.
+- **Random starting tiles: on hold.** He likes them for freshness between games, not for balance.
+- **Q leaves the game.** To be done together with a rebalance of every letter's points, price tier and shop odds, which is to be explored first. Letters of one price tier may have different points (the shop shows a letter's points).
+- **First figures for that rebalance.** In the game's own word list (3 to 8 letters), U is in 22% of words: level with C (22%) and G (20%), below D (27%), and far below the other 2-coin letters (31–62%). The simulator's win rate by letter bought is too coarse to rank letters (within ±5 points, noise about ±3); a per-letter measure is needed first.
+
 ## 4. Parameterization
 
 **Rule: no gameplay number, content list, colour, size, duration or user-facing string is a literal in logic or widget code.**
