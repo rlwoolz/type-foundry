@@ -159,7 +159,8 @@ ScoreBreakdown scoreWord(
   // 1. Tiles.
   for (var i = 0; i < n; i++) {
     num value = tiles[i].baseValue(t);
-    // Mirror: as much as the more valuable neighbour, by value before items.
+    // The old Mirror: as much as the more valuable neighbour, by value
+    // before items.
     for (final d in defs[i]) {
       if (d.effect != EffectKind.copyBestNeighbour) continue;
       var best = value;
@@ -176,6 +177,24 @@ ScoreBreakdown scoreWord(
           tileIndex: i,
           itemId: d.id));
       value = best;
+    }
+    // Mirror: plus the more valuable neighbour's value before items.
+    for (final d in defs[i]) {
+      if (d.effect != EffectKind.addBestNeighbour) continue;
+      num top = 0;
+      for (final j in [i - 1, i + 1]) {
+        if (j >= 0 && j < n && tiles[j].baseValue(t) > top) {
+          top = tiles[j].baseValue(t);
+        }
+      }
+      if (top <= 0) continue;
+      value += top;
+      steps.add(ScoreStep(
+          kind: ScoreStepKind.tileFlat,
+          amount: top,
+          running: running,
+          tileIndex: i,
+          itemId: d.id));
     }
     // Flat bonuses on the tile itself.
     for (final d in defs[i]) {

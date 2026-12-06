@@ -2,6 +2,7 @@
   "defaultLevel": 3,
   "draftOrder": [
     "double_strike",
+    "consonance",
     "bookmark",
     "short_hand",
     "full_stop",
@@ -11,7 +12,6 @@
     "arrow",
     "bridge",
     "twin",
-    "consonance",
     "lucky",
     "mirror"
   ],

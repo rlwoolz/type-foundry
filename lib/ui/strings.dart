@@ -522,8 +522,10 @@ abstract final class Strings {
                 'does not fit returns to your item tray. If you sell a tile, '
                 'its items also return to your tray.',
       ),
+      if (strongerTileRule(items, t) case final String rule when rule.isNotEmpty)
+        (heading: 'Items on $silver and $gold tiles', body: rule),
       if (items.isNotEmpty)
-        (heading: 'How item bonuses combine', body: scoreRule(items, t)),
+        (heading: 'How item bonuses combine', body: scoreRule(items)),
       (
         heading: turnTimerLabel,
         body: 'You can limit the time each player has to spell a word. '
@@ -604,6 +606,7 @@ abstract final class Strings {
     'ditto': 'Ditto',
     'umlaut': 'Umlaut',
     'full_stop_coins': 'Full Stop',
+    'mirror_copy': 'Mirror',
     'gilded': 'Gilded',
     'spinner': 'Spinner',
     'chameleon': 'Chameleon',
@@ -621,25 +624,47 @@ abstract final class Strings {
   static const scoreRuleShort =
       'The game adds points first, then multiplies the result.';
 
-  /// How a score is worked out, naming the items that act at each step.
-  static String scoreRule(List<ItemDef> items, Tuning t) {
-    // Items that add points add more on a Silver or Gold tile.
+  /// "1 point", "3 points".
+  static String pointCount(num n) =>
+      '${number(n)} ${n == 1 ? 'point' : 'points'}';
+
+  /// How to play: the items that add a set number of points add more on a
+  /// Silver or Gold tile ([Tuning.flatItemsScaleWithStar]), with the first
+  /// such item as the example. Empty when the rule is off or no item in
+  /// [items] adds points.
+  static String strongerTileRule(List<ItemDef> items, Tuning t) {
     final adders = [
       for (final d in items)
-        if (d.effect.addsPoints) itemName(d.id)
+        if (d.effect.addsPoints) d
     ];
+    if (!t.flatItemsScaleWithStar || adders.isEmpty || t.stars.length < 2) {
+      return '';
+    }
+    final one = adders.length == 1;
     final stronger = [
       for (var s = 1; s < t.stars.length; s++)
-        '${number(t.stars[s].valueMultiplier)} times as many on a '
-            '${starName(s)} tile',
+        '${number(t.stars[s].valueMultiplier)} times as many '
+            '${s == 1 ? 'points ' : ''}on a ${starName(s)} tile',
     ];
-    final scaling = t.flatItemsScaleWithStar &&
-            adders.isNotEmpty &&
-            stronger.isNotEmpty
-        ? ' An item that adds points (${listAnd(adders)}) adds more when it '
-            'is on a stronger tile: ${listAnd(stronger)}. The item\'s card '
-            'shows the number.'
-        : '';
+    final first = adders.first;
+    final example = [
+      '${pointCount(first.number('amount'))} on a plain tile',
+      for (var s = 1; s < t.stars.length; s++)
+        '${pointCount(first.number('amount') * t.stars[s].valueMultiplier)} '
+            'on a ${starName(s)} tile',
+    ];
+    return '${listAnd([for (final d in adders) itemName(d.id)])} '
+        '${one ? 'adds' : 'add'} a set number of points. '
+        '${one ? 'It adds' : 'They add'} more when '
+        '${one ? 'it is' : 'they are'} on a stronger tile: '
+        '${listAnd(stronger)}. For example, the bonus from '
+        '${itemName(first.id)} is ${listAnd(example)}. Each item\'s card '
+        'shows the number for the tile it is on. Items that multiply do not '
+        'change with the tile.';
+  }
+
+  /// How a score is worked out, naming the items that act at each step.
+  static String scoreRule(List<ItemDef> items) {
     String named(ScoreLevel level) {
       final names = [
         for (final d in items)
@@ -676,9 +701,13 @@ abstract final class Strings {
             'adds ${plus(adds[0].number('amount') * factor(mults[0]))} to it, '
             'not ${plus(adds[0].number('amount'))}',
     ];
+    // Mirror: what it takes from the tile beside it.
     final mirror = [
       for (final d in items)
-        if (d.effect == EffectKind.copyBestNeighbour) itemName(d.id)
+        if (d.effect == EffectKind.addBestNeighbour)
+          '${itemName(d.id)} adds'
+        else if (d.effect == EffectKind.copyBestNeighbour)
+          '${itemName(d.id)} copies'
     ];
     return 'The game scores each tile first. A tile starts with the number '
         'shown on it. Next, the game adds the points from items that add '
@@ -692,8 +721,7 @@ abstract final class Strings {
         'that add to the whole word${named(ScoreLevel.wordAdd)}. Last, the '
         'game multiplies that total by the length bonus and by each item '
         'that multiplies the word${named(ScoreLevel.wordMultiply)}.'
-        '$scaling'
-        '${mirror.isEmpty ? '' : ' ${mirror.first} copies only the number '
+        '${mirror.isEmpty ? '' : ' ${mirror.first} only the number '
             'shown on the tile beside it, not the bonuses from that tile\'s '
             'items.'}';
   }
@@ -712,7 +740,7 @@ abstract final class Strings {
   static String itemText(ItemDef d, {Tuning? t, int? star}) {
     String n(String key) => number(d.number(key));
     int count(String key) => d.number(key).toInt();
-    String pts(num v) => '${number(v)} ${v == 1 ? 'point' : 'points'}';
+    String pts(num v) => pointCount(v);
     final scales =
         t != null && t.flatItemsScaleWithStar && d.effect.addsPoints;
     final times = scales && star != null ? t.stars[star].valueMultiplier : 1;
@@ -785,6 +813,9 @@ abstract final class Strings {
       EffectKind.copyBestNeighbour => 'This tile scores the same points as '
           'the higher-scoring tile beside it. It copies only the number '
           'shown on that tile, not the bonuses from its items.',
+      EffectKind.addBestNeighbour => 'Adds the points shown on the '
+          'higher-scoring tile beside it to this tile. It adds only the '
+          'number shown on that tile, not the bonuses from its items.',
       EffectKind.perVowel =>
         'Adds ${points('amount')} to your word for each vowel in it.$growth',
       EffectKind.perConsonant =>
@@ -1011,6 +1042,7 @@ abstract final class Strings {
           'draft. The player with less HP picks first, so $cpu has already '
           'taken ${item(f.state.draft?.taken.firstOrNull)}. Now it is your '
           'turn to pick.',
+      'draftAdds' => _draftAddsText(f),
       'draftChoose' => 'Tap an item to see what it does.',
       'draftTake' => 'Tap the $take button to keep this item, or tap another '
           'item to read about it first.',
@@ -1068,6 +1100,30 @@ abstract final class Strings {
 
   /// How the person's tile with an item scored in the last showdown: its
   /// letter, its star, then each item that multiplied it.
+  /// At the draft: an item on offer that adds points, and how much it adds
+  /// on each kind of tile ([Tuning.flatItemsScaleWithStar]).
+  static String _draftAddsText(TutorialFacts f) {
+    final t = f.t;
+    final adder = [
+      for (final id in f.state.draft?.remaining ?? const <String>[])
+        if (f.items[id] case final ItemDef d when d.effect.addsPoints) d
+    ].firstOrNull;
+    if (adder == null || !t.flatItemsScaleWithStar) {
+      return 'Each item\'s card says what the item does.';
+    }
+    final amounts = [
+      '${pointCount(adder.number('amount'))} on a plain tile',
+      for (var s = 1; s < t.stars.length; s++)
+        '${pointCount(adder.number('amount') * t.stars[s].valueMultiplier)} '
+            'on a ${starName(s)} tile',
+    ];
+    // No longer than the step before it: its box stands in the same place
+    // and must keep off the line under the items.
+    return 'Most items multiply points. ${itemName(adder.id)} adds points '
+        'instead. It adds more on a stronger tile: ${listAnd(amounts)}. Its '
+        'card shows the number.';
+  }
+
   static String _itemTileText(TutorialFacts f) {
     final b = f.state.lastResult?.scores[TutorialScript.person];
     if (b == null) return '';

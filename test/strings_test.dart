@@ -100,15 +100,15 @@ void main() {
     expect(t.flatItemsScaleWithStar, isTrue);
     final serif = book['serif']!;
     // Not on a tile yet, or on a tile of the first star: what it grows to.
-    const growing = 'Adds 2 points to the tile on each side of this tile. '
-        'The bonus is 6 points on a Silver tile and 14 points on a Gold tile.';
+    const growing = 'Adds 1 point to the tile on each side of this tile. '
+        'The bonus is 3 points on a Silver tile and 7 points on a Gold tile.';
     expect(Strings.itemText(serif, t: t), growing);
     expect(Strings.itemText(serif, t: t, star: 0), growing);
     // On a Silver or Gold tile: the number that counts, and why.
     expect(
         Strings.itemText(serif, t: t, star: 1),
-        'Adds 6 points to the tile on each side of this tile. That is 2 '
-        'points multiplied by 3, because this is a Silver tile.');
+        'Adds 3 points to the tile on each side of this tile. That is 1 '
+        'point multiplied by 3, because this is a Silver tile.');
     expect(
         Strings.itemText(book['consonance']!, t: t, star: 2),
         'Adds 7 points to your word for each consonant in it. That is 1 '
@@ -121,15 +121,44 @@ void main() {
     final off =
         Tuning.fromJson({...t.toJson(), 'flatItemsScaleWithStar': false});
     expect(Strings.itemText(serif, t: off, star: 2),
-        'Adds 2 points to the tile on each side of this tile.');
+        'Adds 1 point to the tile on each side of this tile.');
 
-    // How to play says so too, naming the items.
+    // How to play has a section about it, naming the items.
     final shipped = loadItems();
-    final rule = Strings.scoreRule(shipped, t);
+    expect(
+        Strings.strongerTileRule(shipped, t),
+        'Serif and Consonance add a set number of points. They add more '
+        'when they are on a stronger tile: 3 times as many points on a '
+        'Silver tile and 7 times as many on a Gold tile. For example, the '
+        'bonus from Serif is 1 point on a plain tile, 3 points on a Silver '
+        'tile and 7 points on a Gold tile. Each item\'s card shows the '
+        'number for the tile it is on. Items that multiply do not change '
+        'with the tile.');
+    expect(
+        Strings.strongerTileRule([serif], t),
+        startsWith('Serif adds a set number of points. It adds more when '
+            'it is on a stronger tile: '));
+    expect(Strings.strongerTileRule(shipped, off), isEmpty);
+    final sections = Strings.howToPlaySections(t, items: shipped);
+    expect(sections.map((s) => s.heading),
+        contains('Items on Silver and Gold tiles'));
+  });
+
+  test('Mirror adds its neighbour\'s number, and the same on every tile', () {
+    final mirror = book['mirror']!;
+    const text = 'Adds the points shown on the higher-scoring tile beside it '
+        'to this tile. It adds only the number shown on that tile, not the '
+        'bonuses from its items.';
+    for (final star in [null, 0, 1, 2]) {
+      expect(Strings.itemText(mirror, t: t, star: star), text);
+    }
+    final rule = Strings.scoreRule(loadItems());
+    expect(rule, contains('add to the tile (Serif and Mirror)'));
     expect(
         rule,
-        contains('adds more when it is on a stronger tile: 3 times as many '
-            'on a Silver tile and 7 times as many on a Gold tile.'));
-    expect(Strings.scoreRule(shipped, off), isNot(contains('stronger tile')));
+        endsWith('Mirror adds only the number shown on the tile beside it, '
+            'not the bonuses from that tile\'s items.'));
+    expect(rule, contains('a Serif beside a Double Strike tile adds +2 to it, '
+        'not +1'));
   });
 }

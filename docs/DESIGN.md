@@ -99,7 +99,7 @@ An item that adds points adds its number × the star multiplier of the tile the 
 
 Length multiplier (Robert, December 2026: a straight line, +0.25 per letter after 4, with a little extra for the longest words): 3–4 letters ×1 · 5 ×1.25 · 6 ×1.5 · 7 ×1.75 · 8 ×2 · 9 ×2.5 · 10 ×3 (Robert, December 2026; 10 letters was ×2.5 like 9. A 10-letter word needs a tile draw of 9 and a Magnet, or several Magnets; the simulator's bots never played one in 2000 games, so its output did not change). Before: 7 ×2, 8+ ×3 (8 was only reachable with Magnet).
 
-**Saying it in the game** (Robert, December 2026: it was not clear whether Double Strike also doubles a Twin or Lucky bonus). How to play has a "How item bonuses combine" section built from the items that are on, naming the items at each step: a tile's + bonuses first (Serif), then every × on it (Double Strike, Lucky, Arrow, Twin, Bridge). The ×s multiply each other and the + bonuses too: Double Strike ×2 and Twin ×4 on one tile make ×8, and a Serif beside a Double Strike tile adds +4, not +2. Then the tiles are added, the word's + bonuses (Consonance), then the length bonus and every word × (Capital, Full Stop, Short Hand). Mirror copies only the number shown on its neighbour. Every item card ends with "The game adds points first, then multiplies the result." (`Strings.scoreRuleShort`), in a smaller text than the rest of the card (theme size `peekNote` 0.18; Robert: a player needs the reminder only in the first few games). Which step an effect acts at is `EffectKind.scoreLevel` (`lib/engine/item.dart`), so a new item lands in the right list.
+**Saying it in the game** (Robert, December 2026: it was not clear whether Double Strike also doubles a Twin or Lucky bonus). How to play has a "How item bonuses combine" section built from the items that are on, naming the items at each step: a tile's + bonuses first (Serif), then every × on it (Double Strike, Lucky, Arrow, Twin, Bridge). The ×s multiply each other and the + bonuses too: Double Strike ×2 and Twin ×4 on one tile make ×8, and a Serif beside a Double Strike tile adds +2, not +1 (Serif adds 1 since December 2026, 3.21). Then the tiles are added, the word's + bonuses (Consonance), then the length bonus and every word × (Capital, Full Stop, Short Hand). Mirror adds only the number shown on its neighbour (it is named with Serif among the items that add to a tile). Before that section, "Items on Silver and Gold tiles" says which items add more on a stronger tile (3.21). Every item card ends with "The game adds points first, then multiplies the result." (`Strings.scoreRuleShort`), in a smaller text than the rest of the card (theme size `peekNote` 0.18; Robert: a player needs the reminder only in the first few games). Which step an effect acts at is `EffectKind.scoreLevel` (`lib/engine/item.dart`), so a new item lands in the right list.
 
 **The score line while spelling** (Robert, December 2026, tester feedback: show the word multiplier where the game says the projected points). Under "SLATE scores 6" a smaller line says how: "5 tile points × 1.25 for 5 letters = 6.25, rounded to 6" (`Strings.scoreParts`, from the `ScoreBreakdown`). With word items: "(8 tile points + 5 Consonance) × 1.75 for 7 letters × 1.5 Capital = 34.13, rounded to 34". A word too short for the bonus says "3 tile points. Words of 5 or more letters earn a length bonus." The rounding part shows only when the product is not whole. "Tile points" is the sum of the tiles after their own items.
 
@@ -134,7 +134,7 @@ How each kind resolves (M3):
   - Twin looks at the letters as played: its tile ×4 when the word has the item's letter at least twice; a starter counts as the other copy. Two other forms of the same idea were tested and switched off: Pair (its tile +4) and Ditto (word ×1.5).
   - Bridge: its tile ×3 when the letters on both sides are vowels (`vowels` in tuning.json, AEIOU).
   - Short Hand: word ×1.5 for words of 4 letters or fewer.
-  - Mirror: its tile is worth as much as the more valuable neighbour, by value before items (a Double Strike on the neighbour is not copied). Shown as a bonus on the tile.
+  - Mirror (changed in December 2026, 3.21; effect `addBestNeighbour`): adds the more valuable neighbour's value before items to its own tile (a Double Strike on the neighbour is not added; one on its own tile multiplies the sum). Shown as a bonus on the tile. It does not grow with its own tile's star. The first form, "worth as much as the more valuable neighbour" (`copyBestNeighbour`), is switched off as `mirror_copy`.
   - Consonance: +1 to the word per consonant. Umlaut (+1 per vowel) and Long Tail (+1 per letter after the 3rd) were tested and switched off.
   - Full Stop now multiplies the word ×1.5 when last (the mirror of Capital); the coin version is switched off.
   - Word bonuses carry the index of the tile that holds the item, so the showdown's tile explanation credits the right tile.
@@ -150,7 +150,7 @@ The 13 items in play (Robert, December 2026), with the text on each card:
 |---|---|---|---|
 | double_strike | Double Strike | Multiplies this tile's points by 2. | tile multiplier |
 | lucky | Lucky | Each time you play this tile, it has a 1 in 3 chance to multiply its points by 3. (rolled at showdown) | tile multiplier |
-| serif | Serif | Adds 2 points to the tile on each side of this tile. The bonus is 6 points on a Silver tile and 14 points on a Gold tile. (3.21: the card gives the number for the tile it is on) | flat on neighbours |
+| serif | Serif | Adds 1 point to the tile on each side of this tile. The bonus is 3 points on a Silver tile and 7 points on a Gold tile. (3.21: the card gives the number for the tile it is on) | flat on neighbours |
 | arrow | Arrow | Multiplies the points of the next tile to the right by 2. | multiplier on the next tile |
 | capital | Capital | If this tile is the first letter of your word, multiplies the word's score by 1.5. | word multiplier |
 | full_stop | Full Stop | If this tile is the last letter of your word, multiplies the word's score by 1.5. | word multiplier |
@@ -158,11 +158,11 @@ The 13 items in play (Robert, December 2026), with the text on each card:
 | twin | Twin | If your word has this tile's letter at least twice, multiplies this tile's points by 4. | tile multiplier |
 | bridge | Bridge | If the letters on both sides of this tile are vowels, multiplies this tile's points by 3. | tile multiplier |
 | short_hand | Short Hand | If your word has 4 letters or fewer, multiplies the word's score by 1.5. | word multiplier |
-| mirror | Mirror | This tile scores the same points as the higher-scoring tile beside it. It copies only the number shown on that tile, not the bonuses from its items. | value of the tile |
+| mirror | Mirror | Adds the points shown on the higher-scoring tile beside it to this tile. It adds only the number shown on that tile, not the bonuses from its items. | flat on its tile |
 | bookmark | Bookmark | When you play this tile, it goes back on top of your bag, so you draw it again next turn. | next turn |
 | consonance | Consonance | Adds 1 point to your word for each consonant in it. The bonus is 3 points on a Silver tile and 7 points on a Gold tile. | flat on word |
 
-Switched off (December 2026): Long Tail (+1 per letter after the 3rd), Pair (if its letter is in the word twice: this tile +4), Ditto (the same: word ×1.5), Umlaut (+1 per vowel), Full Stop's coins (if last letter: +3 coins), Gilded (+1 coin when played), Spinner (1 free reroll next shop), Chameleon (may be played as any vowel), Anchor (stays in hand if unused), Blotter (next turn, swap 1 tile from your hand).
+Switched off (December 2026): the first Mirror (`mirror_copy`: this tile scores the same as the higher tile beside it), Long Tail (+1 per letter after the 3rd), Pair (if its letter is in the word twice: this tile +4), Ditto (the same: word ×1.5), Umlaut (+1 per vowel), Full Stop's coins (if last letter: +3 coins), Gilded (+1 coin when played), Spinner (1 free reroll next shop), Chameleon (may be played as any vowel), Anchor (stays in hand if unused), Blotter (next turn, swap 1 tile from your hand).
 
 ### 3.9 Tuning targets
 - About 5–6 Silvers per player per game (Robert raised this from 3–5 in M2); about one Gold per game across both players.
@@ -226,6 +226,8 @@ Win rate of each level against reference bots with a random shop style (`dart ru
 | 4 | 80% | 70% | 61% | 55% | 17% |
 | 5 | 95% | 91% | 88% | 84% | – |
 
+Rated again after the item changes of 3.21 (Serif 1, the new Mirror, items at 7 coins, Consonance 2nd in the draft order; 300 games per cell, about ±5): level 1 27% / 19% / 14% / 8%, next 37%; level 2 37% / 24% / 15% / 12%, next 27%; level 3 59% / 42% / 33% / 22%, next 24%; level 4 77% / 76% / 62% / 58%, next 20%; level 5 97% / 90% / 87% / 85%. No level moved by more than the noise, so nothing was recalibrated.
+
 Against a person who shops Robert's way (the patient style, drafting the best items), level 5 wins 66% if they spell strongly and 72% if casually (3.20).
 
 Before that change (levels 3 to 5: collector/balanced, balanced/opportunist, opportunist; reference bots from the first six styles): level 1 29% / 19% / 10% / 7%, next 30%; level 2 43% / 34% / 20% / 15%, next 31%; level 3 53% / 50% / 35% / 22%, next 22%; level 4 80% / 66% / 59% / 49%, next 19%; level 5 93% / 91% / 82% / 72%.
@@ -285,7 +287,7 @@ Reading: no single style dominates any more. The best is the opportunist, which 
 **Adopted (Robert, December 2026): Gold ×7 + remove a starter** (3.4): the same strength as ×9, but it adds a choice at a rare, earned moment. With it on, a 1000-game run with skill gaps: median 13 rounds; strong beats casual 63%, casual beats weak 63%, perfect beats casual 71%.
 
 ### 3.15 Items for sale in the shop (December 2026)
-Robert asked for items to buy in the shop. Built as one extra slot after the five letters: from round `shopItemFromRound` each shop also offers one random item (any enabled item, all equally likely) for `shopItemCost` coins, with its price sticker like a letter's. Tapping it opens a dialog that says what it does (Cancel / Buy); a bought item goes to the tray and leaves an empty slot. A reroll shows a different item; a locked shop keeps its item, or offers a new one if it was bought. `shopItemFromRound` 0 means no item for sale. **Adopted (Robert, December 2026): from round 3, 6 coins**: the item arrives with the first draft and costs more than any letter. Before that round the shop uses no extra randomness, so early games are unchanged.
+Robert asked for items to buy in the shop. Built as one extra slot after the five letters: from round `shopItemFromRound` each shop also offers one random item (any enabled item, all equally likely) for `shopItemCost` coins, with its price sticker like a letter's. Tapping it opens a dialog that says what it does (Cancel / Buy); a bought item goes to the tray and leaves an empty slot. A reroll shows a different item; a locked shop keeps its item, or offers a new one if it was bought. `shopItemFromRound` 0 means no item for sale. **Adopted (Robert, December 2026): from round 3, 6 coins** (7 coins since the items that add points grew stronger, 3.21): the item arrives with the first draft and costs more than any letter. Before that round the shop uses no extra randomness, so early games are unchanged.
 
 Computer players buy the item when that still leaves their coin reserve and some tile has a free slot for it (counting items waiting in the tray). They buy it before rerolling, because a reroll would change it. A bot chasing one letter buys it only with what is left after rerolling.
 
@@ -406,7 +408,7 @@ Robert: How to play is a lot to read; a short, set-up game against the computer 
 - Four rounds against the computer (level 1), the person first. Rounds 1 to 3 are scripted: the person's shop (and its item for sale, and what a reroll brings), the letters they draw and the word they are asked for, the computer's whole turn, the draft's items and the computer's pick. In round 4 the computer plays for itself and the person spells what they like.
 - Round 1: HP; the shop and its prices; coins; buy an L; the Bag row (all your tiles, the new L among them; you always draw what you bought this turn); draw; spell LEARN; Clear, Shuffle and Pass; the score preview (the tiles' sum × the length bonus, and the rounding); the showdown; tap a tile to see how it scored; the result and damage (LEARN 8 loses to PARTS 9); income.
 - Round 2 (the computer goes first): last round's income; the Bag and Drawn rows (the Drawn row holds the tiles drawn last turn, 4 of 9 are left in the bag, the drawn tiles come back when the bag runs out); a second L (the ✓ mark; 3 copies forge a stronger tile); the highlighted third L forges a Silver and the reveal plays (the tutorial waits, hidden, until the player taps it away); the Silver (worth ×3, 2 item slots, on top of the bag); the tile draw grows to 6; Golds in words only, in three steps (2 Silvers of a letter, so 6 copies, worth ×7, 3 items; then the shared, limited supply of each letter; then removing a starter); interest (keep the 6 coins). TONSIL beats the computer's NOTE.
-- Round 3: income with interest; reroll, which brings the K and Double Strike for sale; buy it and attach it to the Silver L; lock the shop (the K costs 4, the player has 3); RETAIL; tap the L to see Double Strike's ×2; the draft, where the computer picks first because it has less HP.
+- Round 3: income with interest; reroll, which brings the K and Double Strike for sale; buy it and attach it to the Silver L; lock the shop (the K costs 4, the player has 2 after paying 7 for the item); RETAIL; tap the L to see Double Strike's ×2; the draft, where the computer picks first because it has less HP and takes Full Stop. A step then points at Serif, still on offer (`draftAdds`, December 2026, 3.21): "Most items multiply points. Serif adds points instead. It adds more on a stronger tile: 1 point on a plain tile, 3 points on a Silver tile and 7 points on a Gold tile. Its card shows the number." The text is kept no longer than the step before it, because its box stands in the same place and must keep off the line under the items (the computer's name is random, and a short one moves that line up).
 - Round 4: the locked shop kept its letters, so the K is affordable; buy it (it is on top of the bag), attach the drafted item; Sell in words (full price this turn, half after); a word of the player's own from K, L, I, N, O, S; the result. Then Title screen, or Keep playing to finish the game against the same computer. If a game is already saved, Keep playing first asks whether to replace it; the tutorial hides while that question is open (`TutorialDirector.asking`), and comes back at its last step after Cancel. Until December 2026 the question opened under the tutorial's dimming, centred behind its text box, so Keep playing seemed to do nothing for anyone with a saved game (Robert found it; the walk-through test only covered no saved game, and now runs both ways).
 - **Every scripted draw keeps the rules** (December 2026, with the Bag row): the row shows which tiles are left, so a script can no longer deal tiles from the discard. `GameEngine.stageDraw` moves the scripted letters that are in the bag to its top, and brings the others to the top right after the refill that the draw itself causes. The words were chosen to fit: round 1 draws L, E, A, R, N and leaves I, O, S, T; round 2 draws those four with the Silver L, then N after the refill; round 3 draws E, A, R, then L, I, T after the refill; round 4 draws K, O, S, N, then L, I. The computer's draws keep the rules too. `test/engine/tutorial_script_test.dart` checks each draw (bag first, then the refill).
 - End tutorial leaves at any step. The tutorial's game is not saved unless the player keeps playing; if that would replace a saved game, it asks first.
@@ -441,13 +443,13 @@ Modelled as a shop style and played head to head (300 games per matchup, so abou
 ### 3.21 Items that add points grow with the tile (December 2026)
 Robert never took the items that add a fixed number of points (3.20): they matter little late. He liked "option A": such an item adds its number times the star multiplier of the tile the item is on, as long as the cards can explain it.
 
-**Built (Robert: "Yes, build it"; not published yet, numbers below still open):**
+**Built (Robert: "Yes, build it"):**
 - Rule (`flatItemsScaleWithStar` in tuning.json, true; false gives the old rule): an item that adds points (`EffectKind.addsPoints`: Serif, Consonance, and Pair, Long Tail and Umlaut if switched on) adds its `amount` × the star's `valueMultiplier` of its own tile: ×1 on a first-star tile, ×3 on Silver, ×7 on Gold (`flatAmount` in `lib/engine/scoring.dart`). For Serif the tile that counts is the Serif's own, not the neighbour that gets the points. Mirror is unchanged (it copies a printed number, which already has the star in it).
 - Saying it. The card gives the numbers, so nobody has to work them out:
   - not on a tile yet (tray, draft, the item for sale and its Buy question) or on a first-star tile: "Adds 2 points to the tile on each side of this tile. The bonus is 6 points on a Silver tile and 14 points on a Gold tile."
   - on a Silver or Gold tile: "Adds 6 points to the tile on each side of this tile. That is 2 points multiplied by 3, because this is a Silver tile."
   - `Strings.itemText(d, t:, star:)`; `ItemPeekCard.star` comes from the `TileView`, the tuning from `ItemBook.tuningOf`. Items that multiply say nothing about stars.
-  - How to play ("How item bonuses combine") ends: "An item that adds points (Serif and Consonance) adds more when it is on a stronger tile: 3 times as many on a Silver tile and 7 times as many on a Gold tile. The item's card shows the number."
+  - How to play has its own section, "Items on Silver and Gold tiles" (`Strings.strongerTileRule`, built from the items and the stars): "Serif and Consonance add a set number of points. They add more when they are on a stronger tile: 3 times as many points on a Silver tile and 7 times as many on a Gold tile. For example, the bonus from Serif is 1 point on a plain tile, 3 points on a Silver tile and 7 points on a Gold tile. Each item's card shows the number for the tile it is on. Items that multiply do not change with the tile." (At first it was one sentence at the end of "How item bonuses combine"; Robert asked for the rules to be updated.)
   - The showdown's tile explanation and the spelling score line show the real amounts ("Serif +14", "+ 14 Consonance") with no extra code: they read the score steps.
 - The computer already puts these items on its most valuable tile.
 
@@ -474,7 +476,27 @@ Robert never took the items that add a fixed number of points (3.20): they matte
 
 **Price of the item for sale** (patient v patient as above, new rule, Serif 1). Points over the game per coin: letters 4.9 (3.1 counting rerolls). Items at 6 coins 6.4 (5.5 with the old rule); at 8 coins 4.7, level with letters. At 8 a patient player buys 4.4 items a game instead of 5.5 and spends about the same coins on them (35); in the field of eight styles 1.2 instead of 1.9. Game length, comebacks (29–30%) and the styles' win rates do not change.
 
-**Open (Robert to choose; nothing below is in tuning.json or items.json yet):** Serif 2 → 1; Mirror as it is or "adds the higher neighbour's number"; the item for sale at 6 or 8 coins.
+**Adopted (Robert, December 2026): Serif 1, Mirror adds the higher neighbour's number, the item for sale at 7 coins** (he chose 7, between the two prices tested). Measured again with all three (same runs as above):
+
+| Item | Points per holder | Holders win, field of eight |
+|---|---|---|
+| Double Strike | 83 | 55% |
+| Bridge | 78 | 53% |
+| Consonance | 77 | 56% |
+| Twin | 71 | 51% |
+| Capital | 63 | 53% |
+| Short Hand | 62 | 49% |
+| Full Stop | 57 | 50% |
+| Lucky | 55 | 55% |
+| Serif | 55 | 52% |
+| Arrow | 52 | 50% |
+| Mirror | 49 | 50% |
+
+- So the scoring items span 49–83 points (17–80 before) and 49–56% (Magnet 54%, Bookmark 52%). Points per word played in, field of eight: Consonance 18.0, Double Strike 17.1, Bridge 15.5, Lucky 12.3, Short Hand 12.0, Capital 11.9, Twin 10.7, Serif 10.3, Mirror 10.0, Full Stop 9.5, Arrow 9.4.
+- Per coin at 7: items 5.7, letters 4.9 (3.2 counting rerolls). A patient player buys 4.9 items a game (34 coins); in the field 1.5.
+- Median game 13 rounds; comebacks 30%; 4.2 Silvers per player, 1.08 Golds per game; styles: patient 79%, focused 73%, chaser 55%, opportunist 54%.
+- The tutorial: its item costs 7 too (the player then has 2 coins, still too few for the K), the computer takes Full Stop in the draft so that Serif stays on offer, and one new step explains it there (3.19). Recommended against a longer walk-through: round 4 is the player's own word, and the card gives the numbers.
+- The computer: Consonance moved from 11th to 2nd in its draft order (`draftOrder` in bots.json); levels re-rated in 3.12.
 
 ## 4. Parameterization
 

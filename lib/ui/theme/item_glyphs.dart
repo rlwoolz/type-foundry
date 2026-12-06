@@ -41,6 +41,7 @@ const Map<String, ItemGlyph> itemGlyphs = {
   'bridge': IconGlyph(Icons.join_inner),
   'short_hand': IconGlyph(Icons.short_text),
   'mirror': IconGlyph(Icons.flip),
+  'mirror_copy': IconGlyph(Icons.flip),
   'bookmark': IconGlyph(Icons.bookmark),
   'umlaut': IconGlyph(Icons.more_horiz),
   'consonance': IconGlyph(Icons.graphic_eq),

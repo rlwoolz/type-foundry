@@ -252,7 +252,7 @@ void main() {
           (2 * (max + 1) * t.lengthMultiplierFor(max + 1)).round());
     });
 
-    test('Mirror takes the value of its best neighbour, before items', () {
+    test('Mirror adds the value of its best neighbour, before items', () {
       // A(2) with Mirror between K(5, with Double Strike) and T(2).
       final tiles = [
         _tile('K', t, items: ['double_strike']),
@@ -260,14 +260,48 @@ void main() {
         _tile('T', t),
       ];
       final b = scoreWord(tiles, 'KAT', t, items: book);
-      expect(b.tileValues[1], 5);
+      expect(b.tileValues[1], 2 + 5);
       final step = b.steps.firstWhere((s) => s.itemId == 'mirror');
+      expect([step.kind, step.amount, step.tileIndex],
+          [ScoreStepKind.tileFlat, 5, 1]);
+      // On the best tile it adds the better neighbour's value too, and the
+      // tile's own multipliers multiply the sum.
+      final top = [
+        _tile('K', t, items: ['mirror', 'double_strike']),
+        _tile('A', t),
+        _tile('T', t),
+      ];
+      expect(scoreWord(top, 'KAT', t, items: book).tileValues[0], (5 + 2) * 2);
+      // It does not grow with its own tile's star: the neighbour's number
+      // already has that tile's star in it.
+      final silver = [
+        shopTile(_nextId++, 'A', t, star: 1)..items.add('mirror'),
+        _tile('K', t),
+        _tile('T', t),
+      ];
+      expect(scoreWord(silver, 'AKT', t, items: book).tileValues[0], 6 + 5);
+    });
+
+    test('the old Mirror takes the value of its best neighbour', () {
+      // Switched off (mirror_copy); the effect still works.
+      final tiles = [
+        _tile('K', t, items: ['double_strike']),
+        _tile('A', t, items: ['mirror_copy']),
+        _tile('T', t),
+      ];
+      final b = scoreWord(tiles, 'KAT', t, items: book);
+      expect(b.tileValues[1], 5);
+      final step = b.steps.firstWhere((s) => s.itemId == 'mirror_copy');
       expect([step.kind, step.amount, step.tileIndex],
           [ScoreStepKind.tileFlat, 3, 1]);
       // On the best tile it changes nothing.
-      final top = [_tile('K', t, items: ['mirror']), _tile('A', t), _tile('T', t)];
+      final top = [
+        _tile('K', t, items: ['mirror_copy']),
+        _tile('A', t),
+        _tile('T', t),
+      ];
       expect(scoreWord(top, 'KAT', t, items: book).steps
-          .where((s) => s.itemId == 'mirror'), isEmpty);
+          .where((s) => s.itemId == 'mirror_copy'), isEmpty);
     });
 
     test('Umlaut and Consonance count vowels and consonants; Long Tail from '

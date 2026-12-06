@@ -476,10 +476,10 @@ class Bot {
       GameEngine e, PlayerState p, ItemDef? d, Tile x) {
     final value = x.baseValue(e.t);
     return switch (d?.effect) {
-      EffectKind.nextTileMultiplier || EffectKind.copyBestNeighbour => (
-          false,
-          -value
-        ),
+      EffectKind.nextTileMultiplier ||
+      EffectKind.copyBestNeighbour ||
+      EffectKind.addBestNeighbour =>
+        (false, -value),
       EffectKind.pairTileMultiplier ||
       EffectKind.pairFlat ||
       EffectKind.pairWordMultiplier =>

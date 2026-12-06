@@ -291,7 +291,7 @@ class Tuning {
     'draftSize': 4,
     'oneOfEachItemPerTile': true,
     'shopItemFromRound': 3,
-    'shopItemCost': 6,
+    'shopItemCost': 7,
     'vowels': 'AEIOU',
     'copiesToFuse': [3, 2],
     'ownedLetterWeight': 1.5,

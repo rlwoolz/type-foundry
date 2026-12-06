@@ -1899,7 +1899,13 @@ void main() {
     expect(find.byKey(const ValueKey('tile-detail')), findsOneWidget);
     await next('result3');
     await tapStep('toDraft', TutorialIds.showdownNext);
+    await reach('draft');
+    expect(layer.director.value!.text, contains('Full Stop'));
     await next('draft');
+    await reach('draftAdds');
+    expect(layer.director.value!.text,
+        contains('Serif adds points instead'));
+    await next('draftAdds');
     await reach('draftChoose');
     await tap(_keyed('draft-').first);
     await tapStep('draftTake', TutorialIds.draftTake);

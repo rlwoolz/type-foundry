@@ -27,7 +27,7 @@
       "word": "RETAIL",
       "computer": { "shop": ["C", "H", "M", "Y", "E"], "buy": ["C", "H", "M"], "draw": ["C", "H", "A", "M", "P"], "word": "CHAMP" },
       "draftOffers": ["serif", "capital", "short_hand", "full_stop"],
-      "computerPick": "serif"
+      "computerPick": "full_stop"
     },
     {
       "round": 4,
@@ -88,6 +88,7 @@
 
     { "id": "draftWait", "hidden": true, "until": "myDraftPick" },
     { "id": "draft", "targets": ["draft.items"], "until": "next" },
+    { "id": "draftAdds", "targets": ["draft.items"], "until": "next" },
     { "id": "draftChoose", "targets": ["draft.items"], "until": "draftChosen" },
     { "id": "draftTake", "targets": ["draft.items", "draft.take"], "until": "draftTaken" },
 
