@@ -56,7 +56,7 @@ abstract final class Strings {
   /// Drawn once per star above the first in a tile's corner.
   static const starPip = '★';
 
-  static const rotateDevice = 'Turn your device sideways to play';
+  static const rotateDevice = 'Turn your device sideways to play.';
 
   // ---------------------------------------------------------------- title
   static const continueGame = 'Continue';
@@ -70,7 +70,7 @@ abstract final class Strings {
   static const soundLabel = 'Sound';
   static const soundOn = 'On';
   static const soundOff = 'Off';
-  static const settingsNote = 'Saved on this device.';
+  static const settingsNote = 'Your settings are saved on this device.';
   static const turnTimerLabel = 'Turn timer';
   static const turnTimerNote =
       'The turn timer limits the time each player has to spell a word. When '
@@ -171,7 +171,7 @@ abstract final class Strings {
       '$left\u00A0of\u00A0$total tiles\u00A0left';
   static String tileCount(int n) => '$n ${n == 1 ? 'tile' : 'tiles'}';
   static const ownedMark = '✓';
-  static const ownedHint = '$ownedMark marks letters you already own';
+  static const ownedHint = '$ownedMark marks letters you already own.';
   static const coins = 'coins';
   static const rerollName = 'Reroll';
   static String reroll(int cost) => '$rerollName: ${coinCount(cost)}';
@@ -179,7 +179,7 @@ abstract final class Strings {
   static const lockShop = 'Lock shop';
   static const unlockShop = 'Unlock shop';
   static const sell = 'Sell';
-  static String sellFor(int coins) => 'Sell: +$coins';
+  static String sellFor(int coins) => '$sell: ${coinCount(coins)}';
   static const drawTiles = 'Draw tiles';
 
   /// The shop's draw button: how many tiles this turn's hand holds.
@@ -199,17 +199,19 @@ abstract final class Strings {
         if (i.forLosing > 0) '${i.forLosing} for losing',
         if (i.fromItems > 0) '${i.fromItems} from items',
       ].join(', ')}';
-  static String tapToBuy(String name) => '$name, tap a letter to buy it';
-  static const forgeHint = 'Buy a highlighted letter to forge a Silver tile';
+  static String tapToBuy(String name) => '$name, tap a letter to buy it.';
+  static const forgeHint = 'Buy a highlighted letter to forge a Silver tile.';
   static const lockedHint =
-      'Locked: your shop keeps these letters next turn and refills empty slots';
+      'Your shop is locked. It keeps these letters next turn and refills '
+      'its empty slots.';
   static const sellFullHint =
-      'You bought this tile this turn, so it sells for full price';
-  static const sellHalfHint = 'This tile sells for half price';
+      'You bought this tile this turn, so it sells for full price.';
+  static const sellHalfHint = 'This tile sells for half price.';
   static const bagRefilled =
-      'Your bag ran out last turn, so the tiles you had drawn went back into it';
-  static const notEnoughCoins = 'Not enough coins';
-  static const cannotDoThat = "You can't do that now";
+      'Your bag ran out last turn, so the tiles you had drawn went back '
+      'into it.';
+  static const notEnoughCoins = 'You do not have enough coins.';
+  static const cannotDoThat = 'You cannot do that now.';
   /// "A", "Silver A", "Gold A".
   static String tileName(String letter, int star) =>
       star == 0 ? letter : '${starName(star)} $letter';
@@ -233,20 +235,20 @@ abstract final class Strings {
 
   /// Under it, when the tile is a letter's first Silver.
   static String tileDrawGrows(int n, {required int from}) =>
-      'Your tile draw increases from $from to $n tiles';
+      'Your tile draw increases from $from to $n tiles.';
 
   /// Under it, when the tile is a Gold: the shop then asks which starting
   /// tile to remove.
   static const goldRemovesStarter =
-      'Next, you may remove one of your starting tiles';
+      'Next, you may remove one of your starting tiles.';
 
   /// At the foot of the forge reveal, which stays until a tap.
-  static const tapToContinue = 'Tap anywhere to continue';
+  static const tapToContinue = 'Tap anywhere to continue.';
 
   // A Gold's reward: removing a starter (after the forge reveal).
   static const removeStarterTitle = 'Remove a starting tile?';
   static String removeStarterBody(String gold) =>
-      'Because you made a $gold, you may permanently remove one of your '
+      'Because you forged a $gold, you may permanently remove one of your '
       'starting tiles from the game.';
   static const keepStarters = 'Keep them all';
   static const removeStarter = 'Remove';
@@ -270,24 +272,26 @@ abstract final class Strings {
     return 'Forged! Your $letter is now ${starName(star)}. '
         'You will draw it this turn.'
         '${repeats.isEmpty ? '' : ' ${listAnd(repeats)} went back to your '
-            'tray. $oneOfEachItem'}'
+            'item tray. $oneOfEachItem'}'
         '${noRoom.isEmpty ? '' : ' A ${starName(star)} tile holds $slots '
             'items, so ${listAnd(noRoom)}, the '
             '${plural(noRoom.length, 'item', 'items')} you attached last, '
-            'went back to your tray.'}';
+            'went back to your item tray.'}';
   }
 
   // ------------------------------------------------------------------ turn
-  static const yourTurn = 'Spell a word';
+  /// Over the hand while spelling: whose turn it is.
+  static String yourTurn(String name) => '$name, spell a word.';
   static const clear = 'Clear';
   static const shuffle = 'Shuffle';
   static const pass = 'Pass';
   static const playWord = 'Play word';
-  static const tapToSpell = 'Tap tiles to spell a word';
-  static String tooShort(int min) => 'Words need at least $min letters';
-  static String notAWord(String w) => '$w is not in the word list';
-  static String alreadyPlayed(String w) => 'You already played $w';
-  static String wordScore(String w, int score) => '$w scores $score';
+  static const tapToSpell = 'Tap tiles to spell a word.';
+  static String tooShort(int min) => 'A word needs at least $min letters.';
+  static String notAWord(String w) => '$w is not in the word list.';
+  static String alreadyPlayed(String w) => 'You already played $w.';
+  static String wordScore(String w, int score) =>
+      '$w scores ${pointCount(score)}.';
 
   /// Under the score while spelling: how it is worked out, so the length
   /// bonus is in plain sight. "5 tile points × 1.25 for 5 letters = 6.25,
@@ -332,12 +336,12 @@ abstract final class Strings {
         '${shown == b.total ? '' : ' = ${number(shown)}, rounded to ${b.total}'}';
   }
   static const passConfirmTitle = 'Pass this round?';
-  static const passConfirmBody = 'You will score 0 this round.';
+  static const passConfirmBody = 'You will score 0 points this round.';
   static const cancel = 'Cancel';
 
   // -------------------------------------------------------------- showdown
   static String showdownHeading(int round) => 'Round $round Showdown';
-  static const passed = 'passed';
+  static const passed = 'Passed';
   static String multiplier(num m) => '×${_trim(m)}';
   static String plus(num n) => '+${_trim(n)}';
   static String minus(num n) => '−${_trim(n)}';
@@ -382,12 +386,12 @@ abstract final class Strings {
       'Coins: ${[for (final (name, n) in paid) '$name +$n'].join(', ')}';
   static const nextRound = 'Next round';
   static const seeResult = 'See result';
-  static const tapToSkip = 'Tap to skip';
+  static const tapToSkip = 'Tap to skip.';
 
   // How one showdown tile scored (tap a tile after the reveal).
-  static const tapTileHint = 'Tap a tile to see how it scored';
+  static const tapTileHint = 'Tap a tile to see how it scored.';
   static String tileScored(String tile, num value) =>
-      '$tile scored ${number(value)}';
+      '$tile scored ${pointCount(value)}.';
   static String starterWorth(num value) => 'starting tile: ${number(value)}';
   static String letterWorth(num value) => 'letter: ${number(value)}';
   static String starWorth(num base, num times, int star) =>
@@ -413,7 +417,7 @@ abstract final class Strings {
   static String hpLeft(List<(String, int)> left) =>
       '$hp left: ${[for (final (name, n) in left) '$name $n'].join(', ')}';
   static String afterRounds(int n) =>
-      'after $n ${plural(n, 'round', 'rounds')}';
+      'The game lasted $n ${plural(n, 'round', 'rounds')}.';
   static const rematch = 'Rematch';
   static const titleScreen = 'Title screen';
 
@@ -451,7 +455,7 @@ abstract final class Strings {
         if (t.stars.length > 2)
           'A ${starName(1)} tile scores '
               '${number(t.stars[1].valueMultiplier)} times as many points '
-              'as its letter, and a ${starName(2)} tile '
+              'as the plain letter, and a ${starName(2)} tile '
               '${number(t.stars[2].valueMultiplier)} times as many.',
       ];
 
@@ -518,7 +522,7 @@ abstract final class Strings {
         i == 0
             ? 'A bought tile holds ${t.stars[i].itemSlots} '
                 '${plural(t.stars[i].itemSlots, 'item', 'items')}'
-            : 'a ${starName(i)} holds ${t.stars[i].itemSlots}',
+            : 'a ${starName(i)} tile holds ${t.stars[i].itemSlots}',
     ]);
     // Copies of each letter in the shared supply: the fewest and the most.
     final copies = [for (final r in t.rarities) r.poolCopies]..sort();
@@ -588,7 +592,7 @@ abstract final class Strings {
       HelpSection(
         heading: '$rerollName and $lockShop',
         body: 'If you do not want the letters on offer, tap '
-            '$rerollName (${t.rerollCost} coins) to replace them with new '
+            '$rerollName (${coinCount(t.rerollCost)}) to replace them with new '
             'letters. To keep the letters for your next turn, tap $lockShop. '
             'A locked shop keeps the letters you did not buy and refills '
             'its empty slots.'
@@ -620,10 +624,10 @@ abstract final class Strings {
         body: 'All players buy from one shared supply of letter tiles. The '
             'supply holds $supply. A $gold tile takes ${t.copiesInStar(2)} '
             'copies of a letter. If two players collect the same letter, '
-            'there may not be enough copies for both to make a $gold tile. '
+            'there may not be enough copies for both to forge a $gold tile. '
             'When the supply runs out of a letter, that letter stops '
-            'appearing in the shops. If a player sells a tile, its copies '
-            'return to the supply. Starting tiles are not part of the '
+            'appearing in the shops. If a player sells a tile, its copies go '
+            'back to the supply. Starting tiles are not part of the '
             'supply.',
         tables: const [HelpTable.letters],
       ),
@@ -714,7 +718,7 @@ abstract final class Strings {
             '${t.stipendByRound.last} later. You also earn interest: '
             '$interest for every ${t.interestStep} coins you have saved, up '
             'to ${t.interestCap * t.interestPerStep} extra coins. The player '
-            'who lost the round receives ${t.loserBonus} more '
+            'who lost the round receives ${t.loserBonus} extra '
             '${plural(t.loserBonus, 'coin', 'coins')}. Your shop shows what '
             'you received after the last round.',
         tables: const [HelpTable.rounds],
@@ -760,13 +764,13 @@ abstract final class Strings {
             ? 'Once attached, an item stays on its tile, and a tile cannot '
                 'hold two of the same item. When the game forges tiles into '
                 'one, their items move to the new tile. An item that does not '
-                'fit, or that the new tile already has, returns to your '
-                'item tray. If you sell a tile, its items also return to '
-                'your tray.'
+                'fit, or that the new tile already has, goes back to your '
+                'item tray. If you sell a tile, its items also go back to '
+                'your item tray.'
             : 'Once attached, an item stays on its tile. When the game forges '
                 'tiles into one, their items move to the new tile. An item that '
-                'does not fit returns to your item tray. If you sell a tile, '
-                'its items also return to your tray.',
+                'does not fit goes back to your item tray. If you sell a tile, '
+                'its items also go back to your item tray.',
       ),
       if (strongerTileRule(items, t) case final String rule when rule.isNotEmpty)
         HelpSection(heading: 'Items on $silver and $gold tiles', body: rule),
@@ -1168,17 +1172,17 @@ abstract final class Strings {
   static String noItemsYet(List<int> draftRounds) =>
       'None yet. You pick one after rounds ${listAnd(draftRounds)}.';
   static String attachHint(String item) =>
-      'Tap a tile with a free slot to attach $item';
+      'Tap a tile with a free slot to attach $item.';
   static String attachTitle(String item, String tile) =>
       'Attach $item to $tile?';
   static const attachBody = 'An attached item cannot be moved to another '
-      'tile. If you sell the tile, the item returns to your item tray.';
+      'tile. If you sell the tile, the item goes back to your item tray.';
   static const attach = 'Attach';
-  static const noFreeSlot = 'That tile has no free item slot';
-  static const oneOfEachItem = "A tile can't hold two of the same item.";
+  static const noFreeSlot = 'That tile has no free item slot.';
+  static const oneOfEachItem = 'A tile cannot hold two of the same item.';
   static String sameItemOnTile(String item) =>
       'That tile already has $item. $oneOfEachItem';
-  static const startersNoItems = 'Starting tiles cannot hold items';
+  static const startersNoItems = 'Starting tiles cannot hold items.';
   static const itemTrayHint =
       'To attach an item, tap it, then tap a tile. Press and hold an item '
       'to read it.';
@@ -1186,10 +1190,11 @@ abstract final class Strings {
 
   // --------------------------------------------------- items while spelling
   static String swapTile(int n) => n == 1 ? 'Swap a tile' : 'Swap a tile ($n)';
-  static const swapHint = 'Tap a tile in your hand to swap it for a new one';
+  static const swapHint = 'Tap a tile in your hand to swap it for a new one.';
   static String playAsTitle(String letter) => 'Play $letter as…';
   static String wordScoreLucky(String w, int score) =>
-      '$w scores $score, or more if ${itemName('lucky')} brings luck';
+      '$w scores ${pointCount(score)}, or more if ${itemName('lucky')} '
+      'brings luck.';
 
   // ----------------------------------------------------------------- draft
   static const draftHeading = 'Item Draft';
@@ -1199,22 +1204,27 @@ abstract final class Strings {
       {List<String> then = const []}) {
     final three = then.length > 1;
     final why = switch (reason) {
-      DraftReason.lowerHp => three ? 'lowest HP' : 'lower HP',
+      DraftReason.lowerHp => three ? 'least HP' : 'less HP',
       DraftReason.lostLastRound =>
         three ? 'lost more HP in the last round' : 'lost the last round',
       DraftReason.coinToss => 'coin toss',
     };
     return '$name picks first ($why)'
-        '${three ? [for (final n in then) ', then $n'].join() : ''}';
+        '${three ? [for (final n in then) ', then $n'].join() : ''}.';
   }
   static String draftTook(String name, String item) => '$name took $item.';
-  static String draftNow(String name) => '$name, pick one';
-  static const draftChoose = 'Tap an item to see what it does';
+  static String draftNow(String name) => '$name, pick one.';
+  static const draftChoose = 'Tap an item to see what it does.';
   static const take = 'Take';
   static String takeItem(String item) => 'Take $item';
   static const draftNote =
       'Items go to your item tray. Attach them in your shop.';
   static const draftRule = oneOfEachItem;
+
+  /// Under the items: the notes as one text, so the words keep their
+  /// usual spacing and wrap together.
+  static String draftNotes({required bool oneOfEach}) =>
+      oneOfEach ? '$draftNote $draftRule' : draftNote;
   static const seeMyTiles = 'See my tiles';
   static String tilesOf(String name) => "$name's Tiles";
   static const close = 'Close';
@@ -1235,7 +1245,7 @@ abstract final class Strings {
   static String drawLimit(int most, int lost) =>
       'You can draw $most tiles at most, so $lost extra '
       '${plural(lost, 'tile', 'tiles')} from your items '
-      '${plural(lost, 'is', 'are')} lost';
+      '${plural(lost, 'is', 'are')} lost.';
   static String swapsNext(int n) => '$n ${plural(n, 'swap', 'swaps')} next turn';
   static const noteSeparator = ' · ';
 
@@ -1313,7 +1323,7 @@ abstract final class Strings {
           'spell $word. To remove a letter from the word, tap it.',
       'spellButtons' => '$clear removes every letter from your word. '
           '$shuffle rearranges your hand. $pass skips the round, and you '
-          'score 0.',
+          'score 0 points.',
       'play' || 'play2' || 'play3' => '${_previewText(f)} Tap $playWord.',
       'tapTile' => 'The game scored both words one tile at a time. Tap one '
           'of your tiles to see how it scored.',
@@ -1339,7 +1349,7 @@ abstract final class Strings {
       'handGrows' => 'A $silver or $gold tile also increases your '
           '${tileDraw.toLowerCase()}, the number of tiles you draw each '
           'turn. For each different letter you own as a $silver or '
-          '$gold, you draw $extraTiles. You now draw '
+          '$gold tile, you draw $extraTiles. You now draw '
           '${tileCount(f.drawCount)} instead of '
           '${f.drawCount - t.handSizePerUpgradedLetter}.',
       'gold' => 'Collect ${t.fuseCount(1)} $silver tiles of the same letter '
@@ -1387,7 +1397,7 @@ abstract final class Strings {
           'taken ${item(f.state.draft?.taken.firstOrNull)}. Now it is your '
           'turn to pick.',
       'draftAdds' => _draftAddsText(f),
-      'draftChoose' => 'Tap an item to see what it does.',
+      'draftChoose' => draftChoose,
       'draftTake' => 'Tap the $take button to keep this item, or tap another '
           'item to read about it first.',
       'locked' => 'Because you locked your shop, it kept its letters from '
@@ -1405,8 +1415,9 @@ abstract final class Strings {
       'spell4' => 'This time, the word is your choice. Spell any word of '
           '${t.minWordLength} or more letters, then tap $playWord.',
       'end' => 'You have now seen every part of the game. Remember: $match '
-          'copies of a letter forge a $silver, and ${t.fuseCount(1)} '
-          '${silver}s forge a $gold. The first player to reach 0 HP loses. '
+          'copies of a letter forge a $silver tile, and ${t.fuseCount(1)} '
+          '$silver tiles forge a $gold tile. The first player to reach 0 HP '
+          'loses. '
           'Tap $keepPlaying to finish this game against $cpu, or tap '
           '$titleScreen to leave.',
       _ => '',
@@ -1435,7 +1446,8 @@ abstract final class Strings {
         !b.steps.any((s) =>
             s.kind == ScoreStepKind.wordFlat ||
             s.kind == ScoreStepKind.wordMultiplier);
-    return '${b.word} scores ${b.total}. Its tiles add up to ${number(sum)}'
+    return '${b.word} scores ${pointCount(b.total)}. Its tiles add up to '
+        '${number(sum)}'
         '${boosted.isEmpty ? '' : ', because ${boosted.first}'}.'
         '${length == 1 ? '' : ' A $n-letter word earns a length bonus of '
             '${multiplier(length)}'

@@ -136,13 +136,13 @@ void main() {
     expect(
         Strings.fused('K', 2,
             returned: [(id: 'double_strike', repeat: true)], slots: 3),
-        '$forged Double Strike went back to your tray. '
-        "A tile can't hold two of the same item.");
+        '$forged Double Strike went back to your item tray. '
+        'A tile cannot hold two of the same item.');
     expect(
         Strings.fused('K', 2,
             returned: [(id: 'full_stop', repeat: false)], slots: 3),
         '$forged A Gold tile holds 3 items, so Full Stop, the item you '
-        'attached last, went back to your tray.');
+        'attached last, went back to your item tray.');
   });
 
   test('every item text is a full sentence about points or the turn', () {
@@ -252,7 +252,7 @@ void main() {
     expect(Strings.itemName('lucky'), 'Horseshoe');
     expect(Strings.itemName('bridge'), 'Bridge');
     expect(Strings.wordScoreLucky('LEARN', 12),
-        'LEARN scores 12, or more if Horseshoe brings luck');
+        'LEARN scores 12 points, or more if Horseshoe brings luck.');
     expect(rule, contains('Brackets beside a Double Strike tile adds +2 to it, '
         'not +1'));
   });
@@ -272,12 +272,12 @@ void main() {
 
     test('the draft line names the order', () {
       expect(Strings.draftFirst('Ann', DraftReason.lowerHp),
-          'Ann picks first (lower HP)');
+          'Ann picks first (less HP).');
       expect(
           Strings.draftFirst('Kai', DraftReason.lostLastRound,
               then: ['Ann', 'Bob']),
           'Kai picks first (lost more HP in the last round), then Ann, then '
-          'Bob');
+          'Bob.');
     });
 
     test('How to play explains the game for three with the tuning\'s numbers',

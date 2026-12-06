@@ -148,7 +148,7 @@ class TurnScreen extends StatelessWidget {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text('${p.name}: ${Strings.yourTurn}',
+                  Text(Strings.yourTurn(p.name),
                       style: layout.textStyle('bodyText', theme.textMuted)),
                   if (timer > 0) ...[
                     SizedBox(height: layout.px('tileGap')),

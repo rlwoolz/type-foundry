@@ -158,23 +158,14 @@ class DraftScreen extends StatelessWidget {
                   ),
                   ),
                   SizedBox(height: layout.px('tileGap')),
-                  // The two notes share a line where there is room.
+                  // The notes are one text, so they wrap like a paragraph.
                   SizedBox(
                     width: textWidth,
-                    child: Wrap(
-                      alignment: WrapAlignment.center,
-                      spacing: layout.px('padding'),
-                      children: [
-                        Text(Strings.draftNote,
-                            style:
-                                layout.textStyle('smallText', theme.textMuted)),
-                        if (state.tuning.oneOfEachItemPerTile)
-                          Text(Strings.draftRule,
-                              key: const ValueKey('one-of-each-rule'),
-                              style: layout.textStyle(
-                                  'smallText', theme.textMuted)),
-                      ],
-                    ),
+                    child: Text(
+                        Strings.draftNotes(
+                            oneOfEach: state.tuning.oneOfEachItemPerTile),
+                        textAlign: TextAlign.center,
+                        style: layout.textStyle('smallText', theme.textMuted)),
                   ),
                   SizedBox(height: layout.px('sectionGap')),
                   if (botPicking)
