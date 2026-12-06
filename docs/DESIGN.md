@@ -551,7 +551,29 @@ Robert wants more than one shop strategy to be viable; "deep" (few letters, each
 - Silver ×4 raises scores by about a tenth from round 7; the game stays at a median of 13 rounds. Items that add points give 4 on a Silver (3.21).
 - Limits: both styles are bots; a person may find a better wide (or deep) line. Not tested: styles that buy rare letters.
 
-**Nothing adopted yet** (Robert to choose). Recommended: A (three numbers, forging stays as common as now); C if Gold should stay ×7.
+Recommended at first: A (three numbers, forging stays as common as now); C if Gold should stay ×7. Robert then chose his own combination:
+
+**Robert's combination** (5 December). Robert keeps Silver at ×3 (it is intuitive) and asked for: Gold ×6, tile draw up to 10, no Magnet (the draw now reaches 10 without it), 11 copies of each common letter (two players cannot both forge a Gold of it) and 8 of each 5-coin letter (no Gold of it once the other player has a Silver; the counts run 11-10-9-8). If that is not enough: 1 coin less base income each round. He does not need 50/50, only a smaller gap. 2100 games per line (about ±2):
+
+| Change | Wide | Notes |
+|---|---|---|
+| Now | 31 | deep ends with no Gold in 15% of games |
+| Gold ×6 | 34 | |
+| Gold ×6, tile draw up to 10 | 40 | |
+| … and no Magnet | 40 | Magnet itself: no effect (31 alone) |
+| **… and copies 11 / 8 (the combination)** | **40** | copies alone 33; with Magnet kept 42. Field of eight: as now (median 13, Silvers 4.2, Golds 1.06 a game, late scores 66; patient 79%, focused 72%, chaser 50%). Levels: 1 25/16/10/5, 2 42/29/20/12, 3 58/43/30/29, 4 78/71/57/51, 5 95/94/88/82 |
+| **Combination, income −1 every round** (3,3,3,4,4,4,5,5,5,6) | **48** | deep ends with no Gold in 27%. Field: median 13, Silvers 3.6, Golds 0.75 a game, late scores 56, items bought 1.1 (1.5); patient 80%, focused 75%, collector 41% (32), chaser 42%. Levels: 1 27/15/15/11, 2 38/32/20/17, 3 53/46/36/31, 4 77/71/61/52, 5 93/91/85/82. Items give 4.9 points per coin (5.7), letters 4.3 |
+| Combination, income −1 in rounds 1–6 only | 43 | |
+| Combination, income −1 from round 4 | 42 | |
+| Combination, reroll 3 | 42 | |
+| Combination, owned-letter favour 1.25 | 43 | |
+| Income −1 alone | 38 | |
+
+- The copy counts do not move this matchup: the bots do not watch each other's letters, so they do not race. Their effect is on how the game feels between people.
+- The income cut is the strong half. It works as in the table above: scarcity helps wide, and everyone forges less.
+
+**Nothing adopted yet** (Robert to choose between the combination alone and the combination with less income).
+
 
 ## 4. Parameterization
 
