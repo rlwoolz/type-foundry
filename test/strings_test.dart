@@ -126,6 +126,21 @@ void main() {
     });
   });
 
+  test('the forge line names an item that went back, and says why', () {
+    const forged = 'Forged! Your K is now Gold. You will draw it this turn.';
+    expect(Strings.fused('K', 2), forged);
+    expect(
+        Strings.fused('K', 2,
+            returned: [(id: 'double_strike', repeat: true)], slots: 3),
+        '$forged Double Strike went back to your tray. '
+        "A tile can't hold two of the same item.");
+    expect(
+        Strings.fused('K', 2,
+            returned: [(id: 'full_stop', repeat: false)], slots: 3),
+        '$forged A Gold tile holds 3 items, so Full Stop, the item you '
+        'attached last, went back to your tray.');
+  });
+
   test('every item text is a full sentence about points or the turn', () {
     for (final d in book.values) {
       final text = Strings.itemText(d);

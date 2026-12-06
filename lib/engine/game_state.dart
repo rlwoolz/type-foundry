@@ -180,6 +180,7 @@ class GameState {
     required this.active,
     required this.players,
     required this.nextTileId,
+    this.attachCount = 0,
     required this.pool,
     List<RoundResult>? history,
     this.winner,
@@ -206,6 +207,11 @@ class GameState {
   int active;
   final List<PlayerState> players;
   int nextTileId;
+
+  /// Items attached so far in this game, by both players: each attach is
+  /// stamped with it (see [Tile.itemTimes]), so forging knows which item
+  /// was attached last.
+  int attachCount;
   final List<RoundResult> history;
 
   /// Set when the game ends.
@@ -229,6 +235,7 @@ class GameState {
         'active': active,
         'players': players.map((p) => p.toJson()).toList(),
         'nextTileId': nextTileId,
+        'attachCount': attachCount,
         'pool': pool.toJson(),
         'history': history.map((r) => r.toJson()).toList(),
         'winner': winner,
@@ -251,6 +258,7 @@ class GameState {
           .map((e) => PlayerState.fromJson(Map<String, dynamic>.from(e as Map)))
           .toList(),
       nextTileId: j['nextTileId'] as int,
+      attachCount: j['attachCount'] as int? ?? 0,
       pool: Pool.fromJson(Map<String, dynamic>.from(j['pool'] as Map)),
       history: (j['history'] as List)
           .map((e) => RoundResult.fromJson(Map<String, dynamic>.from(e as Map)))

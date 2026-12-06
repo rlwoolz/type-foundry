@@ -1802,9 +1802,11 @@ void main() {
     expect(find.byKey(const ValueKey('name-1')), findsNothing);
     expect(find.text(Strings.yourName), findsOneWidget);
     expect(find.text(Strings.botLevel(assets.bots.defaultLevel)), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('level-2')));
+    // Another level than the one offered first.
+    expect(assets.bots.defaultLevel, isNot(3));
+    await tester.tap(find.byKey(const ValueKey('level-3')));
     await tester.pumpAndSettle();
-    expect(find.text(Strings.botLevel(2)), findsOneWidget);
+    expect(find.text(Strings.botLevel(3)), findsOneWidget);
     await tester.enterText(find.byKey(const ValueKey('name-0')), 'Ann');
     await tester.tap(find.text(Strings.start));
     await tester.pump();
@@ -1814,9 +1816,9 @@ void main() {
     final me = c.state.players[0], ai = c.state.players[1];
     expect(me.name, 'Ann');
     expect(me.isBot, isFalse);
-    expect(ai.botLevel, 2);
+    expect(ai.botLevel, 3);
     expect(ai.name, startsWith(Strings.aiName('')));
-    expect(await store.loadOpponent(), (true, 2));
+    expect(await store.loadOpponent(), (true, 3));
 
     // Whoever starts, there is no "Pass to" screen. If the computer starts,
     // its turn plays out behind a short wait, then Ann's shop opens.

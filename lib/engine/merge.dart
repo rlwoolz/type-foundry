@@ -2,6 +2,10 @@ import 'player_state.dart';
 import 'tile.dart';
 import 'tuning.dart';
 
+/// An item that forging sent back to the item tray: [repeat] when the
+/// forged tile already held the same item, else it had no slot left.
+typedef ReturnedItem = ({String id, bool repeat});
+
 /// Forging: when a player owns [Tuning.fuseCount] identical shop tiles
 /// (same letter, same star) anywhere (hand, bag or discard), they fuse into
 /// one tile of the next star (3 Leads → Silver, 2 Silvers → Gold by
@@ -10,20 +14,26 @@ import 'tuning.dart';
 /// Placement: in hand if any copy was in hand; else on top of the bag, so
 /// it is drawn this turn.
 ///
-/// Items on the copies move to the fused tile in order; any beyond its slots
-/// go back to the item tray, and so does a repeat of an item it already
-/// holds (with [Tuning.oneOfEachItemPerTile]).
+/// Every item on the copies moves to the fused tile, the one attached
+/// first in the first slot. If the fused tile has too few slots, the items
+/// attached last go back to the item tray; so does a repeat of an item it
+/// already holds (with [Tuning.oneOfEachItemPerTile]). With 3 Leads to a
+/// Silver and 2 Silvers to a Gold, only a Gold can be short of a slot: a
+/// Silver with 2 items and a new Silver whose Leads held 2 more. Items
+/// with no attach time (see [Tile.itemTimes]) keep the copies' order.
 ///
 /// A fused tile counts as bought this turn (see
 /// [PlayerState.boughtThisTurn]) only if every copy it was made from was.
 ///
-/// Returns the fused tiles created, in order (empty if no fuse).
+/// Returns the fused tiles created, in order (empty if no fuse). The items
+/// sent back to the tray are added to [returned], if given.
 List<Tile> fuseAll(
   PlayerState p,
   Tuning t,
   String letter,
-  int Function() nextId,
-) {
+  int Function() nextId, {
+  List<ReturnedItem>? returned,
+}) {
   final created = <Tile>[];
   for (var star = 0; star < t.maxStar; star++) {
     bool match(Tile x) => !x.isStarter && x.letter == letter && x.star == star;
@@ -46,20 +56,35 @@ List<Tile> fuseAll(
     }
 
     final slots = t.stars[star + 1].itemSlots;
-    final kept = <String>[];
-    for (final id in [for (final x in taken) ...x.items]) {
-      final fits = kept.length < slots &&
-          !(t.oneOfEachItemPerTile && kept.contains(id));
-      (fits ? kept : p.itemTray).add(id);
-    }
+    // The copies' items, the one attached first at the front (items
+    // attached at the same time stay in the copies' order).
+    final held = [
+      for (final x in taken)
+        for (var i = 0; i < x.items.length; i++)
+          (id: x.items[i], time: x.itemTime(i)),
+    ];
+    final byAge = [for (var i = 0; i < held.length; i++) i]..sort((a, b) {
+        final c = held[a].time.compareTo(held[b].time);
+        return c != 0 ? c : a.compareTo(b);
+      });
     final fused = Tile(
       id: nextId(),
       letter: letter,
       kind: TileKind.shop,
       rarity: taken.first.rarity,
       star: star + 1,
-      items: kept,
     );
+    for (final i in byAge) {
+      final item = held[i];
+      final repeat =
+          t.oneOfEachItemPerTile && fused.items.contains(item.id);
+      if (!repeat && fused.items.length < slots) {
+        fused.attach(item.id, item.time);
+      } else {
+        p.itemTray.add(item.id);
+        returned?.add((id: item.id, repeat: repeat));
+      }
+    }
 
     final allNew = taken.every((x) => p.boughtThisTurn.contains(x.id));
     p.boughtThisTurn.removeAll([for (final x in taken) x.id]);

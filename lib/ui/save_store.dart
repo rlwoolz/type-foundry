@@ -13,7 +13,9 @@ class SaveStore {
   static const _soundKey = 'type_foundry.soundOn';
   static const _turnTimerKey = 'type_foundry.turnTimer';
   static const _vsComputerKey = 'type_foundry.vsComputer';
-  static const _botLevelKey = 'type_foundry.botLevel';
+  // A new key since the levels were renumbered (December 2026), so that a
+  // number saved before is not read as a different opponent.
+  static const _botLevelKey = 'type_foundry.botLevel2';
 
   Future<SharedPreferences> get _prefs => SharedPreferences.getInstance();
 

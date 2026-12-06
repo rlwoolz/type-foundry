@@ -106,6 +106,15 @@ void main() {
     expect(Strings.botLevelNames, hasLength(bots.levels.length));
     expect(Strings.botLevelNotes, hasLength(bots.levels.length));
     expect(bots.defaultLevel, inInclusiveRange(1, bots.levels.length));
+    // Five levels, Medium offered first; the two hardest shop the same way
+    // and differ in spelling and drafting.
+    expect(Strings.botLevelNames,
+        ['Easy', 'Medium', 'Hard', 'Very hard', 'Expert']);
+    expect(Strings.botLevelNames[bots.defaultLevel - 1], 'Medium');
+    expect(bots.levels[3].policies.map((p) => p.name), ['patient']);
+    expect(bots.levels[3].skill.vocabulary, bots.levels[2].skill.vocabulary);
+    expect(bots.levels[3].draftsBest, isFalse);
+    expect(bots.levels[4].draftsBest, isTrue);
     for (final l in bots.levels) {
       expect(l.skill.vocabulary, inInclusiveRange(0, 1));
       expect(l.skill.sight, inInclusiveRange(0, 1));

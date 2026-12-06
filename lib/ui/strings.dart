@@ -1,6 +1,7 @@
 import '../engine/game_script.dart';
 import '../engine/game_state.dart';
 import '../engine/item.dart';
+import '../engine/merge.dart';
 import '../engine/player_state.dart';
 import '../engine/scoring.dart';
 import '../engine/tuning.dart';
@@ -101,18 +102,19 @@ abstract final class Strings {
 
   /// One per level in bots.json, easiest first.
   static const botLevelNames = [
-    'Very easy',
     'Easy',
     'Medium',
     'Hard',
     'Very hard',
+    'Expert',
   ];
   static const botLevelNotes = [
-    'Knows only the most common words and shops carelessly.',
     'Knows everyday words and shops sensibly.',
     'A fair match for a casual speller.',
     'Knows most words and shops well.',
-    'Always finds the best word and shops like an expert. Very hard to beat.',
+    'Knows most words and shops like an expert.',
+    'Always finds the best word and shops like an expert. The hardest '
+        'level to beat.',
   ];
   static String botLevel(int level) =>
       '${botLevelNames[level - 1]}: ${botLevelNotes[level - 1]}';
@@ -246,11 +248,28 @@ abstract final class Strings {
   static String starterRemoved(String letter) =>
       'Your starting tile $letter has been removed from the game.';
 
-  static String fused(String letter, int star, {int returnedItems = 0}) =>
-      'Forged! Your $letter is now ${starName(star)}. '
-      'You will draw it this turn.'
-      '${returnedItems > 0 ? ' ${returnedItems == 1 ? 'One item' : '$returnedItems items'} did not '
-          'fit and went back to your tray.' : ''}';
+  /// [returned] are the items the forge sent back to the tray, and [slots]
+  /// the item slots of the forged tile: the line names each item and says
+  /// why it went back.
+  static String fused(String letter, int star,
+      {List<ReturnedItem> returned = const [], int slots = 0}) {
+    final repeats = [
+      for (final r in returned)
+        if (r.repeat) itemName(r.id),
+    ];
+    final noRoom = [
+      for (final r in returned)
+        if (!r.repeat) itemName(r.id),
+    ];
+    return 'Forged! Your $letter is now ${starName(star)}. '
+        'You will draw it this turn.'
+        '${repeats.isEmpty ? '' : ' ${listAnd(repeats)} went back to your '
+            'tray. $oneOfEachItem'}'
+        '${noRoom.isEmpty ? '' : ' A ${starName(star)} tile holds $slots '
+            'items, so ${listAnd(noRoom)}, the '
+            '${plural(noRoom.length, 'item', 'items')} you attached last, '
+            'went back to your tray.'}';
+  }
 
   // ------------------------------------------------------------------ turn
   static const yourTurn = 'Spell a word';

@@ -7,6 +7,7 @@ import '../engine/game_engine.dart';
 import '../engine/game_script.dart';
 import '../engine/game_state.dart';
 import '../engine/item.dart';
+import '../engine/merge.dart';
 import '../engine/tile.dart';
 import '../engine/word_finder.dart';
 import 'game_assets.dart';
@@ -148,7 +149,7 @@ class GameController extends ChangeNotifier {
 
   /// Shop: items that forging sent back to the tray (no room on the new
   /// tile).
-  int justReturnedItems = 0;
+  List<ReturnedItem> justReturned = const [];
 
   /// Shop: forged tiles still to be shown big in the middle of the screen
   /// (see [dismissUpgrade]). Only a person's are shown: the computer's turn
@@ -647,7 +648,8 @@ class GameController extends ChangeNotifier {
     final failed = action();
     failure = failed;
     justFused = failed == null && isBuy ? List.of(_engine.lastFused) : const [];
-    justReturnedItems = justFused.isEmpty ? 0 : _engine.lastReturnedItems;
+    justReturned =
+        justFused.isEmpty ? const [] : List.of(_engine.lastReturned);
     final drawAfter = _engine.handSizeOf(state.activePlayer);
     if (justFused.isNotEmpty) {
       upgrades = justFused;

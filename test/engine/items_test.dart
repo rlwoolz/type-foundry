@@ -457,9 +457,80 @@ void main() {
       ];
       p.itemTray.clear();
       p.bag.addAll(leads);
-      final made = fuseAll(p, t, 'Z', () => _nextId++);
+      final back = <ReturnedItem>[];
+      final made = fuseAll(p, t, 'Z', () => _nextId++, returned: back);
       expect(made.single.items, ['lucky', 'serif']);
       expect(p.itemTray, ['lucky']);
+      // It went back as a repeat, not for want of a slot.
+      expect(back, [(id: 'lucky', repeat: true)]);
+    });
+
+    test('forging keeps every item; with no room, the newest goes back', () {
+      // A Silver with 2 items and two Leads with 1 each: the third Lead
+      // makes a second Silver and then a Gold, which has 3 slots for the
+      // 4 items. [order] is the order the items were attached in.
+      (Tile, List<String>) forge(List<String> order) {
+        final e = newEngine(items: loadItems());
+        e.beginTurn();
+        final p = e.state.activePlayer;
+        final silver = shopTile(_nextId++, 'K', t, star: 1);
+        final leads = [for (var i = 0; i < 2; i++) shopTile(_nextId++, 'K', t)];
+        p.discard.add(silver);
+        p.bag.addAll(leads);
+        final home = {
+          'lucky': silver,
+          'serif': silver,
+          'capital': leads[0],
+          'full_stop': leads[1],
+        };
+        p.itemTray.addAll(order);
+        for (final id in order) {
+          expect(e.attachItem(id, home[id]!.id), isNull);
+        }
+        p.bag.add(shopTile(_nextId++, 'K', t));
+        final back = <ReturnedItem>[];
+        final made = fuseAll(p, t, 'K', () => _nextId++, returned: back);
+        expect([for (final x in made) x.star], [1, 2]);
+        expect([for (final r in back) r.repeat], [false]);
+        return (made.last, p.itemTray);
+      }
+
+      // The Silver's items first: the Lead's item attached last goes back.
+      var (gold, tray) = forge(['lucky', 'serif', 'capital', 'full_stop']);
+      expect(gold.items, ['lucky', 'serif', 'capital']);
+      expect(tray, ['full_stop']);
+      (gold, tray) = forge(['lucky', 'serif', 'full_stop', 'capital']);
+      expect(gold.items, ['lucky', 'serif', 'full_stop']);
+      expect(tray, ['capital']);
+      // The Silver's second item attached last: that one goes back.
+      (gold, tray) = forge(['capital', 'lucky', 'full_stop', 'serif']);
+      expect(gold.items, ['capital', 'lucky', 'full_stop']);
+      expect(tray, ['serif']);
+
+      // Three items fit a Gold: all of them stay, the oldest first.
+      final e = newEngine(items: loadItems());
+      e.beginTurn();
+      final p = e.state.activePlayer;
+      final silver = shopTile(_nextId++, 'K', t, star: 1);
+      final lead = shopTile(_nextId++, 'K', t);
+      p.discard.add(silver);
+      p.bag.addAll([lead, shopTile(_nextId++, 'K', t)]);
+      p.itemTray.addAll(['capital', 'lucky', 'serif']);
+      expect(e.attachItem('capital', lead.id), isNull);
+      expect(e.attachItem('lucky', silver.id), isNull);
+      expect(e.attachItem('serif', silver.id), isNull);
+      p.bag.add(shopTile(_nextId++, 'K', t));
+      final made = fuseAll(p, t, 'K', () => _nextId++);
+      expect(made.last.items, ['capital', 'lucky', 'serif']);
+      expect(p.itemTray, isEmpty);
+
+      // A saved tile keeps the order its items were attached in.
+      final again = Tile.fromJson(made.last.toJson());
+      expect(again.itemTimes, made.last.itemTimes);
+      expect(again.itemTimes, [1, 2, 3]);
+      // A tile from an older save has no times: its items count as oldest.
+      final old = Tile.fromJson(made.last.toJson()..remove('itemTimes'));
+      expect([for (var i = 0; i < 3; i++) old.itemTime(i)], [0, 0, 0]);
     });
 
     test('with the rule off, a tile may hold repeats', () {

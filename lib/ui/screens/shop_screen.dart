@@ -298,7 +298,7 @@ class ShopScreen extends StatelessWidget {
       Failure() => (Strings.cannotDoThat, theme.danger),
       null when fusedTile != null => (
           Strings.fused(fusedTile.letter, fusedTile.star,
-              returnedItems: c.justReturnedItems),
+              returned: c.justReturned, slots: fusedTile.itemSlots(t)),
           theme.highlight
         ),
       null when c.removedStarter != null => (

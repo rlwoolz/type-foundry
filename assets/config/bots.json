@@ -1,5 +1,5 @@
 {
-  "defaultLevel": 3,
+  "defaultLevel": 2,
   "draftOrder": [
     "double_strike",
     "consonance",
@@ -15,10 +15,10 @@
     "serif"
   ],
   "levels": [
-    {"vocabulary": 0.2, "sight": 0.5, "policies": ["roller", "saver"], "draft": "random"},
     {"vocabulary": 0.3, "sight": 0.6, "policies": ["saver", "collector"], "draft": "random"},
     {"vocabulary": 0.4, "sight": 0.65, "policies": ["balanced", "opportunist"], "draft": "random"},
     {"vocabulary": 0.63, "sight": 0.85, "policies": ["opportunist", "focused"], "draft": "random"},
+    {"vocabulary": 0.63, "sight": 0.85, "policies": ["patient"], "draft": "random"},
     {"vocabulary": 1.0, "sight": 1.0, "policies": ["patient"], "draft": "best"}
   ]
 }

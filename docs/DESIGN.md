@@ -83,7 +83,7 @@ Word rules: 3+ letters, in the dictionary. Validity is shown live; no penalty fo
 - **Reroll: 2 coins.** A reroll never shows the same five tiles it just replaced (unless the pool is too small).
 - **No bench** (Robert, December 2026: he had never filled it, and it added a step to every purchase). Until then a bought tile went to a bench of 5 slots, and "Put into play" moved it to the top of the bag, one way. The bots never used the bench (they put every tile into play at once), so every balance number already described the game without it: the simulator's output is the same, line for line, before and after. What the bench was for is covered by Lock shop (save an offer for later) and the full refund below (change your mind this turn).
 - **Buy:** pay cost; the tile goes on top of the bag, so it is in the hand drawn this turn ("You always draw the tiles you bought this turn"; if a player buys more tiles than their tile draw, the last ones bought come first and the rest stay on top for next turn). No limit on tiles owned.
-- **Forge** (the game's word since December 2026; the code says fuse): checked after every buy, across hand, bag and discard. 3 copies of a bought letter are forged into a Silver, 2 Silvers into a Gold. The new tile goes on top of the bag (in the hand if a copy was in hand), so it is drawn this turn. Items on the copies move to the new tile in order (copies in hand, then bag, then discard); any beyond its slots (Silver 2, Gold 3) go back to the item tray, to attach elsewhere, and the message says so. Forging can chain (the Silver that completes a pair of Silvers becomes a Gold at once). Example: a Silver with 2 items, plus three Leads of which 2 have items: the Leads make a Silver with their 2 items, the two Silvers make a Gold with 3 of the 4 items, and the 4th goes back to the tray.
+- **Forge** (the game's word since December 2026; the code says fuse): checked after every buy, across hand, bag and discard. 3 copies of a bought letter are forged into a Silver, 2 Silvers into a Gold. The new tile goes on top of the bag (in the hand if a copy was in hand), so it is drawn this turn. **Every item on the copies moves to the new tile; if it has too few slots, the item attached last goes back to the item tray** (Robert, 6 December 2026; before, the copies' items were taken in the order hand, bag, discard, so which item went back depended on where the tiles lay). Each attach is stamped with a count (`GameState.attachCount`, `Tile.itemTimes`), and the forged tile takes the items oldest first (`fuseAll` in merge.dart). A repeat of an item the tile already holds also goes back (3.8). Forging can chain (the Silver that completes a pair of Silvers becomes a Gold at once). Only a Gold can be short of a slot: a Silver with 2 items, plus three Leads of which 2 have items; the Leads make a Silver with their 2 items, the two Silvers make a Gold with the 3 oldest of the 4 items, and the newest goes back to the tray. The message line names the item and the reason (`Strings.fused`): "A Gold tile holds 3 items, so Full Stop, the item you attached last, went back to your tray." or "Double Strike went back to your tray. A tile can't hold two of the same item." (before: "One item did not fit and went back to your tray." for both, which read as a missing slot when it was a repeat). A game saved before this has no attach times: its items count as attached at the same time and keep the old order.
 - **Sell:** a tile bought this turn sells for the full price paid (`sellRefundSameTurn` 1.0) until the player draws; any other tile for half, rounded down (`sellRefund` 0.5), for the copies it represents (cost × 1 / 3 / 6). A Silver or Gold counts as bought this turn only if every copy in it was (`PlayerState.boughtThisTurn`, saved with the game, cleared at the draw). Its copies return to the pool; its items return to the tray. Sell asks for confirmation, and the question says which price applies.
 - **The bag in plain sight** (Robert, December 2026: players could not tell what was left to draw). The shop shows every tile the player owns in two rows, each A to Z, with a thin line between them: the **Bag** row (tiles still to draw: the bag, and any kept in hand) and the **Drawn** row (tiles in the discard). No tile is dimmed. At first one Bag row showed all of them with the drawn ones dimmed; Robert, December 2026: that clashed with the highlight for tiles that can take an item (in the tutorial the Silver L to attach to was dimmed and the starters, which cannot take items, were bright), so the two groups are told apart by place, not by brightness. Under the Bag row's name: "6 of 11 tiles left". An empty row says so ("None yet." under Drawn; "Your bag is empty. The drawn tiles go back into it when you draw." under Bag). When the bag runs out during a draw, the discard is shuffled back in (a refill); the next shop's message line says "Your bag ran out last turn, so the tiles you had drawn went back into it" (`PlayerState.bagRefilled`, set by the draw, cleared by the next one). How to play has a "Your bag" section and the tutorial two steps (3.19). New tiles still go on top of the bag (kept on purpose: a purchase pays off at once), said by its result.
 - The shop highlights an offer that would complete the player's own fuse.
@@ -130,7 +130,7 @@ Length multiplier (Robert, December 2026: a straight line, +0.25 per letter afte
 
 ### 3.8 Items
 From drafts (and, if switched on, one item for sale in each shop: 3.15). Attach during your own turn to any of your shop tiles with a free slot, in any zone. Locked once placed. No combining.
-- **One of each item per tile** (Robert, December 2026; `oneOfEachItemPerTile`): a tile can't hold two of the same item, so no ×4 from two Double Strikes. Attaching a repeat is refused with "That tile already has Horseshoe. A tile can't hold two of the same item." Forging keeps the first copy and sends a repeat back to the tray (like items beyond the slots). The draft screen and How to play say so.
+- **One of each item per tile** (Robert, December 2026; `oneOfEachItemPerTile`): a tile can't hold two of the same item, so no ×4 from two Double Strikes. Attaching a repeat is refused with "That tile already has Horseshoe. A tile can't hold two of the same item." Forging keeps the copy attached first and sends a repeat back to the tray, and the message says why (3.4). The draft screen and How to play say so.
 - **Draft screen, See my tiles** (Robert, December 2026): shows the picking player's tiles (a Bag row and a Drawn row with a line between them, as in the shop) over the draft screen, each with its slot marks; hover or hold a tile to read its items. On the shared screen the other player sees them too.
 
 How each kind resolves (M3):
@@ -218,15 +218,17 @@ Bots shop (a random one of the five policies above each, plus collector since De
 - **Words:** casual spellers average 5.7 letters in rounds 1–3 and 13% of those words have 7+ letters; perfect spellers 6.4 letters and 50% (the eight starters anagram easily). Later rounds average about 5 letters as bought consonants join the hand.
 
 ### 3.12 Computer opponent (Robert, after M5)
-One person can play against the computer at a chosen difficulty, 1 (very easy) to 5 (very hard, close to perfect play). It plays by the same rules as a person and sees only its own tiles; its word is revealed at the showdown. It is named "Bot " plus a random first name (never the person's; "AI " until December 2026, 4.2). Levels live in `assets/config/bots.json`: per level, the share of the word list it knows (`vocabulary`), how readily it spots longer words (`sight`, see 3.11), the shop styles it picks from (one per game, see 3.10) and how it drafts (`random`, or `best` by the `draftOrder` list, which follows the item win rates in 3.11).
+One person can play against the computer at a chosen difficulty, 1 (easy) to 5 (expert, close to perfect play). **The levels were renumbered on 6 December 2026 (3.32); the table below is the new one, and the ratings under it up to 3.29 use the old numbers** (old 2, 3, 4, 5 are now 1, 2, 3, 5; old 1 is gone; 4 is new). It plays by the same rules as a person and sees only its own tiles; its word is revealed at the showdown. It is named "Bot " plus a random first name (never the person's; "AI " until December 2026, 4.2). Levels live in `assets/config/bots.json`: per level, the share of the word list it knows (`vocabulary`), how readily it spots longer words (`sight`, see 3.11), the shop styles it picks from (one per game, see 3.10) and how it drafts (`random`, or `best` by the `draftOrder` list, which follows the item win rates in 3.11).
 
 | Level | Knows (most common first, see 5) | Sight | Shop styles | Draft |
 |---|---|---|---|---|
-| 1 Very easy | 20% (some everyday words) | 0.5 | roller, saver | random |
-| 2 Easy | 30% (everyday words) | 0.6 | saver, collector | random |
-| 3 Medium (default) | 40% | 0.65 | balanced, opportunist | random |
-| 4 Hard | 63% (all but word-game words) | 0.85 | opportunist, focused | random |
-| 5 Very hard | all | 1.0 (always the best word) | patient | best |
+| 1 Easy | 30% (everyday words) | 0.6 | saver, collector | random |
+| 2 Medium (default) | 40% | 0.65 | balanced, opportunist | random |
+| 3 Hard | 63% (all but word-game words) | 0.85 | opportunist, focused | random |
+| 4 Very hard (new) | 63% | 0.85 | patient | random |
+| 5 Expert | all | 1.0 (always the best word) | patient | best |
+
+The level removed on 6 December 2026 was "Very easy": 20% (some everyday words), sight 0.5, roller or saver, random drafts.
 
 Levels 3 to 5 changed in December 2026 (3.20): Robert had never lost to level 5, because every style the computer had bought too many different letters. Level 5 now shops his way (patient), level 4 half the time with the focused style, and level 3 swapped the collector for the opportunist to keep the steps even. The new level 5 beats the old one in 88% of games.
 
@@ -1085,6 +1087,45 @@ The opportunist and balanced styles buy almost no items at 7 or more (0.2 a game
 - The price changes neither game length nor comebacks.
 
 So 7 makes buying a mildly good deal and 8 makes it a real choice. Recommended to Robert: keep 7 (nothing moved since he chose it), or 8 if buying an item should not be the default. **Robert keeps 7 coins.**
+
+### 3.32 Computer levels renumbered, a new level 4, and items when forging (Robert, 6 December 2026)
+
+**Robert's play test** after the publish of 3.31: he beat level 5 at the second try, with 3 Golds and enough starting tiles removed to hold 8 tiles and spell the same word every turn ("pretty lucky"). Golds of 2-coin letters are hard to finish late in the game with the new shop odds (3.29); 3-coin letters look like the best ones to take to Gold. Level 5 is very hard, level 4 no challenge.
+
+**Levels** (his plan): the old level 1 is gone ("pointlessly easy"); the old 2, 3 and 4 are now 1, 2 and 3; level 5 stays; level 4 is new, between the old 4 and 5. Names: Easy, Medium, Hard, Very hard, Expert. Medium is still offered first (`defaultLevel` 2: the same opponent as before). The last chosen level is saved under a new key (`type_foundry.botLevel2`), so a number saved before is not read as another opponent; a game in progress against the old level 3 or 4 continues against the new one of that number.
+
+*Candidates for level 4* (a temporary script; 400 games a cell, about ±2.5; each column is the candidate's win rate). "Your way" is a player who shops with the patient style and drafts the best items; old 4 is half opportunist, half focused.
+
+| Candidate (shop style, word list, sight, draft) | v your way, strong speller | v your way, casual | v old level 4 | v level 5 |
+|---|---|---|---|---|
+| old 4's opportunist half, 63%, 0.85, random | 13% | 22% | 41% | 9% |
+| old 4's focused half, 63%, 0.85, random | 36% | 44% | 63% | 28% |
+| patient, 50%, 0.7, random | 34% | 42% | 63% | 27% |
+| focused, 63%, 0.85, best | 34% | 47% | 69% | 25% |
+| patient, 50%, 0.7, best | 37% | 53% | 68% | 34% |
+| focused, 80%, 0.9, best | 39% | 53% | 71% | 32% |
+| **patient, 63%, 0.85, random (chosen)** | 42% | 55% | 73% | 35% |
+| focused, all, 1.0, best | 45% | 56% | 78% | 42% |
+| patient, 80%, 0.9, random | 48% | 60% | 71% | 43% |
+| patient, 63%, 0.85, best | 49% | 58% | 72% | 43% |
+| level 5 itself (3.20) | 66% | 72% | – | – |
+
+- The shop style matters most: the patient style with level 3's spelling beats the old level 4 in 73% of games.
+- Chosen: **level 3's spelling, level 5's shopping, random drafts.** It sits in the middle (it beats level 3 about two games in three and loses to level 5 about two in three), and it is easy to describe: level 3 to 4 is better shopping, level 4 to 5 is better spelling and drafting.
+
+*Rated* (`tool/simulate.dart --levels`, 500 games a cell, about ±2.2; reference bots pick one of the eight shop styles at random):
+
+| Level | v weak | v casual | v strong | v perfect speller | v next level |
+|---|---|---|---|---|---|
+| 1 Easy | 38% | 26% | 18% | 18% | 29% |
+| 2 Medium | 55% | 45% | 35% | 29% | 22% |
+| 3 Hard | 78% | 73% | 58% | 51% | 32% |
+| 4 Very hard | 89% | 83% | 75% | 72% | 34% |
+| 5 Expert | 95% | 88% | 85% | 80% | – |
+
+The widest step is now from Medium to Hard (Hard wins 78%); the others are 66–71%.
+
+**Items when forging** (details in 3.4): every item on the copies moves to the forged tile, and when a Gold has no room for the fourth, the item attached last goes back to the tray (before: whichever lay last in the order hand, bag, discard). Robert had seen a Lead's item go back when he forged it with a Silver that held 2 items, where all 3 should fit. That could not be reproduced with three different items (tests: all three stay). The one rule that sends an item back while a slot is free is "one of each item per tile" (the Lead's item was the same as one on the Silver), and the message then said "One item did not fit", which reads as a missing slot. The message now names the item and gives the reason.
 
 ## 4. Parameterization
 

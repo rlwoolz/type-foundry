@@ -68,9 +68,10 @@ class GameEngine {
   /// Tiles created by fuses during the last successful [buy] (for the UI).
   List<Tile> lastFused = const [];
 
-  /// Items those fuses sent back to the tray (more than the new tile's
-  /// slots), for the UI.
-  int lastReturnedItems = 0;
+  /// Items those fuses sent back to the tray (a repeat of an item the new
+  /// tile holds, or more than its slots), for the UI.
+  List<ReturnedItem> lastReturned = const [];
+  int get lastReturnedItems => lastReturned.length;
 
   Tuning get t => state.tuning;
   Rng get rng => state.rng;
@@ -309,9 +310,10 @@ class GameEngine {
     p.shop[slot] = null;
     p.bag.insert(0, tile);
     p.boughtThisTurn.add(tile.id);
-    final trayBefore = p.itemTray.length;
-    lastFused = fuseAll(p, t, tile.letter, () => state.nextTileId++);
-    lastReturnedItems = p.itemTray.length - trayBefore;
+    final back = <ReturnedItem>[];
+    lastFused =
+        fuseAll(p, t, tile.letter, () => state.nextTileId++, returned: back);
+    lastReturned = back;
     if (t.topStarRemovesStarter) {
       final starters = p.ownedTiles.where((x) => x.isStarter).length;
       p.starterRemovals =
@@ -473,7 +475,7 @@ class GameEngine {
     final refused = attachRefusal(itemId, tile);
     if (refused != null) return refused;
     p.itemTray.remove(itemId);
-    tile.items.add(itemId);
+    tile.attach(itemId, ++state.attachCount);
     return null;
   }
 
