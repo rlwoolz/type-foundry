@@ -1802,6 +1802,26 @@ void main() {
     expect(find.byKey(const ValueKey('name-1')), findsNothing);
     expect(find.text(Strings.yourName), findsOneWidget);
     expect(find.text(Strings.botLevel(assets.bots.defaultLevel)), findsOneWidget);
+    // The name box is sized in tile units, like the buttons: its padding
+    // comes from the theme, and it is about as high as a button.
+    final nameBox = find.byKey(const ValueKey('name-0'));
+    final boxLayout = GameLayout.of(tester.element(nameBox));
+    final field = tester.widget<TextField>(nameBox);
+    expect(field.decoration!.isDense, isTrue);
+    expect(
+        field.decoration!.contentPadding,
+        EdgeInsets.symmetric(
+            horizontal: boxLayout.px('textFieldPadX'),
+            vertical: boxLayout.px('textFieldPadY')));
+    expect(tester.getSize(nameBox).height,
+        closeTo(boxLayout.px('buttonHeight'), boxLayout.px('buttonHeight') / 2));
+    // Every level's note fits the text column.
+    for (var l = 1; l <= assets.bots.levels.length; l++) {
+      await tester.tap(find.byKey(ValueKey('level-$l')));
+      await tester.pumpAndSettle();
+      expect(tester.getSize(find.text(Strings.botLevel(l))).width,
+          lessThanOrEqualTo(boxLayout.px('contentWidth')));
+    }
     // Another level than the one offered first.
     expect(assets.bots.defaultLevel, isNot(3));
     await tester.tap(find.byKey(const ValueKey('level-3')));

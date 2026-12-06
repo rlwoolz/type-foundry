@@ -126,6 +126,13 @@ class _NewGameScreenState extends State<NewGameScreen> {
             decoration: InputDecoration(
               filled: true,
               fillColor: theme.panel,
+              // The box is sized in tile units like everything else (the
+              // toolkit's own padding is in fixed pixels: too tight on a
+              // large screen, too roomy on a phone).
+              isDense: true,
+              contentPadding: EdgeInsets.symmetric(
+                  horizontal: layout.px('textFieldPadX'),
+                  vertical: layout.px('textFieldPadY')),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(layout.px('buttonRadius')),
                 borderSide: BorderSide.none,
@@ -183,9 +190,15 @@ class _NewGameScreenState extends State<NewGameScreen> {
                     ),
                 ]),
                 gap,
-                Text(Strings.botLevel(_level),
-                    textAlign: TextAlign.center,
-                    style: layout.textStyle('bodyText', theme.text)),
+                // No wider than the game's text column, so a long note
+                // wraps instead of running from edge to edge.
+                ConstrainedBox(
+                  constraints:
+                      BoxConstraints(maxWidth: layout.px('contentWidth')),
+                  child: Text(Strings.botLevel(_level),
+                      textAlign: TextAlign.center,
+                      style: layout.textStyle('bodyText', theme.text)),
+                ),
                 gap,
               ] else
                 for (var i = 0; i < _fields.length; i++) ...[

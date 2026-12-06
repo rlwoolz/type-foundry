@@ -102,6 +102,8 @@
     "multiplierColumn": 1.5,
     "scoreColumn": 1.2,
     "textFieldWidth": 4.0,
+    "textFieldPadX": 0.28,
+    "textFieldPadY": 0.16,
     "contentWidth": 9.0,
     "dimmedOpacity": 0.35,
 
