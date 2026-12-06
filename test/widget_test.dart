@@ -77,6 +77,7 @@ GameAssets _testAssets({bool allItems = false}) {
     wordFinder: _finder ??= WordFinder.fromList(words),
     tutorial: Tutorial.fromJson(Map<String, dynamic>.from(
         json('assets/config/tutorial.json') as Map)),
+    maxNameLength: (app['maxNameLength'] as num).toInt(),
     turnTimer: TurnTimerConfig.fromJson(
         Map<String, dynamic>.from(app['turnTimer'] as Map)),
   );
@@ -2344,6 +2345,35 @@ void main() {
         p.itemTray.length +
             p.ownedTiles.fold<int>(0, (n, x) => n + x.items.length),
     ], everyElement(greaterThanOrEqualTo(1)));
+  });
+
+  testWidgets('a name stops at the longest a name can be', (tester) async {
+    _landscape(tester);
+    final assets = _testAssets();
+    final most = assets.maxNameLength;
+    expect(most, greaterThan(0));
+    final store = SaveStore();
+    // A name saved before there was a limit is cut when the screen opens.
+    await store.saveNames(['A' * (most + 5), 'Bob']);
+    await tester.pumpWidget(ForgewordApp(assets: assets, store: store));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(Strings.newGame));
+    await tester.pumpAndSettle();
+    String text(int i) => tester
+        .widget<TextField>(find.byKey(ValueKey('name-$i')))
+        .controller!
+        .text;
+    expect(text(0), 'A' * most);
+    // Typing stops at the limit.
+    await tester.enterText(
+        find.byKey(const ValueKey('name-1')), 'B' * (most + 3));
+    expect(text(1), 'B' * most);
+    await tester.tap(find.text(Strings.start));
+    await tester.pump();
+    await tester.pump();
+    final c = tester.widget<GameScreen>(find.byType(GameScreen)).controller;
+    expect([for (final p in c.state.players) p.name],
+        ['A' * most, 'B' * most]);
   });
 
   testWidgets('the computer drafts, resumes without a curtain and rematches',
