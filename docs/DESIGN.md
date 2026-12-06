@@ -805,6 +805,39 @@ Robert: having to pass feels terrible, though good shopping avoids much of it (a
 - **Q leaves the game.** To be done together with a rebalance of every letter's points, price tier and shop odds, which is to be explored first. Letters of one price tier may have different points (the shop shows a letter's points).
 - **First figures for that rebalance.** In the game's own word list (3 to 8 letters), U is in 22% of words: level with C (22%) and G (20%), below D (27%), and far below the other 2-coin letters (31–62%). The simulator's win rate by letter bought is too coarse to rank letters (within ±5 points, noise about ±3); a per-letter measure is needed first.
 
+### 3.27 Letter by letter: the measure and today's figures (Robert, 6 December 2026)
+
+**Robert's goal.** Not every letter equal, but closer together. Dearer letters are expensive and rare, so they must pay off: something worth chasing when one comes up.
+
+**The measure.** `dart run tool/item_value.dart --letters` (kept in the project; options in 5). 3,000 games of the simulator's field (every shop style at random, random drafts), which buys every letter of a tier alike, so the letters can be compared.
+- **Played:** of the turns a tile of the letter was in the hand, the share in which it was in the word.
+- **Points:** what the tile added to the word, without items: the word's score minus the same word with a starting tile in its place. Per play, per draw (one tile in the hand for one turn: the payoff of a place in the hand) and per coin paid for the letter (this also depends on how many rounds are left when the letter can be bought).
+
+**Today, by price tier (casual / strong spellers).**
+
+| Tier | Points | First bought (round) | Copies per buyer | Made a Silver | Played when drawn | Points per play | Points per draw | Points per coin |
+|---|---|---|---|---|---|---|---|---|
+| 2-coin | 2 | 5.3 | 2.7 | 52% | 77% / 82% | 3.8 / 4.1 | 3.0 / 3.3 | 3.2 / 3.6 |
+| 3-coin | 3 | 7.0 | 2.6 | 50% | 67% / 71% | 6.0 / 6.4 | 4.1 / 4.5 | 2.5 / 2.8 |
+| 4-coin | 5 | 8.7 | 2.1 | 35% | 60% / 62% | 8.9 / 9.4 | 5.3 / 5.8 | 2.1 / 2.3 |
+| 5-coin | 8 | 10.3 | 1.4 | 12% | 29% / 34% | 11.2 / 11.9 | 3.2 / 4.0 | 1.0 / 1.3 |
+
+**Today, by letter (played when drawn · points per draw; casual, strong in brackets where it differs in rank).**
+
+| Tier | Letters, best to worst by points per draw |
+|---|---|
+| 2-coin | E 88% · 3.3, S 86% · 3.1, T 79% · 3.1, A 81% · 3.0, R 76% · 3.0, O 78% · 3.0, N 73% · 2.9, I 73% · 2.9, L 74% · 2.8, **U 62% · 2.5** |
+| 3-coin | **D 73% · 4.5**, P 69% · 4.1, M 66% · 4.1, C 65% · 4.1, G 66% · 4.0, H 66% · 4.0, B 65% · 3.9 |
+| 4-coin | **Y 69% · 5.9**, F 61% · 5.4, K 60% · 5.3, W 61% · 5.2, **V 47% · 4.5** |
+| 5-coin | X 41% · 4.5, J 37% · 4.1, Z 31% · 3.6 (strong 41% · 4.8), **Q 7% · 0.8** (strong 11% · 1.5) |
+
+**Reading.**
+- **The payoff of a place in the hand rises from 2 to 4 coins, then falls.** A 5-coin letter pays less per draw than a 3-coin letter: it is played in a third of its draws, and almost never forged (1.4 copies per buyer, 12% Silver). That is the opposite of worth chasing.
+- **Per coin, every step up in price is a step down** (3.2, 2.5, 2.1, 1.0). Part of that is timing: a dearer letter is first bought later (round 5, 7, 9, 10 on average) and has fewer rounds left.
+- **Within a tier the letters are close, with a few outliers:** U is the weakest 2-coin letter (played 62%; the others 73–88%), D the strongest 3-coin letter (73%, level with N and I), Y the strongest 4-coin letter and V the weakest (47%). Q is far below everything.
+- **The computer does not pick letters by worth** (every letter of a tier is bought by the same share of players), so these figures are not bent by choice. For the same reason the win rate by letter says little.
+- **Next (agreed method, nothing changed yet):** Robert chooses the payoff a dearer letter should give; the tool works out points per letter from how often each is played, and repeats until they settle; then whole tables are compared, all without Q: (a) today's tiers with points per letter, (b) letters moved between tiers by how much they are played, (c) both, each with today's shop odds and with the 5-coin letters earlier. Each table is judged by a picky computer player (buys only the best few letters) against one that buys any letter, and by the usual checks (game length, big wins, wide against deep, skill gap, Silvers and Golds).
+
 ## 4. Parameterization
 
 **Rule: no gameplay number, content list, colour, size, duration or user-facing string is a literal in logic or widget code.**
@@ -899,6 +932,6 @@ Game title, star names, item names and text, button labels, the How to play text
 - **Word list** (December 2026): `assets/words/words.txt` holds the ENABLE words of 3 to 10 letters (public domain, from norvig.com/ngrams/enable1.txt; 125,445 words), grouped by `#tier N` lines from most to least common using the SCOWL size of each word (SCOWL 2020.12.07, `english-words.N` and `american-words.N`; tier 100 = not in SCOWL). Share of the list by tier: 10–35 everyday words 27%, up to 50 40%, up to 60 47%, up to 70 63%, 80 (mostly words only word games use, like "zax" or "trioses") 97%, 100 the rest. `tool/word_tiers.dart` rebuilds it from the two downloads; SCOWL's copyright notice is kept in `assets/words/SCOWL-Copyright.txt`. Every word in the file is accepted when spelling. A computer player's `vocabulary` is the share of the list it knows, most common first: 0.4 knows every everyday word and none of the word-game-only ones. Within a tier, which words it knows is fixed per player (a hash of the word and its seed).
 - **Whole-game simulator:** `dart run tool/simulate.dart [--games N] [--seed S] [--skill casual|strong|perfect|weak|v,s] [--hp 60-140] [--quick] [--tuning path] [--set key=value]`. About 2 minutes for the default run (bigger hands since December 2026; `dart compile exe` first for repeated runs). Prints game length, the HP sweep, margins, words by stage (with the starters' share of letters played), Silvers and Golds, different letters bought, hand size by stage, win rates by policy, letter and item, and skill gaps. `--levels [file]` instead plays each computer-opponent level (bots.json or the file given) against weak, casual, strong and perfect reference bots and the next level up (`--games` per cell; 300 takes about 5 minutes).
 - **Publishing** (Robert's go-ahead, after the computer opponent): GitHub Pages from the `gh-pages` branch of `rlwoolz/type-foundry`, at https://rlwoolz.github.io/type-foundry/. `tool/deploy.ps1` builds the web app for that sub-path and force-pushes the build as the branch's only commit (refuses with uncommitted changes). The source is on `main`. Home Screen icons (`web/icons/`, `web/favicon.png`) are an "L" tile on the green table in the Plain theme's colours (a "T" until the rename).
-- **Item values:** `dart run tool/item_value.dart [--games N] [--seed S] [--skill …] [--tuning path] [--set key=value] [--items path] [--item id.param=value]` (December 2026). Two patient bots with the best drafts; prints coins spent on letters, rerolls and items, the points each brought, points per coin, and per item its points per holder, per coin and per play. `--item serif.amount=1` changes one item's number for the run. Results in 3.21. About 1 minute.
+- **Item values:** `dart run tool/item_value.dart [--games N] [--seed S] [--skill …] [--tuning path] [--set key=value] [--items path] [--item id.param=value]` (December 2026). Two patient bots with the best drafts; prints coins spent on letters, rerolls and items, the points each brought, points per coin, and per item its points per holder, per coin and per play. `--item serif.amount=1` changes one item's number for the run. Results in 3.21. About 1 minute. `--letters` reports each shop letter instead (the simulator's field of every shop style, random drafts): who bought it, copies, Silvers and Golds, how often it was played when drawn, and its points per play, per draw and per coin, with one line per price tier. Results in 3.27. About 1 minute for 1,000 games.
 - **Shop simulator:** `dart run tool/shop_odds.dart [--games N] [--rounds R] [--seed S] [--tuning path] [--set key=value]`. `--set` takes a dotted path into tuning.json and a JSON value (e.g. `--set rarities.0.poolCopies=10`). In PowerShell, pass list or object values through a `--tuning` file instead: PowerShell 5.1 strips the inner quotes.
 

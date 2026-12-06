@@ -6,9 +6,15 @@
 //   dart run tool/item_value.dart [--games 600] [--seed 1] [--skill strong]
 //       [--tuning assets/config/tuning.json] [--set key=value ...]
 //       [--items assets/config/items.json] [--item id.param=value ...]
+//       [--letters]
 //
 // --skill, --set as in tool/simulate.dart. --item changes one number of one
 //   item for this run, such as --item serif.amount=3.
+// --letters instead reports each letter of the shop on its own (see
+//   [letterReport]): who buys it, how often it is played when drawn, and
+//   the points it adds per play, per draw and per coin. These games are
+//   the simulator's field: every shop style, picked at random, with random
+//   drafts, so that every letter is bought in every kind of game.
 //
 // "Points" are what a thing added to the words it was played in, over the
 // whole game: for the letters, the words' scores without items minus the
@@ -37,6 +43,7 @@ import 'src/tool_support.dart';
 void main(List<String> args) {
   var games = 600, seed = 1;
   var skill = 'strong';
+  var letters = false;
   var tuningPath = defaultTuningPath;
   var itemsFile = itemsPath;
   final sets = <String>[], itemSets = <String>[];
@@ -57,6 +64,8 @@ void main(List<String> args) {
         sets.add(next());
       case '--item':
         itemSets.add(next());
+      case '--letters':
+        letters = true;
       default:
         stderr.writeln('Unknown argument: ${args[i]}');
         exit(64);
@@ -69,6 +78,10 @@ void main(List<String> args) {
   sim.dictionary = Dictionary(words.words);
   sim.finder = WordFinder.fromList(words);
   sim.items = _items(itemsFile, itemSets);
+  if (letters) {
+    letterReport(t, games, seed, skill, [...sets, ...itemSets]);
+    return;
+  }
   final draftOrder = loadBots().draftOrder;
   final book = itemsById(sim.items);
 
@@ -216,6 +229,192 @@ void main(List<String> args) {
         '${sim.pct(itemWins[id] ?? 0, n).padLeft(13)}${'$n'.padLeft(9)}');
   }
 }
+
+/// What one letter (or one price tier) did over the games of a report.
+class _LetterTally {
+  /// Players who bought it before their game ended, and those of them who
+  /// made a Silver or a Gold of it.
+  int buyers = 0, silver = 0, gold = 0;
+
+  /// Copies bought and coins paid.
+  int copies = 0, coins = 0;
+
+  /// Tiles of it in a hand at spelling time, and in the word played.
+  int draws = 0, plays = 0;
+
+  /// Draws and plays of plain (not forged) tiles only.
+  int plainDraws = 0, plainPlays = 0;
+
+  /// Points its tiles added to the words they were played in.
+  int points = 0;
+
+  /// The rounds of each buyer's first copy, added up.
+  int firstRounds = 0;
+
+  void add(_LetterTally o) {
+    buyers += o.buyers;
+    silver += o.silver;
+    gold += o.gold;
+    copies += o.copies;
+    coins += o.coins;
+    draws += o.draws;
+    plays += o.plays;
+    plainDraws += o.plainDraws;
+    plainPlays += o.plainPlays;
+    points += o.points;
+    firstRounds += o.firstRounds;
+  }
+}
+
+/// Prints one line per shop letter and one per price tier, from [games]
+/// games between bots of every shop style (picked at random) who spell at
+/// [skill].
+///
+/// - bought by: share of players who bought the letter before the game
+///   ended; copies: how many each of them bought; Silver, Gold: share of
+///   them who forged one; first: the average round of their first copy.
+/// - played: of the turns a tile of the letter was in the hand, the share
+///   in which it was in the word played ("plain": tiles not forged only).
+/// - points: what the tile added to the word, counted without items: the
+///   word's score minus the same word with a starting tile in its place.
+///   Per play, per draw (a tile in the hand for one turn) and per coin
+///   paid for the letter.
+///
+/// Points per draw is the payoff of one place in the hand; points per coin
+/// also depends on when the letter can be bought (a late letter has fewer
+/// rounds left to earn).
+void letterReport(
+    Tuning t, int games, int seed, String skill, List<String> sets) {
+  final spelling = sim.parseSkill(skill);
+  final recs = sim.run(t, games, seed, _letterRounds, [spelling, spelling]);
+  final tally = {
+    for (final r in t.rarities)
+      for (final l in r.letters.split('')) l: _LetterTally(),
+  };
+  int score(List<Tile> tiles, String word) =>
+      scoreWord(tiles, word, t, items: const {}).total;
+  final lengths = <int>[];
+  var players = 0;
+  for (final rec in recs) {
+    final end = sim.endOf(rec, t, t.startingHp);
+    if (end == null) continue;
+    lengths.add(end.$1);
+    for (var seat = 0; seat < 2; seat++) {
+      players++;
+      final s = rec.stats[seat];
+      for (final e in s.lettersBought.entries) {
+        if (e.value > end.$1) continue;
+        tally[e.key]!.buyers++;
+        tally[e.key]!.firstRounds += e.value;
+      }
+      for (final e in s.firstSilver.entries) {
+        if (e.value <= end.$1) tally[e.key]!.silver++;
+      }
+      for (final e in s.firstGold.entries) {
+        if (e.value <= end.$1) tally[e.key]!.gold++;
+      }
+      for (final (round, letter, coins) in s.letterBuys) {
+        if (round > end.$1) continue;
+        tally[letter]!.copies++;
+        tally[letter]!.coins += coins;
+      }
+      for (final (round, letter, star) in s.drawn) {
+        if (round > end.$1) continue;
+        tally[letter]!.draws++;
+        if (star == 0) tally[letter]!.plainDraws++;
+      }
+      for (final r in rec.history) {
+        if (r.round > end.$1) continue;
+        final b = r.scores[seat];
+        if (b.isPass) continue;
+        final bare = [for (final x in b.tiles) x.copy()..items.clear()];
+        final whole = score(bare, b.word);
+        for (var i = 0; i < bare.length; i++) {
+          final x = bare[i];
+          if (x.isStarter) continue;
+          final l = tally[x.letter]!;
+          l.plays++;
+          if (x.star == 0) l.plainPlays++;
+          l.points += whole -
+              score([
+                for (var j = 0; j < bare.length; j++)
+                  j == i
+                      ? Tile(id: x.id, letter: x.letter, kind: TileKind.starter)
+                      : bare[j]
+              ], b.word);
+        }
+      }
+    }
+  }
+
+  String per(num n, num d, [int digits = 1]) =>
+      d == 0 ? '-' : (n / d).toStringAsFixed(digits);
+  String share(num n, num d) => d == 0 ? '-' : '${(100 * n / d).round()}%';
+  const columns = [
+    ('', 8),
+    ('price', 6),
+    ('points', 7),
+    ('bought by', 10),
+    ('copies', 7),
+    ('Silver', 7),
+    ('Gold', 6),
+    ('first', 6),
+    ('played', 7),
+    ('plain', 6),
+    ('per play', 9),
+    ('per draw', 9),
+    ('per coin', 9),
+  ];
+  String line(List<String> cells) => '  ${[
+        for (final (i, c) in cells.indexed)
+          i == 0 ? c.padRight(columns[i].$2) : c.padLeft(columns[i].$2)
+      ].join()}';
+  List<String> cells(String name, String price, String value, _LetterTally l,
+          int owners) =>
+      [
+        name,
+        price,
+        value,
+        share(l.buyers, owners),
+        per(l.copies, l.buyers),
+        share(l.silver, l.buyers),
+        share(l.gold, l.buyers),
+        per(l.firstRounds, l.buyers),
+        share(l.plays, l.draws),
+        share(l.plainPlays, l.plainDraws),
+        per(l.points, l.plays),
+        per(l.points, l.draws, 2),
+        per(l.points, l.coins, 2),
+      ];
+
+  print('Forgeword letter values: $games games, seed $seed, $skill spellers, '
+      'every shop style, random drafts'
+      '${sets.isEmpty ? '' : '  (${sets.join('  ')})'}');
+  print('Median game ${sim.median(lengths..sort())} rounds, $players '
+      'players. "played": share of the turns a tile was in the hand that it '
+      'was in the word. Points: added to the word, without items.');
+  print('');
+  print(line([for (final c in columns) c.$1]));
+  for (final r in t.rarities) {
+    for (final l in r.letters.split('')) {
+      print(line(cells(l, '${r.cost}', '${r.baseValue}', tally[l]!, players)));
+    }
+  }
+  print('');
+  for (final r in t.rarities) {
+    final sum = _LetterTally();
+    for (final l in r.letters.split('')) {
+      sum.add(tally[l]!);
+    }
+    // "bought by" for a tier: the average over its letters.
+    print(line(cells('${r.cost}-coin', '${r.cost}', '${r.baseValue}', sum,
+        players * r.letters.length)));
+  }
+}
+
+/// How many rounds a game of [letterReport] is played for (long enough that
+/// every game ends before it for any HP in use).
+const _letterRounds = 30;
 
 /// The enabled items of [path], with each `id.param=value` of [sets] applied.
 List<ItemDef> _items(String path, List<String> sets) {

@@ -232,6 +232,16 @@ class BotStats {
   /// Each letter made Silver and the round of its first Silver.
   final Map<String, int> firstSilver = {};
 
+  /// Each letter made Gold and the round of its first Gold.
+  final Map<String, int> firstGold = {};
+
+  /// Every letter bought: the round, the letter and the coins paid.
+  final List<(int, String, int)> letterBuys = [];
+
+  /// Every bought tile in a hand at spelling time: the round, the letter
+  /// and the star (0 plain, 1 Silver, 2 Gold).
+  final List<(int, String, int)> drawn = [];
+
   /// Items drafted, with the round of the draft (after that round's
   /// showdown).
   final List<(String, int)> itemsDrafted = [];
@@ -369,12 +379,16 @@ class Bot {
       stats.letterCoins.update(e.state.round, (c) => c + coins - p.coins,
           ifAbsent: () => coins - p.coins);
       stats.lettersBought.putIfAbsent(letter, () => e.state.round);
+      stats.letterBuys.add((e.state.round, letter, coins - p.coins));
       for (final f in e.lastFused) {
         if (f.star == 1) {
           stats.silverRounds.add(e.state.round);
           stats.firstSilver.putIfAbsent(f.letter, () => e.state.round);
         }
-        if (f.star == 2) stats.goldRounds.add(e.state.round);
+        if (f.star == 2) {
+          stats.goldRounds.add(e.state.round);
+          stats.firstGold.putIfAbsent(f.letter, () => e.state.round);
+        }
       }
       return true;
     }
@@ -503,6 +517,9 @@ class Bot {
       spare.sort((a, b) => a.baseValue(e.t) - b.baseValue(e.t));
       if (e.swapTile(spare.first.id) != null) break;
       stats.swaps++;
+    }
+    for (final x in p.hand) {
+      if (!x.isStarter) stats.drawn.add((e.state.round, x.letter, x.star));
     }
     final play = bestPlay(e);
     if (play == null ||
