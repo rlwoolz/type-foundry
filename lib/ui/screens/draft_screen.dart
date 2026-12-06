@@ -106,7 +106,8 @@ class DraftScreen extends StatelessWidget {
                   Text(
                       switch (choice == null ? null : c.itemDef(choice)) {
                         final ItemDef def => Strings.itemSummary(
-                            Strings.itemName(def.id), Strings.itemText(def)),
+                            Strings.itemName(def.id),
+                            Strings.itemText(def, t: c.state.tuning)),
                         null => botPicking ? '' : Strings.draftChoose,
                       },
                       key: const ValueKey('chosen-item-text'),

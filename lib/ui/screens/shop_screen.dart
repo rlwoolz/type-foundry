@@ -495,7 +495,7 @@ class ShopScreen extends StatelessWidget {
     }
     if (await confirmAction(context,
         title: Strings.buyItemTitle(Strings.itemName(id), cost),
-        body: Strings.buyItemBody(Strings.itemText(def)),
+        body: Strings.buyItemBody(Strings.itemText(def, t: c.state.tuning)),
         confirmLabel: Strings.buy)) {
       c.buyItem();
     }

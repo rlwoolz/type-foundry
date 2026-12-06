@@ -123,7 +123,9 @@ class ScoreBreakdown {
 
 /// Scores [tiles] spelling [word], with the effects of their [items].
 ///
-/// 1. Each tile: (value + flat bonuses on it) × its own multipliers.
+/// 1. Each tile: (value + flat bonuses on it) × its own multipliers. A flat
+///    bonus counts times the star multiplier of the tile its item is on
+///    (see [flatAmount]).
 /// 2. Word: (sum of tiles + flat word bonuses) × word multipliers.
 /// 3. Round to the nearest integer.
 ///
@@ -178,7 +180,7 @@ ScoreBreakdown scoreWord(
     // Flat bonuses on the tile itself.
     for (final d in defs[i]) {
       if (d.effect != EffectKind.pairFlat || !paired(i)) continue;
-      final amount = d.number('amount');
+      final amount = flatAmount(d, tiles[i], t);
       value += amount;
       steps.add(ScoreStep(
           kind: ScoreStepKind.tileFlat,
@@ -192,7 +194,7 @@ ScoreBreakdown scoreWord(
       if (j < 0 || j >= n) continue;
       for (final d in defs[j]) {
         if (d.effect != EffectKind.neighbourFlat) continue;
-        final amount = d.number('amount');
+        final amount = flatAmount(d, tiles[j], t);
         value += amount;
         steps.add(ScoreStep(
             kind: ScoreStepKind.tileFlat,
@@ -244,7 +246,7 @@ ScoreBreakdown scoreWord(
         _ => 0,
       };
       if (count <= 0) continue;
-      final bonus = count * d.number('amount');
+      final bonus = count * flatAmount(d, tiles[i], t);
       running += bonus;
       steps.add(ScoreStep(
           kind: ScoreStepKind.wordFlat,
@@ -295,6 +297,13 @@ ScoreBreakdown scoreWord(
     total: total,
   );
 }
+
+/// The points item [d] adds (its `amount`) when it is on tile [host]: with
+/// [Tuning.flatItemsScaleWithStar], times the value multiplier of the
+/// host's star, as the host's own points are.
+num flatAmount(ItemDef d, Tile host, Tuning t) =>
+    d.number('amount') *
+    (t.flatItemsScaleWithStar ? t.stars[host.star].valueMultiplier : 1);
 
 /// True if any of [tiles] has an item that is rolled at the showdown, so a
 /// preview score may turn out higher.

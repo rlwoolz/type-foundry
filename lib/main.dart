@@ -113,6 +113,7 @@ class _ForgewordAppState extends State<ForgewordApp> {
             sounds: widget.sounds,
             child: ItemBook(
               items: widget.assets.itemBook,
+              tuning: widget.assets.tuning,
               // Browsers allow sound only from a tap: ready it on each tap.
               child: Listener(
                 behavior: HitTestBehavior.translucent,

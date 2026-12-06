@@ -523,7 +523,7 @@ abstract final class Strings {
                 'its items also return to your tray.',
       ),
       if (items.isNotEmpty)
-        (heading: 'How item bonuses combine', body: scoreRule(items)),
+        (heading: 'How item bonuses combine', body: scoreRule(items, t)),
       (
         heading: turnTimerLabel,
         body: 'You can limit the time each player has to spell a word. '
@@ -622,7 +622,24 @@ abstract final class Strings {
       'The game adds points first, then multiplies the result.';
 
   /// How a score is worked out, naming the items that act at each step.
-  static String scoreRule(List<ItemDef> items) {
+  static String scoreRule(List<ItemDef> items, Tuning t) {
+    // Items that add points add more on a Silver or Gold tile.
+    final adders = [
+      for (final d in items)
+        if (d.effect.addsPoints) itemName(d.id)
+    ];
+    final stronger = [
+      for (var s = 1; s < t.stars.length; s++)
+        '${number(t.stars[s].valueMultiplier)} times as many on a '
+            '${starName(s)} tile',
+    ];
+    final scaling = t.flatItemsScaleWithStar &&
+            adders.isNotEmpty &&
+            stronger.isNotEmpty
+        ? ' An item that adds points (${listAnd(adders)}) adds more when it '
+            'is on a stronger tile: ${listAnd(stronger)}. The item\'s card '
+            'shows the number.'
+        : '';
     String named(ScoreLevel level) {
       final names = [
         for (final d in items)
@@ -675,6 +692,7 @@ abstract final class Strings {
         'that add to the whole word${named(ScoreLevel.wordAdd)}. Last, the '
         'game multiplies that total by the length bonus and by each item '
         'that multiplies the word${named(ScoreLevel.wordMultiply)}.'
+        '$scaling'
         '${mirror.isEmpty ? '' : ' ${mirror.first} copies only the number '
             'shown on the tile beside it, not the bonuses from that tile\'s '
             'items.'}';
@@ -685,11 +703,36 @@ abstract final class Strings {
   /// tile's points, a neighbour's points, the word's score) and when; "this
   /// tile" is the tile the item is attached to. (Robert, December 2026:
   /// testers did not follow the short forms, "This tile ×2".)
-  static String itemText(ItemDef d) {
+  ///
+  /// An item that adds points adds more on a Silver or Gold tile
+  /// ([Tuning.flatItemsScaleWithStar]; needs [t]). With [star], the star of
+  /// the tile the item is on, the text gives the number for that tile and,
+  /// above the first star, how it comes about. Without (an item in the
+  /// tray, the shop or a draft), it gives the number for each star.
+  static String itemText(ItemDef d, {Tuning? t, int? star}) {
     String n(String key) => number(d.number(key));
     int count(String key) => d.number(key).toInt();
-    String points(String key) =>
-        '${n(key)} ${d.number(key) == 1 ? 'point' : 'points'}';
+    String pts(num v) => '${number(v)} ${v == 1 ? 'point' : 'points'}';
+    final scales =
+        t != null && t.flatItemsScaleWithStar && d.effect.addsPoints;
+    final times = scales && star != null ? t.stars[star].valueMultiplier : 1;
+    // The amount of an item that adds points, on the tile it is on.
+    String points(String key) => pts(d.number(key) * times);
+    // After such an item's sentence: why the number, or what it grows to.
+    final String growth;
+    if (!scales) {
+      growth = '';
+    } else if (times != 1) {
+      growth = ' That is ${pts(d.number('amount'))} multiplied by '
+          '${number(times)}, because this is a ${starName(star!)} tile.';
+    } else {
+      final bigger = [
+        for (var s = 1; s < t.stars.length; s++)
+          '${pts(d.number('amount') * t.stars[s].valueMultiplier)} on a '
+              '${starName(s)} tile',
+      ];
+      growth = bigger.isEmpty ? '' : ' The bonus is ${listAnd(bigger)}.';
+    }
     // "by 1.5", kept together so the number never starts a line alone.
     String by(String key) => 'by ${n(key)}';
     final where = d.params['position'] == 'first' ? 'first' : 'last';
@@ -702,11 +745,11 @@ abstract final class Strings {
           'has a 1 in ${n('oneIn')} chance to multiply its points '
           '${by('factor')}.',
       EffectKind.neighbourFlat =>
-        'Adds ${points('amount')} to the tile on each side of this tile.',
+        'Adds ${points('amount')} to the tile on each side of this tile.$growth',
       EffectKind.nextTileMultiplier => 'Multiplies the points of the next '
           'tile to the right ${by('factor')}.',
       EffectKind.perLetterBeyond => 'Adds ${points('amount')} to your word '
-          'for each letter after the ${ordinal(count('beyond'))}.',
+          'for each letter after the ${ordinal(count('beyond'))}.$growth',
       EffectKind.positionWordMultiplier =>
         '$ifAt, multiplies the word\'s score ${by('factor')}.',
       EffectKind.positionCoins =>
@@ -731,7 +774,7 @@ abstract final class Strings {
       EffectKind.pairTileMultiplier =>
         '$ifLetterTwice, multiplies this tile\'s points ${by('factor')}.',
       EffectKind.pairFlat =>
-        '$ifLetterTwice, adds ${points('amount')} to this tile.',
+        '$ifLetterTwice, adds ${points('amount')} to this tile.$growth',
       EffectKind.pairWordMultiplier =>
         '$ifLetterTwice, multiplies the word\'s score ${by('factor')}.',
       EffectKind.betweenVowelsMultiplier => 'If the letters on both sides of '
@@ -743,9 +786,9 @@ abstract final class Strings {
           'the higher-scoring tile beside it. It copies only the number '
           'shown on that tile, not the bonuses from its items.',
       EffectKind.perVowel =>
-        'Adds ${points('amount')} to your word for each vowel in it.',
+        'Adds ${points('amount')} to your word for each vowel in it.$growth',
       EffectKind.perConsonant =>
-        'Adds ${points('amount')} to your word for each consonant in it.',
+        'Adds ${points('amount')} to your word for each consonant in it.$growth',
       EffectKind.returnWhenPlayed => '$whenPlayed, it goes back on top of '
           'your bag, so you draw it again next turn.',
     };

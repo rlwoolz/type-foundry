@@ -53,6 +53,7 @@
   "favourFromNextTurn": true,
   "topStarLeavesShop": true,
   "topStarRemovesStarter": true,
+  "flatItemsScaleWithStar": true,
   "stars": [
     { "valueMultiplier": 1, "itemSlots": 1 },
     { "valueMultiplier": 3, "itemSlots": 2 },

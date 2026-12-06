@@ -171,11 +171,16 @@ class ItemPeekCard extends StatelessWidget {
     this.title,
     required this.items,
     this.freeSlots = 0,
+    this.star,
   });
 
   final String? title;
   final List<String> items;
   final int freeSlots;
+
+  /// The star of the tile the items are on (null: not on a tile), for the
+  /// numbers of items that add points.
+  final int? star;
 
   @override
   Widget build(BuildContext context) {
@@ -205,7 +210,9 @@ class ItemPeekCard extends StatelessWidget {
                           'dialogText', theme.color('itemName'),
                           weight: FontWeight.bold)),
                   if (book[id] case final ItemDef d)
-                    Text(Strings.itemText(d),
+                    Text(
+                        Strings.itemText(d,
+                            t: ItemBook.tuningOf(context), star: star),
                         style: layout.textStyle('dialogText', theme.text)),
                 ],
               ),

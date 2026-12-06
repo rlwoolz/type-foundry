@@ -141,6 +141,7 @@ class Tuning {
     required this.favourFromNextTurn,
     required this.topStarLeavesShop,
     required this.topStarRemovesStarter,
+    required this.flatItemsScaleWithStar,
   });
 
   /// Tiles drawn each turn at the start of the game. See [handSizeFor].
@@ -241,6 +242,11 @@ class Tuning {
   /// starter from the game, in the same shop phase.
   final bool topStarRemovesStarter;
 
+  /// True: an item that adds a fixed number of points adds that number
+  /// times the value multiplier of the star of the tile it is on (Silver
+  /// ×3, Gold ×7), so such items keep up with the tiles late in the game.
+  final bool flatItemsScaleWithStar;
+
   // ---------------------------------------------------------------- loading
 
   /// Safety-net defaults. See the library comment.
@@ -292,6 +298,7 @@ class Tuning {
     'favourFromNextTurn': true,
     'topStarLeavesShop': true,
     'topStarRemovesStarter': true,
+    'flatItemsScaleWithStar': true,
     'stars': [
       {'valueMultiplier': 1, 'itemSlots': 1},
       {'valueMultiplier': 3, 'itemSlots': 2},
@@ -378,6 +385,7 @@ class Tuning {
       favourFromNextTurn: v('favourFromNextTurn') as bool,
       topStarLeavesShop: v('topStarLeavesShop') as bool,
       topStarRemovesStarter: v('topStarRemovesStarter') as bool,
+      flatItemsScaleWithStar: v('flatItemsScaleWithStar') as bool,
     );
     t.validate();
     return t;
@@ -423,6 +431,7 @@ class Tuning {
         'favourFromNextTurn': favourFromNextTurn,
         'topStarLeavesShop': topStarLeavesShop,
         'topStarRemovesStarter': topStarRemovesStarter,
+        'flatItemsScaleWithStar': flatItemsScaleWithStar,
       };
 
   /// Throws [FormatException] if the tuning is internally inconsistent.

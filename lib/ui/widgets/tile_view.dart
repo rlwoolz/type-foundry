@@ -213,7 +213,8 @@ class TileView extends StatelessWidget {
           : (context) => ItemPeekCard(
               title: name ?? letter,
               items: items,
-              freeSlots: slots - items.length),
+              freeSlots: slots - items.length,
+              star: star),
       child: tile,
     );
   }

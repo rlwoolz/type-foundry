@@ -54,6 +54,41 @@ void main() {
   final book = itemsById(loadItems(all: true));
 
   group('scoring with items', () {
+    test('an item that adds points adds more on a Silver or Gold tile', () {
+      expect(t.flatItemsScaleWithStar, isTrue);
+      final serif = book['serif']!.number('amount');
+      final cons = book['consonance']!.number('amount');
+      for (final star in [0, 1, 2]) {
+        final times = t.stars[star].valueMultiplier;
+        // T(2), A with Serif at this star, B(3): Serif adds to T and B.
+        final a = shopTile(_nextId++, 'A', t, star: star)..items.add('serif');
+        final b = scoreWord([_tile('T', t), a, _tile('B', t)], 'TAB', t,
+            items: book);
+        expect(b.tileValues,
+            [2 + serif * times, a.baseValue(t), 3 + serif * times],
+            reason: 'star $star');
+        expect(
+            b.steps.where((s) => s.kind == ScoreStepKind.tileFlat).map(
+                (s) => s.amount),
+            [serif * times, serif * times]);
+        // Consonance: per consonant, times the star of its own tile.
+        final c = shopTile(_nextId++, 'A', t, star: star)
+          ..items.add('consonance');
+        final w = scoreWord([_tile('T', t), c, _tile('B', t)], 'TAB', t,
+            items: book);
+        expect(w.total, 2 + c.baseValue(t) + 3 + 2 * cons * times,
+            reason: 'star $star');
+      }
+      // With the rule off, the same on every star.
+      final off =
+          Tuning.fromJson({...t.toJson(), 'flatItemsScaleWithStar': false});
+      final gold = shopTile(_nextId++, 'A', off, star: 2)..items.add('serif');
+      final plain = scoreWord([_tile('T', off), gold, _tile('B', off)], 'TAB',
+          off,
+          items: book);
+      expect(plain.tileValues, [2 + serif, gold.baseValue(off), 3 + serif]);
+    });
+
     test('Serif next to Double Strike: flat first, then multiply', () {
       // A(2) with Serif, B(3) with Double Strike, C(3).
       final tiles = [

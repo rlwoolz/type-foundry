@@ -103,6 +103,11 @@ extension EffectScoreLevel on EffectKind {
           ScoreLevel.wordMultiply,
         _ => null,
       };
+
+  /// True for effects that add a fixed number of points (params.amount), to
+  /// a tile or to the word: the ones `Tuning.flatItemsScaleWithStar` scales.
+  bool get addsPoints =>
+      scoreLevel == ScoreLevel.tileAdd || scoreLevel == ScoreLevel.wordAdd;
 }
 
 class ItemDef {

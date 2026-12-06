@@ -86,6 +86,50 @@ void main() {
       final text = Strings.itemText(d);
       expect(text, endsWith('.'), reason: d.id);
       expect(text.contains('×') || text.contains('+'), isFalse, reason: d.id);
+      // With the tuning and on each star too.
+      for (final star in [null, 0, 1, 2]) {
+        final onTile = Strings.itemText(d, t: t, star: star);
+        expect(onTile, endsWith('.'), reason: '${d.id} $star');
+        expect(onTile.contains('×') || onTile.contains('+'), isFalse,
+            reason: '${d.id} $star');
+      }
     }
+  });
+
+  test('an item that adds points gives its number for the tile it is on', () {
+    expect(t.flatItemsScaleWithStar, isTrue);
+    final serif = book['serif']!;
+    // Not on a tile yet, or on a tile of the first star: what it grows to.
+    const growing = 'Adds 2 points to the tile on each side of this tile. '
+        'The bonus is 6 points on a Silver tile and 14 points on a Gold tile.';
+    expect(Strings.itemText(serif, t: t), growing);
+    expect(Strings.itemText(serif, t: t, star: 0), growing);
+    // On a Silver or Gold tile: the number that counts, and why.
+    expect(
+        Strings.itemText(serif, t: t, star: 1),
+        'Adds 6 points to the tile on each side of this tile. That is 2 '
+        'points multiplied by 3, because this is a Silver tile.');
+    expect(
+        Strings.itemText(book['consonance']!, t: t, star: 2),
+        'Adds 7 points to your word for each consonant in it. That is 1 '
+        'point multiplied by 7, because this is a Gold tile.');
+    // Items that multiply say nothing about stars.
+    final ds = book['double_strike']!;
+    expect(Strings.itemText(ds, t: t, star: 2), Strings.itemText(ds));
+
+    // With the rule off, the plain text.
+    final off =
+        Tuning.fromJson({...t.toJson(), 'flatItemsScaleWithStar': false});
+    expect(Strings.itemText(serif, t: off, star: 2),
+        'Adds 2 points to the tile on each side of this tile.');
+
+    // How to play says so too, naming the items.
+    final shipped = loadItems();
+    final rule = Strings.scoreRule(shipped, t);
+    expect(
+        rule,
+        contains('adds more when it is on a stronger tile: 3 times as many '
+            'on a Silver tile and 7 times as many on a Gold tile.'));
+    expect(Strings.scoreRule(shipped, off), isNot(contains('stronger tile')));
   });
 }
