@@ -678,6 +678,48 @@ Deep against deep, strong spellers, 1400 games (±2.6): one player puts the item
 - More base points on a tile: an added number that stays, like an adding item that needs no slot; strongest on a Gold.
 - A letter more often in the shop: the hardest to see working; close to what owning a letter already does (`ownedLetterWeight`).
 
+**Robert's decision on the offensive item:** dropped. It adds too much (a rule for both players reaching 0 HP, and the computer could not use it well).
+
+### 3.25 Two candidates for Magnet's place (Robert, December 2026; simulated, nothing built)
+Robert's two ideas, both items that stay (no single-use rule needed):
+1. **Starter upgrade:** goes only on a starting tile, which becomes a plain shop tile of its letter (2 points, counts toward forging, can hold items). The item stays on the tile and fills its one slot. A cross between removing a starter and copying a letter.
+2. **Different letters:** adds points to its tile for each different letter the player has bought (starters do not count). Meant to help wide play.
+
+**How it was simulated** (temporary code; copies in the scratchpad). Each candidate was added as a 13th item. Measures, as in 3.24:
+- *Worth:* one player puts the item first in the draft order and buys it in the shop, the other never takes it. 50% means it is worth as much as the best item it displaces; an item with no effect gives 36% (deep v deep) and 41% (wide v wide). 700 games a cell (±1.9).
+- *Wide against deep:* 2100 games (±1.1; 39% with no new item), with both wanting it, only wide, or only deep. With an item that does nothing: 43% / 29% / 52%.
+- The computer's use: the upgrade goes on the starter whose letter the player owns most copies of (a wide player: a letter not yet Silver); with no such letter it waits two rounds. The different-letters item goes on the most valuable tile. Deep ("patient") owns 3.4 different letters by round 12, wide 4.7.
+
+| Item | Worth, deep v deep | Worth, wide v wide | Wide v deep: both want it | only wide | only deep |
+|---|---|---|---|---|---|
+| No effect | 36% | 41% | 43% | 29% | 52% |
+| Starter upgrade (item stays) | 50% | 51% | 38% | 39% | 37% |
+| Starter upgrade (item used up) | 51% | 53% | 39% | 41% | 36% |
+| Different letters, 1 point each, same on every tile | 43% | 51% | 43% | 37% | 45% |
+| 2 points each, same on every tile | 47% | 59% | 43% | 45% | 38% |
+| 3 points each, same on every tile | 53% | 67% | 44% | 53% | 33% |
+| 5 points each, same on every tile | 61% | 78% | 45% | 62% | 26% |
+| 1 point each, ×3 on Silver, ×6 on Gold | 57% | 66% | 42% | 52% | 31% |
+| 2 points each, ×3 on Silver, ×6 on Gold | 69% | 78% | 41% | 64% | 21% |
+
+**Starter upgrade.**
+- **Its strength is right as it is:** worth as much as the best item (50%, 51%; casual spellers 47%). A holder gets 1.6 of them a game (the item can be drafted more than once) and 0.6 of the upgrades forge a tile at once. Game length does not change.
+- **Keeping the item on the tile costs little:** 1–2 points of win share against an item that is used up (within the noise). So Robert's form (no single-use rule) is fine.
+- **It does not help wide against deep:** 38% when both want it (39% without it). It is worth about 10 points to wide (39% against 29%) and about 15 to deep (37% against 52%): a free copy and one starter fewer suit the player who needs six copies of one letter.
+- **Rules it needs if built:**
+  - *Selling.* Today a sold tile's items go back to the Items row (3.4). Upgrade, sell for 1 coin, upgrade the next: every starter gone in one shop turn. The tile must not be sellable while it holds the item, or the item must be lost with the tile.
+  - *Forging.* The forged tile keeps the item in one of its slots (it does nothing there). If the slots are full the item goes back to the Items row, like any item, and can upgrade another starter; rare in the simulation.
+  - *Supply.* Simulated with the copy taken from the shared supply (and no upgrade when none is left), so 11 copies stay 11.
+  - New in the code and on screen: an item that goes on starters only, a tile that changes kind, the tutorial and How to play texts, the computer's choice.
+
+**Different letters.**
+- **It should not grow with the star.** With the usual ×3 and ×6 even 1 point a letter is too strong (57%, 66%): on a Gold that is 6 points for each letter. The same on every tile (as Mirror is) gives usable numbers: **2 points a letter** is fair for deep (47%) and strong for wide (59%); 1 point is weak for deep (43%) and fair for wide (51%). It adds 8 points to the tile for deep and 10 for wide at 2 points a letter, played in 5 rounds a game.
+- **It leans wide, but only a little.** In the worth columns the same item gives a wide player more than a deep one (59% against 47% at 2 points; an item with no effect gives 41% against 36%). Wide against deep with both wanting it: 43–45%, which is what an item with no effect gives (43%); if only wide takes it, 45% at 2 points and 53% at 3. The reason: the wide style owns only 1.3 letters more than the deep style (4.7 against 3.4), so the two get almost the same bonus.
+- **Buying letters only for the count does not pay.** A player who buys one more cheap letter each turn (7.5 letters by round 12) does worse than one who does not: 39% against 47% (deep) and 47% against 59% (wide) at 2 points; buying every cheap letter in sight is worse still (25%, 33%). Each letter costs 2 coins and fills the bag, so the item's own tile is drawn less often. So there is no "one of everything" trick at these numbers, and also no new way to play: the item rewards what a player owns anyway.
+- Simple to build: one new effect that adds to its tile, and the count of different bought letters given to the scoring. Its card should show the current count.
+
+**Reading.** Neither item closes the gap between wide and deep (3.22: only shorter games, fewer Golds or lower income do). The starter upgrade is the more interesting one to play and is fair as designed, but leans deep and needs the selling rule. The different-letters item is the simple one, fair at 2 points a letter on every tile, and leans wide slightly.
+
 ## 4. Parameterization
 
 **Rule: no gameplay number, content list, colour, size, duration or user-facing string is a literal in logic or widget code.**
