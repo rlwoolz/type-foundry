@@ -45,6 +45,9 @@ class BotTurnScreen extends StatelessWidget {
                     style: layout.textStyle('bodyText', theme.textMuted)),
                 SizedBox(height: layout.px('sectionGap')),
                 BotThinking(
+                  // A new bar for each turn: two computer players can
+                  // play one after the other.
+                  key: ValueKey('bot-turn-${state.round}-${state.active}'),
                   durationKey: 'botThink',
                   onDone: () => unawaited(controller.playBotTurn()),
                 ),

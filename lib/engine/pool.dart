@@ -9,9 +9,11 @@ import 'tuning.dart';
 class Pool {
   Pool(Map<String, int> counts) : counts = Map.of(counts);
 
-  factory Pool.full(Tuning t) => Pool({
+  /// The whole supply at the start of a game of [players] players.
+  factory Pool.full(Tuning t, {int players = 2}) => Pool({
         for (final r in t.rarities)
-          for (final letter in r.letters.split('')) letter: r.poolCopies,
+          for (final letter in r.letters.split(''))
+            letter: t.poolCopiesFor(r, players),
       });
 
   final Map<String, int> counts;

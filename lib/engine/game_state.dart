@@ -55,8 +55,8 @@ class RoundResult {
     required this.round,
     required this.order,
     required this.scores,
-    required this.loser,
-    required this.damage,
+    required this.losses,
+    required this.bonuses,
     required this.hpBefore,
     required this.hpAfter,
     required this.income,
@@ -68,12 +68,15 @@ class RoundResult {
   /// Player indexes in the order they played this round.
   final List<int> order;
 
-  /// Score breakdown per player index (0 and 1).
+  /// Score breakdown per player index.
   final List<ScoreBreakdown> scores;
 
-  /// Player index that took damage, or null for a tie.
-  final int? loser;
-  final int damage;
+  /// HP each player lost this round, per player index: 0 for the best word
+  /// (and for everyone when all scores are equal).
+  final List<int> losses;
+
+  /// The part of each player's [losses] that is a margin bonus.
+  final List<int> bonuses;
   final List<int> hpBefore;
   final List<int> hpAfter;
 
@@ -83,15 +86,42 @@ class RoundResult {
   /// Where each player's [income] came from (null in older saves).
   final List<Income>? incomeParts;
 
-  bool get isTie => loser == null;
-  int? get winner => loser == null ? null : 1 - loser!;
+  /// The highest score of the round.
+  int get bestScore =>
+      scores.fold(0, (best, s) => s.total > best ? s.total : best);
+
+  /// Player indexes with the best word (everyone, when all scores are
+  /// equal).
+  List<int> get best => [
+        for (var i = 0; i < scores.length; i++)
+          if (scores[i].total == bestScore) i,
+      ];
+
+  /// Player indexes that lost HP.
+  List<int> get losers => [
+        for (var i = 0; i < losses.length; i++)
+          if (losses[i] > 0) i,
+      ];
+
+  /// Nobody lost HP: every score was the same.
+  bool get isTie => losers.isEmpty;
+
+  /// The one player who lost HP, or null when nobody or more than one did
+  /// (in a two-player game: the loser, or null for a tie).
+  int? get loser => losers.length == 1 ? losers.single : null;
+
+  /// The one player with the best word when somebody lost HP, else null.
+  int? get winner => !isTie && best.length == 1 ? best.single : null;
+
+  /// HP the one [loser] lost (0 without one).
+  int get damage => loser == null ? 0 : losses[loser!];
 
   Map<String, dynamic> toJson() => {
         'round': round,
         'order': order,
         'scores': scores.map((s) => s.toJson()).toList(),
-        'loser': loser,
-        'damage': damage,
+        'losses': losses,
+        'bonuses': bonuses,
         'hpBefore': hpBefore,
         'hpAfter': hpAfter,
         'income': income,
@@ -99,15 +129,37 @@ class RoundResult {
           'incomeParts': [for (final i in incomeParts!) i.toJson()],
       };
 
-  factory RoundResult.fromJson(Map<String, dynamic> j) => RoundResult(
-        round: j['round'] as int,
+  /// A save from before games of three players has one `loser` and its
+  /// `damage`; [baseDamage] (the round's damage without a margin bonus)
+  /// splits that into [losses] and [bonuses].
+  factory RoundResult.fromJson(Map<String, dynamic> j,
+      {int Function(int round)? baseDamage}) {
+    final round = j['round'] as int;
+    final scores = (j['scores'] as List)
+        .map((e) => ScoreBreakdown.fromJson(Map<String, dynamic>.from(e as Map)))
+        .toList();
+    final List<int> losses, bonuses;
+    if (j['losses'] != null) {
+      losses = List<int>.from(j['losses'] as List);
+      bonuses = List<int>.from(j['bonuses'] as List);
+    } else {
+      final loser = j['loser'] as int?;
+      final damage = (j['damage'] ?? 0) as int;
+      final base = baseDamage?.call(round) ?? damage;
+      losses = [
+        for (var i = 0; i < scores.length; i++) i == loser ? damage : 0,
+      ];
+      bonuses = [
+        for (var i = 0; i < scores.length; i++)
+          i == loser && damage > base ? damage - base : 0,
+      ];
+    }
+    return RoundResult(
+        round: round,
         order: List<int>.from(j['order'] as List),
-        scores: (j['scores'] as List)
-            .map((e) =>
-                ScoreBreakdown.fromJson(Map<String, dynamic>.from(e as Map)))
-            .toList(),
-        loser: j['loser'] as int?,
-        damage: j['damage'] as int,
+        scores: scores,
+        losses: losses,
+        bonuses: bonuses,
         hpBefore: List<int>.from(j['hpBefore'] as List),
         hpAfter: List<int>.from(j['hpAfter'] as List),
         income: List<int>.from(j['income'] as List),
@@ -118,6 +170,7 @@ class RoundResult {
                   Income.fromJson(Map<String, dynamic>.from(e as Map)),
               ],
       );
+  }
 }
 
 /// Why a player picks first in a draft.
@@ -183,12 +236,18 @@ class GameState {
     this.attachCount = 0,
     required this.pool,
     List<RoundResult>? history,
-    this.winner,
+    List<int>? winners,
     this.draft,
-  }) : history = history ?? [];
+  })  : history = history ?? [],
+        winners = winners ?? [];
 
-  /// Bump when the save format changes incompatibly; old saves are dropped.
-  static const saveVersion = 2;
+  /// Bump when the save format changes; saves older than
+  /// [oldestSaveVersion] are dropped.
+  static const saveVersion = 3;
+
+  /// The oldest save this version still reads: 2, from before games of
+  /// three players (one loser a round, one winner).
+  static const oldestSaveVersion = 2;
 
   /// Shared supply of shop tiles.
   final Pool pool;
@@ -201,7 +260,8 @@ class GameState {
   /// 1-based.
   int round;
 
-  /// Who played first in round 1. First player alternates each round.
+  /// Who played first in round 1. The first player moves on by one seat
+  /// each round (see [orderThisRound]).
   final int startingPlayer;
   Phase phase;
   int active;
@@ -214,14 +274,29 @@ class GameState {
   int attachCount;
   final List<RoundResult> history;
 
-  /// Set when the game ends.
-  int? winner;
+  /// Set when the game ends: the player with the most HP left, or the
+  /// players who share the most.
+  List<int> winners;
+
+  /// The game has ended.
+  bool get isOver => winners.isNotEmpty;
+
+  /// The one winner; null while the game goes on and for a shared win.
+  int? get winner => winners.length == 1 ? winners.single : null;
+
+  /// HP every player started this game with.
+  int get startingHp => tuning.startingHpFor(players.length);
 
   /// The draft in progress (phase draft), else null.
   Draft? draft;
 
-  int get firstPlayerThisRound => (startingPlayer + round - 1) % 2;
-  int get secondPlayerThisRound => 1 - firstPlayerThisRound;
+  /// Player indexes in the order they play this round: the first player
+  /// moves on by one seat each round, the others follow in seat order.
+  List<int> get orderThisRound => [
+        for (var i = 0; i < players.length; i++)
+          (startingPlayer + round - 1 + i) % players.length,
+      ];
+  int get firstPlayerThisRound => orderThisRound.first;
   PlayerState get activePlayer => players[active];
   RoundResult? get lastResult => history.isEmpty ? null : history.last;
 
@@ -238,17 +313,22 @@ class GameState {
         'attachCount': attachCount,
         'pool': pool.toJson(),
         'history': history.map((r) => r.toJson()).toList(),
-        'winner': winner,
+        'winners': winners,
         'draft': draft?.toJson(),
       };
 
   /// Throws [FormatException] for a save from an incompatible version.
   factory GameState.fromJson(Map<String, dynamic> j) {
-    if (j['saveVersion'] != saveVersion) {
+    final version = j['saveVersion'];
+    if (version is! int ||
+        version < oldestSaveVersion ||
+        version > saveVersion) {
       throw const FormatException('Saved game is from another version');
     }
+    final tuning =
+        Tuning.fromJson(Map<String, dynamic>.from(j['tuning'] as Map));
     return GameState(
-      tuning: Tuning.fromJson(Map<String, dynamic>.from(j['tuning'] as Map)),
+      tuning: tuning,
       rng: Rng(j['rngState'] as int),
       round: j['round'] as int,
       startingPlayer: j['startingPlayer'] as int,
@@ -261,9 +341,12 @@ class GameState {
       attachCount: j['attachCount'] as int? ?? 0,
       pool: Pool.fromJson(Map<String, dynamic>.from(j['pool'] as Map)),
       history: (j['history'] as List)
-          .map((e) => RoundResult.fromJson(Map<String, dynamic>.from(e as Map)))
+          .map((e) => RoundResult.fromJson(Map<String, dynamic>.from(e as Map),
+              baseDamage: tuning.damageForRound))
           .toList(),
-      winner: j['winner'] as int?,
+      winners: j['winners'] != null
+          ? List<int>.from(j['winners'] as List)
+          : [?(j['winner'] as int?)],
       draft: j['draft'] == null
           ? null
           : Draft.fromJson(Map<String, dynamic>.from(j['draft'] as Map)),

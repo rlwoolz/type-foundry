@@ -8,8 +8,9 @@ import '../tutorial/tutorial_layer.dart';
 import 'game_button.dart';
 import 'hp_bar.dart';
 
-/// Always-visible game info: menu, round, both HP bars and last round's
-/// words. Shows nothing secret from the current round.
+/// Always-visible game info: menu, round, every player's HP bar and, with
+/// two players, last round's words (three HP bars leave no room for them).
+/// Shows nothing secret from the current round.
 class TopBar extends StatelessWidget {
   const TopBar({super.key, required this.state, required this.onMenu});
 
@@ -39,7 +40,7 @@ class TopBar extends StatelessWidget {
               style: layout.textStyle('bodyText', theme.text,
                   weight: FontWeight.bold)),
           gap,
-          if (last != null)
+          if (last != null && state.players.length <= 2)
             Expanded(
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -68,7 +69,7 @@ class TopBar extends StatelessWidget {
                   HpBar(
                     name: state.players[i].name,
                     hp: state.players[i].hp,
-                    maxHp: state.tuning.startingHp,
+                    maxHp: state.startingHp,
                     highlighted: i == state.active &&
                         (state.phase == Phase.handoff ||
                             state.phase == Phase.shop ||

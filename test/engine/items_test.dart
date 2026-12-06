@@ -881,8 +881,8 @@ void main() {
           round: r.round,
           order: r.order,
           scores: r.scores,
-          loser: 0,
-          damage: 0,
+          losses: [1, 0],
+          bonuses: [0, 0],
           hpBefore: r.hpBefore,
           hpAfter: r.hpAfter,
           income: r.income));

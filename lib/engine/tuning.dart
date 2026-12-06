@@ -100,6 +100,14 @@ class ShopOdds {
   Map<String, dynamic> toJson() => {'fromRound': fromRound, 'weights': weights};
 }
 
+/// Who can lose a margin bonus in a game of more than two players.
+enum MarginScope { all, last }
+
+/// How a number of HP that is not whole becomes whole: to the nearest
+/// whole number (a half goes up, as a score does), always up, or always
+/// down.
+enum Rounding { nearest, up, down }
+
 class Tuning {
   const Tuning({
     required this.handSize,
@@ -118,7 +126,13 @@ class Tuning {
     required this.interestCap,
     required this.interestPerStep,
     required this.loserBonus,
+    required this.maxPlayers,
     required this.startingHp,
+    required this.startingHpByPlayers,
+    required this.poolScaleByPlayers,
+    required this.secondPlaceDamageShare,
+    required this.damageShareRounding,
+    required this.marginBonusAppliesTo,
     required this.damageByRound,
     required this.damageGrowthAfterSchedule,
     required this.marginBonuses,
@@ -192,7 +206,29 @@ class Tuning {
   final int interestPerStep;
   final int loserBonus;
 
+  /// The most players in one game.
+  final int maxPlayers;
+
+  /// Starting HP of a two-player game, and of games with more players
+  /// unless [startingHpByPlayers] names their number. Use [startingHpFor].
   final int startingHp;
+  final Map<int, int> startingHpByPlayers;
+
+  /// The shared supply holds [RarityDef.poolCopies] copies of each letter
+  /// times this, by number of players (1 where a number is not named). Use
+  /// [poolCopiesFor].
+  final Map<int, double> poolScaleByPlayers;
+
+  /// With three players, the lowest score loses the round's whole damage,
+  /// as the loser of a two-player game does, and a score in between loses
+  /// this share of it (see [damageShareForRound]). A share that is not a
+  /// whole number of HP is rounded as [damageShareRounding] says.
+  final double secondPlaceDamageShare;
+  final Rounding damageShareRounding;
+
+  /// Who can lose a margin bonus: every player the best word beat by that
+  /// margin ([MarginScope.all]) or only the lowest score ([MarginScope.last]).
+  final MarginScope marginBonusAppliesTo;
   final List<int> damageByRound;
   final int damageGrowthAfterSchedule;
   final List<MarginBonus> marginBonuses;
@@ -290,7 +326,13 @@ class Tuning {
     'interestCap': 5,
     'interestPerStep': 1,
     'loserBonus': 2,
+    'maxPlayers': 3,
     'startingHp': 100,
+    'startingHpByPlayers': <String, dynamic>{'3': 100},
+    'poolScaleByPlayers': <String, dynamic>{'3': 1},
+    'secondPlaceDamageShare': 0.3333,
+    'damageShareRounding': 'nearest',
+    'marginBonusAppliesTo': 'all',
     'damageByRound': [5],
     'damageGrowthAfterSchedule': 1,
     'marginBonuses': [
@@ -383,7 +425,21 @@ class Tuning {
       interestCap: i('interestCap'),
       interestPerStep: i('interestPerStep'),
       loserBonus: i('loserBonus'),
+      maxPlayers: i('maxPlayers'),
       startingHp: i('startingHp'),
+      startingHpByPlayers: {
+        for (final e in (v('startingHpByPlayers') as Map).entries)
+          int.parse('${e.key}'): (e.value as num).toInt(),
+      },
+      poolScaleByPlayers: {
+        for (final e in (v('poolScaleByPlayers') as Map).entries)
+          int.parse('${e.key}'): (e.value as num).toDouble(),
+      },
+      secondPlaceDamageShare: d('secondPlaceDamageShare'),
+      damageShareRounding:
+          Rounding.values.byName(v('damageShareRounding') as String),
+      marginBonusAppliesTo:
+          MarginScope.values.byName(v('marginBonusAppliesTo') as String),
       damageByRound: ints('damageByRound'),
       damageGrowthAfterSchedule: i('damageGrowthAfterSchedule'),
       marginBonuses: maps('marginBonuses').map(MarginBonus.fromJson).toList()
@@ -434,7 +490,17 @@ class Tuning {
         'interestCap': interestCap,
         'interestPerStep': interestPerStep,
         'loserBonus': loserBonus,
+        'maxPlayers': maxPlayers,
         'startingHp': startingHp,
+        'startingHpByPlayers': {
+          for (final e in startingHpByPlayers.entries) '${e.key}': e.value,
+        },
+        'poolScaleByPlayers': {
+          for (final e in poolScaleByPlayers.entries) '${e.key}': e.value,
+        },
+        'secondPlaceDamageShare': secondPlaceDamageShare,
+        'damageShareRounding': damageShareRounding.name,
+        'marginBonusAppliesTo': marginBonusAppliesTo.name,
         'damageByRound': damageByRound,
         'damageGrowthAfterSchedule': damageGrowthAfterSchedule,
         'marginBonuses': marginBonuses.map((e) => e.toJson()).toList(),
@@ -468,6 +534,11 @@ class Tuning {
     }
 
     check(handSize > 0, 'handSize must be positive');
+    check(maxPlayers >= 2, 'maxPlayers must be at least 2');
+    check(secondPlaceDamageShare >= 0 && secondPlaceDamageShare <= 1,
+        'secondPlaceDamageShare must be between 0 and 1');
+    check(poolScaleByPlayers.values.every((x) => x > 0),
+        'poolScaleByPlayers entries must be positive');
     check(maxHandSize >= handSize, 'maxHandSize must be at least handSize');
     check(maxDraw >= maxHandSize, 'maxDraw must be at least maxHandSize');
     check(maxExtraDraw >= 0, 'maxExtraDraw must not be negative');
@@ -507,6 +578,57 @@ class Tuning {
     if (round <= damageByRound.length) return damageByRound[round - 1];
     final extraRounds = round - damageByRound.length;
     return damageByRound.last + extraRounds * damageGrowthAfterSchedule;
+  }
+
+  /// Starting HP in a game of [players] players.
+  int startingHpFor(int players) => startingHpByPlayers[players] ?? startingHp;
+
+  /// Copies of each letter of [rarity] in the shared supply of a game of
+  /// [players] players.
+  int poolCopiesFor(RarityDef rarity, int players) =>
+      (rarity.poolCopies * (poolScaleByPlayers[players] ?? 1)).round();
+
+  /// The round's damage, without any margin bonus, for a player whom
+  /// [beaters] of the other players outscored in a game of [players]
+  /// players: nothing for the best score, all of [damageForRound] when
+  /// every other player scored more, and [secondPlaceDamageShare] of it in
+  /// between. With two players that is all or nothing.
+  int damageShareForRound(int round, int beaters, int players) {
+    if (beaters <= 0) return 0;
+    final full = damageForRound(round);
+    if (beaters >= players - 1) return full;
+    // A hair's allowance, so that 0.3 of 10 is 3 and not just over it,
+    // and a third written as 0.3333 is a third.
+    const hair = 1e-3;
+    final share = full * secondPlaceDamageShare;
+    return switch (damageShareRounding) {
+      Rounding.nearest => (share + hair).round(),
+      Rounding.up => (share - hair).ceil(),
+      Rounding.down => (share + hair).floor(),
+    };
+  }
+
+  /// HP each player loses in [round] for the scores [totals] (by player
+  /// index), and the part of it that is a margin bonus. Everyone but the
+  /// best score loses HP: the round's damage for the lowest score and a
+  /// share of it in between ([damageShareForRound]), plus a margin bonus measured
+  /// against the best score ([marginBonusAppliesTo] says for whom).
+  ({List<int> losses, List<int> bonuses}) roundLosses(
+      int round, List<int> totals) {
+    final count = totals.length;
+    final losses = List.filled(count, 0), bonuses = List.filled(count, 0);
+    if (count == 0) return (losses: losses, bonuses: bonuses);
+    final best = totals.reduce((a, b) => a > b ? a : b);
+    final lowest = totals.reduce((a, b) => a < b ? a : b);
+    for (var i = 0; i < count; i++) {
+      final beaters = totals.where((x) => x > totals[i]).length;
+      if (beaters == 0) continue;
+      final lastOnly = marginBonusAppliesTo == MarginScope.last;
+      bonuses[i] =
+          lastOnly && totals[i] > lowest ? 0 : marginBonusFor(best, totals[i]);
+      losses[i] = damageShareForRound(round, beaters, count) + bonuses[i];
+    }
+    return (losses: losses, bonuses: bonuses);
   }
 
   /// Damage dealt in [round] to a loser who scored [loserScore] against

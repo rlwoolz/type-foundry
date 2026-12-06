@@ -1,4 +1,8 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:type_foundry/engine/game_state.dart';
 import 'package:type_foundry/engine/item.dart';
 import 'package:type_foundry/engine/scoring.dart';
 import 'package:type_foundry/engine/tile.dart';
@@ -251,5 +255,66 @@ void main() {
         'LEARN scores 12 points, or more if Horseshoe brings luck.');
     expect(rule, contains('Brackets beside a Double Strike tile adds +2 to it, '
         'not +1'));
+  });
+  group('three players', () {
+    test('the showdown says who has the best word and what the others lose',
+        () {
+      expect(Strings.roundResult(['Ann'], [('Bob', 1), ('Kai', 5)]),
+          'Ann has the best word. Bob loses 1 HP and Kai loses 5 HP.');
+      expect(Strings.roundResult(['Ann', 'Bob'], [('Kai', 5)]),
+          'Ann and Bob have the best word. Kai loses 5 HP.');
+      expect(Strings.bigWinShort('Bob', 6, 2),
+          'Huge win: Bob loses 6 extra HP.');
+      expect(Strings.shareWin(['Ann', 'Bob']), 'Ann and Bob share the win!');
+      expect(Strings.hpLeft([('Ann', 31), ('Kai', 12), ('Bob', 0)]),
+          'HP left: Ann 31, Kai 12, Bob 0');
+    });
+
+    test('the draft line names the order', () {
+      expect(Strings.draftFirst('Ann', DraftReason.lowerHp),
+          'Ann picks first (less HP).');
+      expect(
+          Strings.draftFirst('Kai', DraftReason.lostLastRound,
+              then: ['Ann', 'Bob']),
+          'Kai picks first (lost more HP in the last round), then Ann, then '
+          'Bob.');
+    });
+
+    test('How to play explains the game for three with the tuning\'s numbers',
+        () {
+      final sections = Strings.howToPlaySections(t);
+      String body(String heading) =>
+          sections.firstWhere((s) => s.heading == heading).body;
+      expect(body('The game'), contains('two or three players'));
+      expect(body(Strings.threePlayersHeading),
+          contains('The player with the most HP left wins'));
+      final hp = body(Strings.threePlayersHpHeading);
+      final share = t.damageShareForRound(1, 1, 3);
+      expect(
+          hp,
+          contains('a third of that, rounded to the nearest whole number '
+              '($share HP in round 1)'));
+      expect(Strings.shareName(0.5), 'half');
+      expect(Strings.shareName(0.25), 'a quarter');
+      expect(Strings.shareName(0.2), 'a fifth');
+      expect(Strings.shareName(0.4), '40%');
+      expect(hp, contains('(${t.damageForRound(1)} HP in round 1)'));
+      expect(hp, contains('${t.loserBonus} coins for losing'));
+      // No section says "both players" any more.
+      for (final s in sections) {
+        expect(s.body.toLowerCase(), isNot(contains('both players')),
+            reason: s.heading);
+      }
+      // With two players only, nothing mentions three.
+      final two = Tuning.fromJson({
+        ...jsonDecode(File('assets/config/tuning.json').readAsStringSync())
+            as Map<String, dynamic>,
+        'maxPlayers': 2,
+      });
+      for (final s in Strings.howToPlaySections(two)) {
+        expect('${s.heading} ${s.body}'.toLowerCase(), isNot(contains('three')),
+            reason: s.heading);
+      }
+    });
   });
 }

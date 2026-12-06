@@ -7,7 +7,8 @@ import '../theme/game_theme.dart';
 import '../widgets/game_button.dart';
 import '../widgets/motion.dart';
 
-/// Winner, then every round's words and scores.
+/// The winner (or the players who share the win), with three players
+/// what everyone has left, then every round's words and scores.
 class GameOverScreen extends StatelessWidget {
   const GameOverScreen({super.key, required this.controller, required this.onMenu});
 
@@ -19,7 +20,11 @@ class GameOverScreen extends StatelessWidget {
     final layout = GameLayout.of(context);
     final theme = context.gameTheme;
     final state = controller.state;
-    final winner = state.players[state.winner ?? 0];
+    final winners = [for (final w in state.winners) state.players[w].name];
+    // What everyone has left, the most first (worth showing only when the
+    // game has more than a winner and a loser).
+    final byHp = [...state.players]..sort((a, b) => b.hp.compareTo(a.hp));
+    final standing = [for (final p in byHp) (p.name, p.hp < 0 ? 0 : p.hp)];
     final gap = SizedBox(height: layout.px('padding'));
 
     TextStyle cell(bool bold, {bool win = false}) => layout.textStyle(
@@ -38,12 +43,20 @@ class GameOverScreen extends StatelessWidget {
           children: [
             SizedBox(height: layout.px('sectionGap')),
             Appear(
-              child: Text(Strings.winsGame(winner.name),
+              child: Text(
+                  winners.length == 1
+                      ? Strings.winsGame(winners.single)
+                      : Strings.shareWin(winners),
+                  textAlign: TextAlign.center,
                   style: layout.textStyle('titleText', theme.highlight,
                       weight: FontWeight.bold)),
             ),
             Text(Strings.afterRounds(state.history.length),
                 style: layout.textStyle('bodyText', theme.textMuted)),
+            if (state.players.length > 2)
+              Text(Strings.hpLeft(standing),
+                  key: const ValueKey('hp-left'),
+                  style: layout.textStyle('bodyText', theme.text)),
             gap,
             Expanded(
               child: SingleChildScrollView(
@@ -67,7 +80,8 @@ class GameOverScreen extends StatelessWidget {
                             padding: EdgeInsets.only(left: layout.px('padding')),
                             child: Text(entry(r, p),
                                 style: cell(false,
-                                    win: state.history[r].winner == p)),
+                                    win: !state.history[r].isTie &&
+                                        state.history[r].best.contains(p))),
                           ),
                       ]),
                   ],

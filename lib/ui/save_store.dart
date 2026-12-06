@@ -16,6 +16,8 @@ class SaveStore {
   // A new key since the levels were renumbered (December 2026), so that a
   // number saved before is not read as a different opponent.
   static const _botLevelKey = 'type_foundry.botLevel2';
+  static const _playersKey = 'type_foundry.players';
+  static const _computersKey = 'type_foundry.computers';
 
   Future<SharedPreferences> get _prefs => SharedPreferences.getInstance();
 
@@ -72,9 +74,21 @@ class SaveStore {
     return (prefs.getBool(_vsComputerKey), prefs.getInt(_botLevelKey));
   }
 
+  /// How many players the last new game had, the computer included.
+  Future<int?> loadPlayers() async => (await _prefs).getInt(_playersKey);
+
+  Future<void> savePlayers(int players) async =>
+      (await _prefs).setInt(_playersKey, players);
+
   Future<void> saveOpponent({required bool vsComputer, required int level}) async {
     final prefs = await _prefs;
     await prefs.setBool(_vsComputerKey, vsComputer);
     await prefs.setInt(_botLevelKey, level);
   }
+  /// How many players the computer played in the last new game (null if
+  /// never saved: [loadOpponent] then says whether it played at all).
+  Future<int?> loadComputers() async => (await _prefs).getInt(_computersKey);
+
+  Future<void> saveComputers(int computers) async =>
+      (await _prefs).setInt(_computersKey, computers);
 }

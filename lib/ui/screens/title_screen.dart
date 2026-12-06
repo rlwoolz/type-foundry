@@ -107,7 +107,7 @@ class _TitleScreenState extends State<TitleScreen> with RouteAware {
       assets: widget.assets,
       store: widget.store,
       script: tutorial.script,
-      names: [me, NewGameScreen.computerName(me)],
+      names: [me, NewGameScreen.computerName([me])],
       sounds: AppScope.soundsOf(context),
     );
     await Navigator.of(context).pushReplacement(MaterialPageRoute(
