@@ -582,7 +582,7 @@ void main() {
     test('a player never draws more than the most tiles allowed', () {
       // Tile draw and extra tiles together stop at maxDraw.
       expect(t.drawCountFor(t.handSize, 0), t.handSize);
-      expect(t.drawCountFor(t.maxHandSize, 1), t.maxHandSize + 1);
+      expect(t.drawCountFor(t.handSize, 1), t.handSize + 1);
       expect(t.drawCountFor(t.maxHandSize, 3), t.maxDraw);
       expect(t.drawCountFor(t.handSize, 99), t.maxDraw);
 

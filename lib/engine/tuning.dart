@@ -253,7 +253,7 @@ class Tuning {
   static const Map<String, dynamic> defaults = {
     'handSize': 5,
     'handSizePerUpgradedLetter': 1,
-    'maxHandSize': 9,
+    'maxHandSize': 10,
     'shopSize': 5,
     'minWordLength': 3,
     'noRepeatWords': false,
@@ -302,13 +302,13 @@ class Tuning {
     'stars': [
       {'valueMultiplier': 1, 'itemSlots': 1},
       {'valueMultiplier': 3, 'itemSlots': 2},
-      {'valueMultiplier': 7, 'itemSlots': 3},
+      {'valueMultiplier': 6, 'itemSlots': 3},
     ],
     'rarities': [
-      {'id': 'common', 'cost': 2, 'baseValue': 2, 'poolCopies': 12, 'letters': 'EAIOUNRTLS'},
+      {'id': 'common', 'cost': 2, 'baseValue': 2, 'poolCopies': 11, 'letters': 'EAIOUNRTLS'},
       {'id': 'uncommon', 'cost': 3, 'baseValue': 3, 'poolCopies': 10, 'letters': 'DGBCMPH'},
       {'id': 'rare', 'cost': 4, 'baseValue': 5, 'poolCopies': 9, 'letters': 'FWYVK'},
-      {'id': 'epic', 'cost': 5, 'baseValue': 8, 'poolCopies': 9, 'letters': 'JXQZ'},
+      {'id': 'epic', 'cost': 5, 'baseValue': 8, 'poolCopies': 8, 'letters': 'JXQZ'},
     ],
     'shopOdds': [
       {'fromRound': 1, 'weights': [75, 25, 0, 0]},

@@ -101,7 +101,7 @@ void main() {
     final serif = book['serif']!;
     // Not on a tile yet, or on a tile of the first star: what it grows to.
     const growing = 'Adds 1 point to the tile on each side of this tile. '
-        'The bonus is 3 points on a Silver tile and 7 points on a Gold tile.';
+        'The bonus is 3 points on a Silver tile and 6 points on a Gold tile.';
     expect(Strings.itemText(serif, t: t), growing);
     expect(Strings.itemText(serif, t: t, star: 0), growing);
     // On a Silver or Gold tile: the number that counts, and why.
@@ -111,8 +111,8 @@ void main() {
         'point multiplied by 3, because this is a Silver tile.');
     expect(
         Strings.itemText(book['consonance']!, t: t, star: 2),
-        'Adds 7 points to your word for each consonant in it. That is 1 '
-        'point multiplied by 7, because this is a Gold tile.');
+        'Adds 6 points to your word for each consonant in it. That is 1 '
+        'point multiplied by 6, because this is a Gold tile.');
     // Items that multiply say nothing about stars.
     final ds = book['double_strike']!;
     expect(Strings.itemText(ds, t: t, star: 2), Strings.itemText(ds));
@@ -129,9 +129,9 @@ void main() {
         Strings.strongerTileRule(shipped, t),
         'Serif and Consonance add a set number of points. They add more '
         'when they are on a stronger tile: 3 times as many points on a '
-        'Silver tile and 7 times as many on a Gold tile. For example, the '
+        'Silver tile and 6 times as many on a Gold tile. For example, the '
         'bonus from Serif is 1 point on a plain tile, 3 points on a Silver '
-        'tile and 7 points on a Gold tile. Each item\'s card shows the '
+        'tile and 6 points on a Gold tile. Each item\'s card shows the '
         'number for the tile it is on. Items that multiply do not change '
         'with the tile.');
     expect(
@@ -142,6 +142,22 @@ void main() {
     final sections = Strings.howToPlaySections(t, items: shipped);
     expect(sections.map((s) => s.heading),
         contains('Items on Silver and Gold tiles'));
+  });
+
+  test('the tile draw rule mentions extra tiles only when an item adds them',
+      () {
+    String rule(List<ItemDef> items) => Strings.howToPlaySections(t, items: items)
+        .firstWhere((s) => s.heading == Strings.tileDraw)
+        .body;
+    const extra = 'An item can add extra tiles for one turn. You never draw '
+        'more than 10 tiles in a turn.';
+    // Magnet is switched off: nothing in the game adds tiles.
+    final shipped = rule(loadItems());
+    expect(shipped, contains('up to 10 tiles.'));
+    expect(shipped, isNot(contains('extra tiles')));
+    expect(shipped,
+        endsWith('If you sell the tile, your tile draw goes down again.'));
+    expect(rule([book['magnet']!]), endsWith(extra));
   });
 
   test('Mirror adds its neighbour\'s number, and the same on every tile', () {

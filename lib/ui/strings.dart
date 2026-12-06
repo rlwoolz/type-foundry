@@ -339,6 +339,9 @@ abstract final class Strings {
               'letters ${multiplier(m.multiplier)}',
     ].join(', ');
     final growing = t.handSizePerUpgradedLetter > 0 && t.maxHandSize > t.handSize;
+    // Only worth saying when an item in the game adds tiles to a draw.
+    final extraDraw =
+        items.any((d) => d.effect == EffectKind.extraDrawNextTurn);
     final silver = starName(1), gold = starName(2);
     final cheapest = t.rarities.first.cost, dearest = t.rarities.last.cost;
     final match = t.fuseCount(0);
@@ -440,9 +443,9 @@ abstract final class Strings {
               'own as a $silver or $gold tile, you draw $extraTiles each '
               'turn, up to ${t.maxHandSize} tiles. A second $silver tile of '
               'the same letter does not add another. '
-              'If you sell the tile, your tile draw goes down again. '
-              'An item can add extra tiles for one turn. You never draw '
-              'more than ${t.maxDraw} tiles in a turn.',
+              'If you sell the tile, your tile draw goes down again.'
+              '${extraDraw ? ' An item can add extra tiles for one turn. '
+                  'You never draw more than ${t.maxDraw} tiles in a turn.' : ''}',
         ),
       (
         heading: 'Selling tiles',

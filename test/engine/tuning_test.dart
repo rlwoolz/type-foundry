@@ -15,7 +15,7 @@ void main() {
 
   test('tuning.json parses and matches the plan', () {
     expect(t.handSize, 5);
-    expect(t.maxHandSize, 9);
+    expect(t.maxHandSize, 10);
     expect(t.startingHp, 35);
     expect(t.rarities.map((r) => r.id), ['common', 'uncommon', 'rare', 'epic']);
     expect(t.rarities.expand((r) => r.letters.split('')).toSet().length, 26);
@@ -72,7 +72,8 @@ void main() {
     expect(t.lengthMultiplierFor(11), 3.0);
     expect(t.handSizeFor(0), 5);
     expect(t.handSizeFor(2), 7);
-    expect(t.handSizeFor(9), 9);
+    expect(t.handSizeFor(5), 10);
+    expect(t.handSizeFor(9), 10);
     expect(t.maxTilesInHand, 10);
     expect(t.maxDraw, 10);
     expect(t.shopWeightsForRound(1), [75, 25, 0, 0]);
@@ -105,7 +106,7 @@ void main() {
     final json =
         jsonDecode(File('assets/config/items.json').readAsStringSync()) as List;
     final items = parseItems(json);
-    expect(items.length, 13);
+    expect(items.length, 12);
     // Ids are unique, switched-off items included.
     expect(json.map((e) => (e as Map)['id']).toSet().length, json.length);
   });

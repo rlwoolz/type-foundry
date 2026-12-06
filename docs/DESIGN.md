@@ -33,12 +33,14 @@ A tile is always exactly one letter. Starters and shop tiles of the same letter 
 
 | Rarity | Letters | Cost | Value at 1 star | Pool copies per letter |
 |---|---|---|---|---|
-| Common | E A I O U N R T L S | 2 | 2 | 12 |
+| Common | E A I O U N R T L S | 2 | 2 | 11 |
 | Uncommon | D G B C M P H | 3 | 3 | 10 |
 | Rare | F W Y V K | 4 | 5 | 9 |
-| Epic | J X Q Z | 5 | 8 | 9 |
+| Epic | J X Q Z | 5 | 8 | 8 |
 
-Stars (display names Lead / Silver / Gold): value ×1 / ×3 / ×7 (Gold was ×9 until Robert lowered it in December 2026, 3.13), slots 1 / 2 / 3. Three identical Leads fuse into a Silver; **two identical Silvers fuse into a Gold** (Robert, M2: Gold is not an insane spike, so 6 copies is fine). Tuning: `copiesToFuse: [3, 2]`. On screen, higher stars get a thicker border, one ★ per star above Lead, and a metal face (silver, gold) in place of the rarity colour (section 5, "Tile faces").
+Copies (Robert, 5 December 2026, 3.22; before: 12-10-9-9): with 11, two players cannot both forge a Gold of a common letter (6 copies each), so some games have a race for it; with 8, a 5-coin letter cannot reach Gold once the other player owns a Silver of it; and the counts step down evenly, 11-10-9-8.
+
+Stars (display names Lead / Silver / Gold): value ×1 / ×3 / ×6 (Gold was ×9, then ×7 from December 2026, 3.13; ×6 since 5 December 2026, 3.22: Robert finds Silver ×3 intuitive, and a Gold still removes a starter and packs many points into one tile), slots 1 / 2 / 3. Three identical Leads fuse into a Silver; **two identical Silvers fuse into a Gold** (Robert, M2: Gold is not an insane spike, so 6 copies is fine). Tuning: `copiesToFuse: [3, 2]`. On screen, higher stars get a thicker border, one ★ per star above Lead, and a metal face (silver, gold) in place of the rarity colour (section 5, "Tile faces").
 
 ### 3.2 Zones (per player)
 `bag` (ordered draw pile, top is next) · `discard` · `hand` · `itemTray`. No bench since December 2026 (3.4). The game calls bag, discard and hand together "your bag" (3.4, "The bag in plain sight"). Shared: `pool` (finite tile supply), each player's own `shop` (5 slots).
@@ -53,7 +55,7 @@ Stars (display names Lead / Silver / Gold): value ×1 / ×3 / ×7 (Gold was ×9 
 3. **Showdown** (shared screen) – both words revealed and scored step by step; damage; income.
 4. **Draft** after rounds 3, 6, 9, 12 – 4 different random items face up. Lower HP picks first (tie: loser of the last round; else random), then the other player picks one of the remaining 3.
 
-**The tile draw grows** (Robert, December 2026): 5, plus 1 for each different letter the player owns at Silver or Gold, up to 9 (`handSize` 5, `handSizePerUpgradedLetter` 1, `maxHandSize` 9). A second Silver of the same letter adds nothing; selling the tile takes the extra away again. Magnet's extra tile comes on top, so a hand can hold 10. Robert chose this over "+1 for each new letter", which would reach 9 after the second shop. The Draw button says how many tiles ("Draw 7 tiles"). The forge reveal says "Your tile draw increases from 6 to 7 tiles" when it grows. Before: a fixed hand of 7. (While the game had a bench, a Silver on it did not count until it was put into play; with the bench gone every owned tile counts.)
+**The tile draw grows** (Robert, December 2026): 5, plus 1 for each different letter the player owns at Silver or Gold, up to 10 (`handSize` 5, `handSizePerUpgradedLetter` 1, `maxHandSize` 10; up to 9 until 5 December 2026, 3.22). A second Silver of the same letter adds nothing; selling the tile takes the extra away again. While the limit was 9, Magnet's extra tile came on top, so a hand could hold 10; Magnet is switched off now that the tile draw reaches 10 by itself (Robert, 3.22). Robert chose this over "+1 for each new letter", which would reach 9 after the second shop. The Draw button says how many tiles ("Draw 7 tiles"). The forge reveal says "Your tile draw increases from 6 to 7 tiles" when it grows. Before: a fixed hand of 7. (While the game had a bench, a Silver on it did not count until it was put into play; with the bench gone every owned tile counts.)
 
 After spelling, every hand tile (used or not) goes to the discard. Game ends when a player's HP is 0 or less after a showdown.
 
@@ -95,7 +97,7 @@ rounds 1–2: 75/25/0/0 · 3–4: 60/30/10/0 · 5–6: 45/35/17/3 · 7–8: 35/3
 2. Word: (sum of tiles + flat word bonuses) × word multipliers.
 3. Round the final score to the nearest integer.
 
-An item that adds points adds its number × the star multiplier of the tile the item is on (×1, Silver ×3, Gold ×7; `flatItemsScaleWithStar`, December 2026, 3.21).
+An item that adds points adds its number × the star multiplier of the tile the item is on (×1, Silver ×3, Gold ×6; `flatItemsScaleWithStar`, December 2026, 3.21).
 
 Length multiplier (Robert, December 2026: a straight line, +0.25 per letter after 4, with a little extra for the longest words): 3–4 letters ×1 · 5 ×1.25 · 6 ×1.5 · 7 ×1.75 · 8 ×2 · 9 ×2.5 · 10 ×3 (Robert, December 2026; 10 letters was ×2.5 like 9. A 10-letter word needs a tile draw of 9 and a Magnet, or several Magnets; the simulator's bots never played one in 2000 games, so its output did not change). Before: 7 ×2, 8+ ×3 (8 was only reachable with Magnet).
 
@@ -129,7 +131,7 @@ How each kind resolves (M3):
 - Score items follow 3.6: Serif's bonus lands on each neighbour before that tile's own multipliers; Consonance adds to the word before the length multiplier; Capital multiplies the word after it.
 - Arrow (December 2026, Robert's "the tile to its right ×2"; effect `nextTileMultiplier`): multiplies the next letter in the word, after that tile's own multipliers (Double Strike then Arrow: ×4 on that tile). On the last letter it does nothing. The showdown's tile explanation lists it on the tile it multiplied. The computer puts it on its cheapest tile, so a big tile can follow it; its word search tries tile orders, so it uses the Arrow when it can.
 - Lucky is rolled at the showdown with the game's RNG. The spelling preview ignores it and says "maybe more if Lucky".
-- "When played" items resolve at the showdown: Magnet's extra tile is drawn with the next hand. **Magnets add up** (Robert, December 2026): each Magnet played adds its own tile, and a player never draws more than 10 tiles in a turn (`maxDraw` 10, the length of the longest words in the list and the most tiles the hand row has room for; `maxExtraDraw` 5 is a second limit on the extra tiles alone, and 1 gives the old rule). Before, all Magnets together added 1 tile, so a second Magnet in the same word did nothing though its card said it would. Robert's other option, drawing more than 10 tiles and playing at most 10, was not taken: the tiles would not fit the row. When the limit costs a player tiles (a tile draw of 9 with two Magnets, or 8 with three: very rare), the showdown's note says "1 extra tile next turn (you can draw 10 tiles at most)" and the next shop's message line says "You can draw 10 tiles at most, so 1 extra tile from your items is lost"; How to play's Tile draw section says a player never draws more than 10 tiles. Simulated with 2000 games: Magnet stays at 48–49%, nothing else moves. Bookmark: a played Bookmark tile goes on top of the bag instead of the discard, so it is in the next hand (an unplayed one is discarded as usual).
+- "When played" items resolve at the showdown (none is in play since Magnet was switched off, 3.22; the rules below still hold for it): Magnet's extra tile is drawn with the next hand. **Magnets add up** (Robert, December 2026): each Magnet played adds its own tile, and a player never draws more than 10 tiles in a turn (`maxDraw` 10, the length of the longest words in the list and the most tiles the hand row has room for; `maxExtraDraw` 5 is a second limit on the extra tiles alone, and 1 gives the old rule). Before, all Magnets together added 1 tile, so a second Magnet in the same word did nothing though its card said it would. Robert's other option, drawing more than 10 tiles and playing at most 10, was not taken: the tiles would not fit the row. When the limit costs a player tiles (a tile draw of 9 with two Magnets, or 8 with three: very rare), the showdown's note says "1 extra tile next turn (you can draw 10 tiles at most)" and the next shop's message line says "You can draw 10 tiles at most, so 1 extra tile from your items is lost"; How to play's Tile draw section says a player never draws more than 10 tiles. Simulated with 2000 games: Magnet stays at 48–49%, nothing else moves. Bookmark: a played Bookmark tile goes on top of the bag instead of the discard, so it is in the next hand (an unplayed one is discarded as usual).
 - Items added in December 2026 (Robert's picks and ideas; 3.18 has the simulation). Robert then chose the 13 in the table below.
   - Twin looks at the letters as played: its tile ×4 when the word has the item's letter at least twice; a starter counts as the other copy. Two other forms of the same idea were tested and switched off: Pair (its tile +4) and Ditto (word ×1.5).
   - Bridge: its tile ×3 when the letters on both sides are vowels (`vowels` in tuning.json, AEIOU).
@@ -139,28 +141,27 @@ How each kind resolves (M3):
   - Full Stop now multiplies the word ×1.5 when last (the mirror of Capital); the coin version is switched off.
   - Word bonuses carry the index of the tile that holds the item, so the showdown's tile explanation credits the right tile.
   - The computer puts Mirror on its cheapest tile (like Arrow), Twin (and Pair, Ditto) on its best tile whose letter it owns twice, and Bridge on its best consonant. Its draft order (`draftOrder` in bots.json) follows the win rates in 3.18.
-- Switched off in December 2026 (Robert): Chameleon, Spinner, Full Stop's coins (`full_stop_coins`), Blotter, Gilded and Anchor; after the simulation also Long Tail, Pair, Ditto and Umlaut. Their entries stay in items.json with `"enabled": false`, and the engine still supports their effects, so any of them can come back by flipping the flag. A saved game holding one of them simply ignores it.
+- Switched off in December 2026 (Robert): Chameleon, Spinner, Full Stop's coins (`full_stop_coins`), Blotter, Gilded and Anchor; after the simulation also Long Tail, Pair, Ditto and Umlaut; Magnet on 5 December 2026 (Robert, 3.22: the tile draw reaches 10 without it). Their entries stay in items.json with `"enabled": false`, and the engine still supports their effects, so any of them can come back by flipping the flag. A saved game holding one of them simply ignores it.
 - Where to attach: in the shop (the Bag and Drawn rows, so any zone) and while spelling (hand and word tiles). Tap the item, then the tile; tiles that can take it light up; a Cancel / Attach dialog confirms. Selling returns items to the tray; forging carries them over.
 - Item texts are built from the numbers in items.json (`Strings.itemText`), so changing a number there updates the text.
 - **Item texts are full sentences** (Robert, December 2026: testers did not understand cards like "This tile ×2" or "+2", a sign without saying what it acts on). Each text says what the item does to what, with a verb: "multiplies this tile's points by 2", "adds 2 points to the tile on each side". No bare + or × (`test/strings_test.dart` checks). Conditions come first ("If this tile is the first letter of your word, …"; "When you play this tile, …"). "by" and its number, and "1 in 3", are joined by no-break spaces, so a number never starts a line alone. Robert approved these texts.
 
-The 13 items in play (Robert, December 2026), with the text on each card:
+The 12 items in play (Robert, December 2026; 13 with Magnet until 5 December), with the text on each card:
 
 | Id | Name | Text on the card | Level |
 |---|---|---|---|
 | double_strike | Double Strike | Multiplies this tile's points by 2. | tile multiplier |
 | lucky | Lucky | Each time you play this tile, it has a 1 in 3 chance to multiply its points by 3. (rolled at showdown) | tile multiplier |
-| serif | Serif | Adds 1 point to the tile on each side of this tile. The bonus is 3 points on a Silver tile and 7 points on a Gold tile. (3.21: the card gives the number for the tile it is on) | flat on neighbours |
+| serif | Serif | Adds 1 point to the tile on each side of this tile. The bonus is 3 points on a Silver tile and 6 points on a Gold tile. (3.21: the card gives the number for the tile it is on) | flat on neighbours |
 | arrow | Arrow | Multiplies the points of the next tile to the right by 2. | multiplier on the next tile |
 | capital | Capital | If this tile is the first letter of your word, multiplies the word's score by 1.5. | word multiplier |
 | full_stop | Full Stop | If this tile is the last letter of your word, multiplies the word's score by 1.5. | word multiplier |
-| magnet | Magnet | When you play this tile, you draw 1 extra tile next turn. (Magnets add up; 10 tiles drawn at most) | next turn |
 | twin | Twin | If your word has this tile's letter at least twice, multiplies this tile's points by 4. | tile multiplier |
 | bridge | Bridge | If the letters on both sides of this tile are vowels, multiplies this tile's points by 3. | tile multiplier |
 | short_hand | Short Hand | If your word has 4 letters or fewer, multiplies the word's score by 1.5. | word multiplier |
 | mirror | Mirror | Adds the points shown on the higher-scoring tile beside it to this tile. It adds only the number shown on that tile, not the bonuses from its items. | flat on its tile |
 | bookmark | Bookmark | When you play this tile, it goes back on top of your bag, so you draw it again next turn. | next turn |
-| consonance | Consonance | Adds 1 point to your word for each consonant in it. The bonus is 3 points on a Silver tile and 7 points on a Gold tile. | flat on word |
+| consonance | Consonance | Adds 1 point to your word for each consonant in it. The bonus is 3 points on a Silver tile and 6 points on a Gold tile. | flat on word |
 
 Switched off (December 2026): the first Mirror (`mirror_copy`: this tile scores the same as the higher tile beside it), Long Tail (+1 per letter after the 3rd), Pair (if its letter is in the word twice: this tile +4), Ditto (the same: word ×1.5), Umlaut (+1 per vowel), Full Stop's coins (if last letter: +3 coins), Gilded (+1 coin when played), Spinner (1 free reroll next shop), Chameleon (may be played as any vowel), Anchor (stays in hand if unused), Blotter (next turn, swap 1 tile from your hand).
 
@@ -572,7 +573,7 @@ Recommended at first: A (three numbers, forging stays as common as now); C if Go
 - The copy counts do not move this matchup: the bots do not watch each other's letters, so they do not race. Their effect is on how the game feels between people.
 - The income cut is the strong half. It works as in the table above: scarcity helps wide, and everyone forges less.
 
-**Nothing adopted yet** (Robert to choose between the combination alone and the combination with less income).
+**Adopted (Robert, 5 December 2026): the combination alone**; the income cut is held back for now. In the code: `stars` Gold ×6, `maxHandSize` 10, `poolCopies` 11 and 8, Magnet `"enabled": false` (and out of the computer's draft order). How to play's Tile draw section mentions extra tiles from an item only when an item in play adds them. Item cards, How to play and the tutorial take the new numbers from the tuning.
 
 
 ## 4. Parameterization
