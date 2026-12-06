@@ -26,17 +26,21 @@ Confirmations:
 ### 3.1 Tiles
 | Kind | Source | Value | Sell | Merge | Item slots |
 |---|---|---|---|---|---|
-| **Starter** (A E I O R S T N, one each) | In bag at start | 1 | Never | Never | 0 |
+| **Starter** (8 tiles: A E I O, and 4 of D L N R S T picked at random for each game; both players start with the same 8) | In bag at start | 1 | Never | Never | 0 |
 | **Shop tile** | Shared pool via shop | By rarity × star | Yes | Yes | 1 / 2 / 3 by star |
 
 A tile is always exactly one letter. Starters and shop tiles of the same letter are different things and never merge.
 
 | Rarity | Letters | Cost | Value at 1 star | Pool copies per letter |
 |---|---|---|---|---|
-| Common | E A I O U N R T L S | 2 | 2 | 11 |
-| Uncommon | D G B C M P H | 3 | 3 | 10 |
-| Rare | F W Y V K | 4 | 5 | 9 |
-| Epic | J X Q Z | 5 | 8 | 8 |
+| Common | E A I O D N R T L S | 2 | 2 | 11 |
+| Uncommon | U G B C M P H | 3 | 3 | 10 |
+| Rare | F W Y V K | 4 | 6 | 9 |
+| Epic | J X Z | 5 | 10 | 8 |
+
+Letters (Robert, 6 December 2026, 3.29; before: U at 2 coins and D at 3, 4-coin letters 5 points, 5-coin letters J X Q Z at 8 points): **Q is not in the game** (it was played in 4–5% of the rounds it was owned, 3.26), U and D swapped tiers, and the dear letters are worth more so that they are worth chasing. Every letter of a tier has the same points: Robert does not want per-letter points in the tuning for V alone, and accepts V as the one clearly weak letter of its tier.
+
+Starting tiles (Robert, 6 December 2026, 3.29; before: always A E I O R S T N): the four vowels are the same every game; the four consonants are picked at random from the other 2-coin letters, so there are 15 different starts. For variety from game to game, not for balance.
 
 Copies (Robert, 5 December 2026, 3.22; before: 12-10-9-9): with 11, two players cannot both forge a Gold of a common letter (6 copies each), so some games have a race for it; with 8, a 5-coin letter cannot reach Gold once the other player owns a Silver of it; and the counts step down evenly, 11-10-9-8.
 
@@ -85,7 +89,8 @@ Word rules: 3+ letters, in the dictionary. Validity is shown live; no penalty fo
 - The shop highlights an offer that would complete the player's own fuse.
 
 Starting odds by round (Common / Uncommon / Rare / Epic, percent):
-rounds 1–2: 75/25/0/0 · 3–4: 60/30/10/0 · 5–6: 45/35/17/3 · 7–8: 35/35/22/8 · 9–10: 25/35/28/12 · 11+: 20/30/32/18.
+rounds 1–2: 73/25/2/0 · 3–4: 55/31/12/2 · 5–6: 41/33/18/8 · 7–8: 31/33/23/13 · 9–10: 24/32/27/17 · 11+: 20/30/30/20.
+(Robert's table, 6 December 2026, 3.29: dear letters come earlier and more often. Before: 75/25/0/0 · 60/30/10/0 · 45/35/17/3 · 35/35/22/8 · 25/35/28/12 · 20/30/32/18.)
 
 ### 3.5 Economy
 - Start with 6 coins. Round 1 has a normal shop, so first hands differ.
@@ -229,6 +234,8 @@ Win rate of each level against reference bots with a random shop style (`dart ru
 | 5 | 95% | 91% | 88% | 84% | – |
 
 Rated again after the item changes of 3.21 (Serif 1, the new Mirror, items at 7 coins, Consonance 2nd in the draft order; 300 games per cell, about ±5): level 1 27% / 19% / 14% / 8%, next 37%; level 2 37% / 24% / 15% / 12%, next 27%; level 3 59% / 42% / 33% / 22%, next 24%; level 4 77% / 76% / 62% / 58%, next 20%; level 5 97% / 90% / 87% / 85%. No level moved by more than the noise, so nothing was recalibrated.
+
+Rated again after the letter table of 3.29 (1,000 games per cell, about ±1.5): level 1 27% / 21% / 13% / 8%, next 35%; level 2 37% / 30% / 20% / 16%, next 32%; level 3 58% / 43% / 32% / 27%, next 24%; level 4 77% / 72% / 61% / 52%, next 21%; level 5 93% / 90% / 85% / 81%. Nothing recalibrated.
 
 Against a person who shops Robert's way (the patient style, drafting the best items), level 5 wins 66% if they spell strongly and 72% if casually (3.20).
 
@@ -801,7 +808,7 @@ Robert: having to pass feels terrible, though good shopping avoids much of it (a
 
 **Robert's decisions (6 December 2026).**
 - **No wilds.** Passes come from how the computer shops (it buys consonants without looking at its draw), not from the rules. Do not re-add wilds to fix passes.
-- **Random starting tiles: on hold.** He likes them for freshness between games, not for balance.
+- **Random starting tiles: on hold.** He likes them for freshness between games, not for balance. (Adopted later the same day in his own form: the four vowels fixed, the four consonants random; 3.29.)
 - **Q leaves the game.** To be done together with a rebalance of every letter's points, price tier and shop odds, which is to be explored first. Letters of one price tier may have different points (the shop shows a letter's points).
 - **First figures for that rebalance.** In the game's own word list (3 to 8 letters), U is in 22% of words: level with C (22%) and G (20%), below D (27%), and far below the other 2-coin letters (31–62%). The simulator's win rate by letter bought is too coarse to rank letters (within ±5 points, noise about ±3); a per-letter measure is needed first.
 
@@ -911,7 +918,49 @@ Also measured, the same in every table: median game 13 rounds (middle half 12–
 - **A buyer who starts every dear letter it sees, whatever else it is collecting, loses in every table** (33–42% for 5-coin letters, 17–32% for 4- and 5-coin letters). Collecting few letters still matters more than which letters; the tables do not change that (3.20).
 - **Limits:** the computer finds words by search; people find J, X and Z harder than it does, so their worth to a person is likely below these figures. The buyers' columns are from 1,000 games a pair (about ±1.5 points), but on the same games for every table, so differences between tables are firmer than that.
 
-**Recommendation to Robert (not adopted):** table F: Q out; F, W, Y and K 6 points and V 7; J, X and Z 10 points; 5-coin letters in the shop from round 3 and more often; U and D stay where they are. Table B is the smaller step (only V 6, J and Z 11, X 10). If adopted: per-letter points need a place in the tuning (V), the How to play letters table shows points per letter, and the computer levels are rated again.
+**Recommendation to Robert (not adopted):** table F: Q out; F, W, Y and K 6 points and V 7; J, X and Z 10 points; 5-coin letters in the shop from round 3 and more often; U and D stay where they are. Table B is the smaller step (only V 6, J and Z 11, X 10). If adopted: per-letter points need a place in the tuning (V), the How to play letters table shows points per letter, and the computer levels are rated again. **Robert chose his own table instead: 3.29.**
+
+### 3.29 The letter table Robert chose (6 December 2026)
+Robert's decisions after 3.28. It is table F with three differences: U and D swap, V stays at its tier's points, and his own shop odds. Random starting tiles come with it.
+- **Q stays out of the game.** 25 letters; the 5-coin letters are J, X and Z.
+- **U and D swap tiers.** 2 coins: E A I O D N R T L S. 3 coins: U G B C M P H.
+- **4-coin letters are worth 6 points (was 5), all five.** No per-letter points for V alone.
+- **5-coin letters are worth 10 points (was 8).**
+- **Shop odds, his table** (2 / 3 / 4 / 5 coins, percent): rounds 1–2 73/25/2/0 · 3–4 55/31/12/2 · 5–6 41/33/18/8 · 7–8 31/33/23/13 · 9–10 24/32/27/17 · 11+ 20/30/30/20. A 4-coin letter can turn up in round 1; a 5-coin letter from round 3.
+- **Starting tiles: A, E, I and O every game, and 4 consonants picked at random from the other 2-coin letters (D, L, N, R, S, T).** 6 choose 4 = 15 different starts. Both players start with the same eight tiles (how "15 different base game versions" was read; a start of one's own for each player would be a different rule).
+- **The round table in How to play has one row for each round** (rounds that shared numbers had shared a row; Robert: harder to follow).
+
+**How it is built.** `starters` in the tuning is now the fixed tiles and `randomStarters` how many more are picked; the pool is the cheapest tier's letters that are not fixed starters (`Tuning.randomStarterPool`, so it follows the letter table), and `GameEngine.startersFor` picks from the game's seed, once for both players. `Tuning.starterCount` is the number a player starts with. A scripted game names its own starting tiles (`GameEngine.newGame(starters:)`; `"starters"` in `tutorial.json` is A E I O R S T N, so the tutorial's draws LEARN, TONSIL and RETAIL still hold). After a Gold the computer still removes a consonant starter first. How to play has a "Starting tiles" section in Basics and the same facts under the letters table (`Strings.startingLetters`). In the title, R and D became the same colour side by side, so the D is a white starting tile like the O's (`Strings.titleStarterLetters`).
+
+**Simulated** with the measures of 3.27 and 3.28 (the field of all eight shop styles, 1,500 games a skill; buyers 500 games a skill; the study code was temporary, copies in the scratchpad folder `adopt`).
+
+| | Before (with Q) | Robert's table |
+|---|---|---|
+| Median game | 13 rounds (12–14) | 13 rounds (12–14) |
+| Big wins, of decided rounds | 43% | 44% |
+| Silvers per player / Golds a game | 4.3–4.4 / 1.10 | 4.1–4.2 / 0.99 |
+| Passes per player (casual / strong) | 0.32 / 0.29 | 0.39 / 0.33 |
+| Per draw, same rounds: 3- / 4- / 5-coin as multiples of 2-coin (target ×1.32 / ×1.76 / ×2.21) | ×1.31 / ×1.56 / ×0.93 | ×1.30 / ×2.08 / ×2.41 |
+| Points per coin, whole game, casual: 2- / 3- / 4- / 5-coin | 3.2 / 2.5 / 2.1 / 1.0 | 3.0 / 2.3 / 2.7 / 2.3 |
+| Best ÷ worst letter per coin | 11.4 | 1.5 |
+| Buyers of a 5-coin letter who make a Silver of it | 12% | 26% |
+| Only 2-coin letters v any letter | 45% | 47% |
+| Only 2- and 3-coin letters v any letter | 55% | 50% |
+| No 5-coin letters v any letter | 54% | 53% |
+| Wide v deep | 39–41% | 38% |
+| Strong v casual | 60–61% | 61% |
+
+- **The goal is met for the 4-coin letters and nearly for the 5-coin ones.** Skipping the 4- and 5-coin letters was a winning habit (55%) and is now even (50%). Skipping only the 5-coin letters is still slightly ahead (53%, noise about ±2): a 5-coin letter is forged less (26% of its buyers make a Silver, against 35% for 4-coin and 50% for 2-coin letters).
+- **Letters inside a tier** (per draw in the same rounds, as a share of the tier): 2-coin 92–108% (D 92%, N 94%, E 108%); 3-coin 95–104% (U 103%); 4-coin F, W and K 100%, Y 114%, **V 84%** (accepted); 5-coin X 108%, J 98%, Z 94%.
+- **U and D:** each fits its new tier. As 3.28 found for the swap, buying only 2-coin letters gains a little (45% → 47%), still below even.
+- **Passes rise a little** (0.32 → 0.39 a player for casual spellers). With the same table and the old fixed starting tiles they are 0.37 / 0.31, so most of the rise comes from the letters and odds (dear consonants are bought earlier and more often), little from the random starting tiles.
+- **Random starting tiles by themselves change nothing measurable:** against the same table with A E I O R S T N fixed, the game length, big wins, Silvers and Golds are the same, average scores in rounds 10–12 are 45.3 against 46.5, and wide v deep is 38% against 40% (noise ±2.5). They are for variety.
+- **Slightly fewer Silvers and Golds** (4.1–4.2 and 0.99, were 4.3–4.4 and 1.10): more of the shop is dear letters, which cost more per copy.
+- **An eager buyer of dear letters still loses** (always starts a 5-coin letter v never buys one: 38%; always starts a 4- or 5-coin letter v only 2- and 3-coin: 27%). Few letters still beats many (3.20).
+- **Shop styles and items:** patient 80% and focused 72% in the field (78% and 73% before); every item's holders win 52–59% (47–58% before). Nothing to act on.
+- **Limit, as in 3.28:** the computer finds words by search; people find J, X and Z harder, so to a person they are worth less than these figures.
+
+**Computer levels rated again** (`--levels`, 1,000 games per cell, about ±1.5; against weak / casual / strong / perfect spellers, then the next level): level 1 27% / 21% / 13% / 8%, next 35%; level 2 37% / 30% / 20% / 16%, next 32%; level 3 58% / 43% / 32% / 27%, next 24%; level 4 77% / 72% / 61% / 52%, next 21%; level 5 93% / 90% / 85% / 81%. The steps are as before (3.12; level 2 a little stronger against casual spellers, levels 4 and 5 a little weaker against perfect ones), so nothing was recalibrated.
 
 ## 4. Parameterization
 
@@ -920,7 +969,7 @@ Also measured, the same in every table: median game 13 rounds (middle half 12–
 ### 4.1 Gameplay: `assets/config/tuning.json` → `Tuning`
 - `Tuning.fromJson` with a default for every key; the engine takes a `Tuning` object and does no file IO.
 - App loads it with `rootBundle`; tools load it with `dart:io` and accept `--tuning <path>` and `--set key=value` overrides.
-- Contains: hand size (starting size, growth per Silver letter, maximum), shop size, min word length, no-repeat flag, starters, starting coins, reroll cost, stipend schedule, interest step, cap and coins per step (`interestPerStep`), loser bonus, starting HP, damage schedule, margin thresholds and their minimum lead in points (`marginMinDifference`, 3.7), length multipliers, max extra draw, the two sell refund rates (`sellRefundSameTurn`, `sellRefund`; 3.4), draft rounds and size, star table (value multiplier, slots), copies to fuse per star, rarity table (cost, base value, pool copies, letters), odds-by-round table, owned-letter weight, two shop switches: `favourFromNextTurn` and `topStarLeavesShop` (3.4), and `topStarRemovesStarter` (3.4, 3.14); `oneOfEachItemPerTile` (3.8); the item for sale, `shopItemFromRound` (0 = none) and `shopItemCost` (3.15); `vowels`, the letters items count as vowels (3.8).
+- Contains: hand size (starting size, growth per Silver letter, maximum), shop size, min word length, no-repeat flag, starters (the fixed ones, and how many more are picked at random: `randomStarters`), starting coins, reroll cost, stipend schedule, interest step, cap and coins per step (`interestPerStep`), loser bonus, starting HP, damage schedule, margin thresholds and their minimum lead in points (`marginMinDifference`, 3.7), length multipliers, max extra draw, the two sell refund rates (`sellRefundSameTurn`, `sellRefund`; 3.4), draft rounds and size, star table (value multiplier, slots), copies to fuse per star, rarity table (cost, base value, pool copies, letters), odds-by-round table, owned-letter weight, two shop switches: `favourFromNextTurn` and `topStarLeavesShop` (3.4), and `topStarRemovesStarter` (3.4, 3.14); `oneOfEachItemPerTile` (3.8); the item for sale, `shopItemFromRound` (0 = none) and `shopItemCost` (3.15); `vowels`, the letters items count as vowels (3.8).
 
 ### 4.2 Content: `assets/config/items.json`
 Each item: `id`, `effect` (one of a fixed set of effect kinds implemented in code), `params` (its numbers), `enabled`. New items of an existing kind need only JSON; a new kind needs code plus one registry entry.
@@ -956,7 +1005,7 @@ Game title, star names, item names and text, button labels, the How to play text
 - No sign without its meaning (tester feedback, December 2026): never a bare "+2" or "×2". Say what is added to or multiplied, and say "coins" where a number is coins. Item texts are full sentences (3.8).
 - Spell out a short form the first time: "Health Points (HP)" (`Strings.hpLong`) in How to play and the tutorial, HP after that. When a number changes, give both: "from 5 to 6 tiles", "6 tiles instead of 5".
 
-**Name:** Forgeword (Robert, December 2026: words forged like metal, and a play on "foreword"; it matches "forge", the game's word for making a Silver or Gold). It was Type Foundry, then LexiCast (lexicon + casting metal type), which Robert never loved. The Dart package (`type_foundry`), the repo, the web address (`rlwoolz.github.io/type-foundry/`) and the saved-game and settings keys (`flutter.type_foundry.*`) keep the old name, so Home Screen links, saved games and settings carry over. The name appears in `Strings.gameTitle` (also the title tiles), `web/index.html`, `web/manifest.json` and the Android label. The title tiles show the two O's as white starting tiles (`Strings.titleStarterLetters`), so no two tiles of one colour sit side by side: F and W blue (rare), R and E beige (common), G and D green (uncommon). The Home Screen icon and favicon are an F tile in the rare colour with its value 5, drawn by `tool/make_icons.ps1` (letter, value and colour are parameters; run it again after a rename).
+**Name:** Forgeword (Robert, December 2026: words forged like metal, and a play on "foreword"; it matches "forge", the game's word for making a Silver or Gold). It was Type Foundry, then LexiCast (lexicon + casting metal type), which Robert never loved. The Dart package (`type_foundry`), the repo, the web address (`rlwoolz.github.io/type-foundry/`) and the saved-game and settings keys (`flutter.type_foundry.*`) keep the old name, so Home Screen links, saved games and settings carry over. The name appears in `Strings.gameTitle` (also the title tiles), `web/index.html`, `web/manifest.json` and the Android label. The title tiles show the two O's and the D as white starting tiles (`Strings.titleStarterLetters`), so no two tiles of one colour sit side by side: F and W blue (rare), R and E beige (common), G green (uncommon). (The D was green until it became a 2-coin letter next to the R, 6 December 2026, 3.29.) The Home Screen icon and favicon are an F tile in the rare colour with its value 5, drawn by `tool/make_icons.ps1` (letter, value and colour are parameters; run it again after a rename).
 
 ### 4.5 Enforcement
 - `test/engine/engine_purity_test.dart`: no Flutter, Material or IO imports in `lib/engine`.
@@ -974,7 +1023,7 @@ Game title, star names, item names and text, button labels, the How to play text
 - **How to play** (Robert, 6 December 2026: lookup tables in How to play, and a review of its structure, layout, simplicity and clarity). The rules are five chapters (`HelpChapter` in `lib/ui/strings.dart`): Basics, Shop, Silver and Gold, Words and HP, Items. A row of buttons under the heading picks one, and only its sections show, so no page is long; a new chapter starts at its top. The heading, Play the tutorial, the chapter buttons and Back stay in place while the chapter scrolls. Changes to the text in the review: a new section "A round" (the order of a round in a few sentences) right after "The game"; the long forging section split into "Forging Silver and Gold tiles", "Letters you own" and "Removing a starting tile"; the big-win rule in its own section; "Spelling your word" says what Pass does; the supply section gives the range of copies ("8 to 11 copies of each letter") in place of a list by price, and the Losing HP section three numbers in place of a list by round, because the tables now hold the lists.
   - **Lookup tables** (`lib/ui/widgets/help_tables.dart`): a section may name tables (`HelpSection.tables`, `HelpTable.letters`, `.rounds`, `.items`), each shown under its text as an underlined link in the highlight colour ("See all letters", "See the round table", "See all items"). A link opens a `GameDialog` as wide as the tile panels with one Close button; its content scrolls on a short screen. Every number comes from the tuning and every item from items.json (only enabled items), so the tables follow any change.
     - *All letters*: one row per price, with the letters as small tiles (size `helpTile`) in their rarity colours, the price, the points and the copies of each in the shared supply. Notes: what "copies of each" means, the starting tiles (1 point, not for sale, not in the supply), and what a Silver and a Gold multiply by. Linked from "Buying letters" and "The shared supply of letters".
-    - *Round by round* (`roundsRows`): the round, the coins each player receives after it, the HP its loser loses, and the share of shop letters of each price in percent (`Tuning.shopPercentForRound`). Rounds with the same numbers share a row ("1 to 2", "5 to 6"); the last row is the first round after every schedule has run out, "13 and later", with "from 18" HP while the loss keeps growing. Notes: interest and the loser's coins are extra; big wins cost extra HP; what the percent columns mean. Linked from "Reroll and Lock shop", "Losing HP" and "Coins".
+    - *Round by round* (`roundsRows`): the round, the coins each player receives after it, the HP its loser loses, and the share of shop letters of each price in percent (`Tuning.shopPercentForRound`). One row for each round (Robert, 6 December 2026: rounds with the same numbers had shared a row, "1 to 2", which was more compact but harder to follow); the last row is the first round after every schedule has run out, "13 and later", with "from 18" HP while the loss keeps growing. Notes: interest and the loser's coins are extra; big wins cost extra HP; what the percent columns mean. Linked from "Reroll and Lock shop", "Losing HP" and "Coins".
     - *All items*: each item's picture, name and full text (`Strings.itemText`, the same sentences as the item card), A to Z by name (`itemsByName`; Robert, 6 December 2026), so a player can find an item by its name. Linked from "Getting items".
     - The tables are a `Table` in the dialogs' text size with a muted header row and a thin `divider` line between rows; the round table's first column is as wide as its longest label and the numbers share the rest.
 - **Portrait:** the game is landscape only. In portrait, `OrientationGate` (`lib/ui/widgets/orientation_gate.dart`) covers the game with "Turn your device sideways to play". The game stays in place under the message (hidden, laid out at the landscape size, taking no taps, animations paused), so turning to portrait and back loses nothing: the tutorial, the screen in view, a word being spelled and an open dialog stay as they were. The turn timer keeps counting meanwhile. Before December 2026 the message replaced the game, so a turn to portrait restarted the app at the title screen and lost the tutorial (Robert found this on the iPad).
@@ -993,7 +1042,7 @@ Game title, star names, item names and text, button labels, the How to play text
 - **Spelling screen:** the word row has one place for each tile in the hand (Robert, December 2026: it had one more than the tile draw since M1, left from when a Magnet could add a tile, so 6 places for 5 tiles). A Swap a tile button appears when Blotter gave swaps; tap it, then a hand tile. Under a valid word's score, a smaller line says how the score is worked out (3.6); the line keeps its place when empty, so the hand does not move. **Typing** (Robert, December 2026: for players on a computer; only because Flutter supports it directly): with a keyboard, a letter key adds the first tile in the hand, left to right, that shows the letter (else one an item lets play as it), and Backspace takes back the word's last tile (held down, it repeats). Enter plays the word if it is valid, as Play word does (Robert, December 2026); it does nothing otherwise, and nothing on the next screen. A `Focus` round the screen gets the keys (`TurnScreen._onKey`, `GameController.typeLetter`, `takeBackLast` and `playIfValid`). Keys with Ctrl, Alt or Cmd are left to the browser; letters and Backspace do nothing while swapping a tile or attaching an item, and no key acts while a question is open. In the tutorial a key acts only where a tap would: letters and Backspace while the step points at the tiles (`spell.area`), Enter while it points at Play word (`spell.play` or `spell.buttons`), never while a step waits for Next; any key during a hidden step. **Enter on the showdown** (Robert, December 2026) does what Next round (or See result) does, once that button shows; while the words are still being scored it does nothing, so the Enter that played a word cannot skip the reveal. Shared helpers: `widgets/keys.dart` (`modifierHeld`, `isEnterPress`) and `TutorialLayer.keyAllowed`. Touch is unchanged, and no on-screen keyboard opens on the iPad. How to play's "Spelling your word" says so in one line.
 - **Showdown** shows each player's income under the result. Tiles show the letter played and, once lit, the value they scored with items; the column after the word shows word bonuses and multipliers ("+2 ×1.5"); a line under the word says what the items did (Lucky hits, coins, next-turn effects). Tile-level item steps are in the breakdown but are not revealed one by one: the tile lights with its final value. It waits for Next round. **After the reveal, tapping a tile explains it** (Robert, December 2026), under the result: "Silver E scored 12" / "letter 2 × 3 for Silver = 6, Double Strike ×2, = 12", plus what its items did to the word ("Capital: word ×1.5") and a Lucky that missed. Only the tapped tile stays highlighted; hover or hold still shows the item card.
 - **Animations** (M5, `lib/ui/widgets/motion.dart`): `Appear` (flip, pop or fade in once, optionally staggered), `Bump` (swell or shake when a value changes), `Burst` (the flare of a forged tile), `FloatUp` (rising "+points"), `AfterFirstFrame` (skip entrances for what is already there when a screen opens). Where they are used:
-  - Title: the title tiles are dealt in one by one. E, A and T are white starting tiles (Robert, December 2026: more variety, and no two tiles of one colour side by side; `Strings.titleStarterLetters`, kept next to the title so a rename changes both; `test/strings_test.dart` checks the neighbours). The others show their letter's rarity colour and value.
+  - Title: the title tiles are dealt in one by one. Some are white starting tiles (in Forgeword the two O's and the D; in LexiCast they were E, A and T. Robert, December 2026: more variety, and no two tiles of one colour side by side; `Strings.titleStarterLetters`, kept next to the title so a rename changes both; `test/strings_test.dart` checks the neighbours). The others show their letter's rarity colour and value.
   - Every screen change in a game fades in from the table. Only the new screen is drawn, so the next player never glimpses the last one's tiles.
   - Shop: offers turn over left to right on every refill and reroll. A bought tile pops in, a forged tile flares (gold glow and swell), and the coin count bumps.
   - Spelling: the hand is dealt in one by one; Shuffle deals it again; a tile placed in the word or returned pops.

@@ -80,20 +80,25 @@ class GameEngine {
 
   /// [botLevels] gives, per player, the computer's difficulty if the
   /// computer plays them (null or missing: a person). [startingPlayer]
-  /// fixes who goes first (else a coin toss).
+  /// fixes who goes first (else a coin toss). [starters] fixes the starting
+  /// tiles (a scripted game); else they are [Tuning.starters] plus
+  /// [Tuning.randomStarters] letters picked by chance, the same for every
+  /// player.
   static GameState newGame({
     required Tuning tuning,
     required int seed,
     required List<String> names,
     List<int?> botLevels = const [],
     int? startingPlayer,
+    List<String>? starters,
   }) {
     final rng = Rng(seed);
+    final letters = starters ?? startersFor(tuning, rng);
     var nextId = 0;
     final players = <PlayerState>[];
     for (var i = 0; i < names.length; i++) {
       final bag = [
-        for (final letter in tuning.starters)
+        for (final letter in letters)
           Tile(id: nextId++, letter: letter, kind: TileKind.starter),
       ];
       rng.shuffle(bag);
@@ -120,6 +125,21 @@ class GameEngine {
       nextTileId: nextId,
       pool: Pool.full(tuning),
     );
+  }
+
+  /// The starting tiles of one game: [Tuning.starters], then
+  /// [Tuning.randomStarters] different letters of
+  /// [Tuning.randomStarterPool] picked with [rng], in the pool's order.
+  static List<String> startersFor(Tuning tuning, Rng rng) {
+    final pool = tuning.randomStarterPool;
+    final picked = List.of(pool);
+    rng.shuffle(picked);
+    final chosen = picked.take(tuning.randomStarters).toSet();
+    return [
+      ...tuning.starters,
+      for (final letter in pool)
+        if (chosen.contains(letter)) letter,
+    ];
   }
 
   // ---------------------------------------------------------------- turn

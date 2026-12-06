@@ -210,7 +210,7 @@ void main() {
     Finder keyed(String prefix) => find.byWidgetPredicate((w) =>
         w.key is ValueKey<String> &&
         (w.key! as ValueKey<String>).value.startsWith(prefix));
-    final starters = assets.tuning.starters.length;
+    final starters = assets.tuning.starterCount;
     expect(keyed('shop-'), findsNWidgets(assets.tuning.shopSize));
     expect(keyed('owned-'), findsNothing);
     // The coin total sits level with the tops of the price coins, which
@@ -735,16 +735,19 @@ void main() {
     }
     await close();
 
-    // Round by round: rounds with the same numbers share a line.
+    // Round by round: one line for each round, the last for every later
+    // round.
     final rows = roundsRows(t);
     expect([for (final r in rows) Strings.roundsLabel(r.from, r.to)], [
-      '1 to 2', '3', '4', '5 to 6', '7 to 8', '9', '10', '11 to 12',
+      '1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12',
       '13 and later', //
     ]);
-    expect([for (final r in rows) r.coins], [4, 4, 5, 5, 6, 6, 7, 7, 7]);
-    expect([for (final r in rows) r.damage], [6, 6, 9, 9, 12, 12, 15, 15, 18]);
-    expect(rows.first.odds, [75, 25, 0, 0]);
-    expect(rows.last.odds, [20, 30, 32, 18]);
+    expect([for (final r in rows) r.coins],
+        [4, 4, 4, 5, 5, 5, 6, 6, 6, 7, 7, 7, 7]);
+    expect([for (final r in rows) r.damage],
+        [6, 6, 6, 9, 9, 9, 12, 12, 12, 15, 15, 15, 18]);
+    expect(rows.first.odds, [73, 25, 2, 0]);
+    expect(rows.last.odds, [20, 30, 30, 20]);
     await openTable(HelpTable.rounds);
     for (final h in Strings.roundsTableHeaders(t)) {
       expect(find.text(h), findsOneWidget);
@@ -753,7 +756,7 @@ void main() {
       expect(find.text(Strings.roundsLabel(r.from, r.to)), findsWidgets);
     }
     expect(find.text(Strings.fromAmount(rows.last.damage)), findsOneWidget);
-    expect(find.text(Strings.percent(75)), findsOneWidget);
+    expect(find.text(Strings.percent(73)), findsNWidgets(2));
     await close();
 
     // Every item, with its name and what it does.
@@ -1319,7 +1322,7 @@ void main() {
         .single;
     expect(silver.letter, offer.letter);
     expect(silver.dimmed, isFalse);
-    expect(_keyed('bag-'), findsNWidgets(assets.tuning.starters.length + 1));
+    expect(_keyed('bag-'), findsNWidgets(assets.tuning.starterCount + 1));
   });
 
   testWidgets('the Drawn row holds the tiles already drawn, none dimmed',
@@ -1632,7 +1635,7 @@ void main() {
     await tester.pump();
     expect(find.text(Strings.upgradeHeading), findsNothing);
     // The taps only closed the reveal: the shop is as it was.
-    expect(_keyed('bag-'), findsNWidgets(assets.tuning.starters.length + 1));
+    expect(_keyed('bag-'), findsNWidgets(assets.tuning.starterCount + 1));
     await tester.pumpAndSettle();
   });
 

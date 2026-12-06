@@ -108,10 +108,10 @@ void main() {
       final e = inShop();
       final p = e.state.activePlayer;
       expect(p.ownedShopLetters, isEmpty); // only starters so far
-      p.bag.add(lead(e, 'Q'));
+      p.bag.add(lead(e, 'Z'));
       p.discard.add(lead(e, 'K', star: 1));
-      expect(p.ownedShopLetters, {'Q', 'K'});
-      expect(p.ownedTiles.length, e.t.starters.length + 2);
+      expect(p.ownedShopLetters, {'Z', 'K'});
+      expect(p.ownedTiles.length, e.t.starterCount + 2);
     });
 
     test('letters the player owns are favoured by ownedLetterWeight', () {
@@ -178,8 +178,8 @@ void main() {
       final e = newEngine(tuning: t);
       e.beginTurn();
       final p = e.state.activePlayer;
-      p.bag.add(lead(e, 'Q'));
-      expect(e.shopFavoured(p), {'Q'});
+      p.bag.add(lead(e, 'Z'));
+      expect(e.shopFavoured(p), {'Z'});
     });
 
     test('a letter owned at the top star is no longer offered', () {
@@ -294,11 +294,11 @@ void main() {
 
       final e2 = inShop();
       final p = e2.state.activePlayer;
-      for (final l in ['Q', 'Z', 'X', 'J', 'K', 'W', 'V', 'Y']) {
+      for (final l in ['F', 'Z', 'X', 'J', 'K', 'W', 'V', 'Y']) {
         offer(e2, l);
         expect(e2.buy(0), isNull);
       }
-      expect(p.bag.length, e2.t.starters.length + 8);
+      expect(p.bag.length, e2.t.starterCount + 8);
       // The last one bought is on top.
       expect(p.bag.first.letter, 'Y');
     });
@@ -309,10 +309,10 @@ void main() {
       final me = e.state.active;
       final json = jsonDecode(jsonEncode(e.state.toJson())) as Map<String, dynamic>;
       final player = (json['players'] as List)[me] as Map<String, dynamic>;
-      player['bench'] = [lead(e, 'Q').toJson()];
+      player['bench'] = [lead(e, 'Z').toJson()];
       final p = GameState.fromJson(json).players[me];
-      expect(p.bag.first.letter, 'Q');
-      expect(p.bag.length, e.t.starters.length + 1);
+      expect(p.bag.first.letter, 'Z');
+      expect(p.bag.length, e.t.starterCount + 1);
     });
   });
 
@@ -537,7 +537,7 @@ void main() {
       final e = inShop();
       final me = e.state.active;
       final p = e.state.activePlayer;
-      final all = e.t.starters.length;
+      final all = e.t.starterCount;
       expect(p.tilesLeft, all);
       expect(p.bagRefilled, isFalse);
       e.endShop();

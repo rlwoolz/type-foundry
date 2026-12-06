@@ -169,14 +169,14 @@ class LettersTable extends StatelessWidget {
   }
 }
 
-/// One line of [RoundsTable]: the rounds from [from] to [to] (null: and
-/// every later round), which share these numbers.
+/// One line of [RoundsTable]: round [from], or with [to] null that round
+/// and every later one.
 typedef RoundsRow = ({int from, int? to, int coins, int damage, List<int> odds});
 
-/// The numbers that change with the round, with rounds that share them on
-/// one line: coins received, HP the loser loses, and the share of shop
-/// letters of each rarity (in percent). The last line stands for every
-/// later round.
+/// The numbers that change with the round, one line for each round (easier
+/// to follow than rounds that share a line): coins received, HP the loser
+/// loses, and the share of shop letters of each rarity (in percent). The
+/// last line stands for every later round.
 List<RoundsRow> roundsRows(Tuning t) {
   // The first round after every schedule has run out.
   final last = [
@@ -185,33 +185,16 @@ List<RoundsRow> roundsRows(Tuning t) {
         t.shopOdds.last.fromRound,
       ].reduce((a, b) => a > b ? a : b) +
       (t.damageGrowthAfterSchedule > 0 ? 1 : 0);
-  final rows = <RoundsRow>[];
-  for (var r = 1; r <= last; r++) {
-    final row = (
-      from: r,
-      to: r == last ? null : r,
-      coins: t.stipendForRound(r),
-      damage: t.damageForRound(r),
-      odds: t.shopPercentForRound(r),
-    );
-    final before = rows.isEmpty ? null : rows.last;
-    final same = before != null &&
-        before.coins == row.coins &&
-        before.damage == row.damage &&
-        '${before.odds}' == '${row.odds}';
-    if (same) {
-      rows[rows.length - 1] = (
-        from: before.from,
-        to: row.to,
-        coins: row.coins,
-        damage: row.damage,
-        odds: row.odds,
-      );
-    } else {
-      rows.add(row);
-    }
-  }
-  return rows;
+  return [
+    for (var r = 1; r <= last; r++)
+      (
+        from: r,
+        to: r == last ? null : r,
+        coins: t.stipendForRound(r),
+        damage: t.damageForRound(r),
+        odds: t.shopPercentForRound(r),
+      ),
+  ];
 }
 
 /// Round by round: coins, HP lost and how often the shop offers a letter

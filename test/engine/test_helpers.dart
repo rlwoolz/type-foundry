@@ -39,12 +39,17 @@ List<ItemDef> loadItems({bool all = false}) {
       : parseItems(json);
 }
 
-/// A new game. Without [items] there are no drafts.
+/// The starting tiles of the tests' games, so that the words they spell
+/// do not depend on chance.
+const testStarters = ['A', 'E', 'I', 'O', 'R', 'S', 'T', 'N'];
+
+/// A new game with [testStarters]. Without [items] there are no drafts.
 GameEngine newEngine({int seed = 42, Tuning? tuning, List<ItemDef>? items}) {
   final state = GameEngine.newGame(
     tuning: tuning ?? loadTuning(),
     seed: seed,
     names: const ['Ann', 'Bob'],
+    starters: testStarters,
   );
   return GameEngine(state,
       dictionary: loadDictionary(), items: items ?? const []);

@@ -119,10 +119,15 @@ class TutorialScript extends GameScript {
   TutorialScript({
     required this.seed,
     required this.computerLevel,
+    required this.starters,
     required this.rounds,
   });
 
   final int seed;
+
+  /// Both players' starting tiles (the script's draws name them, so chance
+  /// does not pick them).
+  final List<String> starters;
 
   /// The computer's level, for the rounds it plays itself.
   final int computerLevel;
@@ -140,6 +145,7 @@ class TutorialScript extends GameScript {
     return TutorialScript(
       seed: j['seed'] as int,
       computerLevel: j['computerLevel'] as int,
+      starters: ScriptedRound._letters(j['starters'])!,
       rounds: {for (final r in rounds) r.round: r},
     );
   }

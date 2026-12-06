@@ -38,6 +38,7 @@ void main() {
       names: const ['Ann', 'Pip'],
       botLevels: [null, script.computerLevel],
       startingPlayer: me,
+      starters: script.starters,
     );
     return GameEngine(state,
         dictionary: loadDictionary(), items: loadItems());

@@ -18,7 +18,14 @@ void main() {
     expect(t.maxHandSize, 10);
     expect(t.startingHp, 100);
     expect(t.rarities.map((r) => r.id), ['common', 'uncommon', 'rare', 'epic']);
-    expect(t.rarities.expand((r) => r.letters.split('')).toSet().length, 26);
+    // Every letter but Q, which is not in the game.
+    final letters = t.rarities.expand((r) => r.letters.split('')).toSet();
+    expect(letters.length, 25);
+    expect(letters, isNot(contains('Q')));
+    expect(t.starters, ['A', 'E', 'I', 'O']);
+    expect(t.randomStarters, 4);
+    expect(t.randomStarterPool, ['D', 'N', 'R', 'T', 'L', 'S']);
+    expect(t.starterCount, 8);
   });
 
   test('empty JSON falls back to defaults that equal tuning.json', () {
@@ -96,9 +103,9 @@ void main() {
     expect(t.handSizeFor(9), 10);
     expect(t.maxTilesInHand, 10);
     expect(t.maxDraw, 10);
-    expect(t.shopWeightsForRound(1), [75, 25, 0, 0]);
-    expect(t.shopWeightsForRound(4), [60, 30, 10, 0]);
-    expect(t.shopWeightsForRound(20), [20, 30, 32, 18]);
+    expect(t.shopWeightsForRound(1), [73, 25, 2, 0]);
+    expect(t.shopWeightsForRound(4), [55, 31, 12, 2]);
+    expect(t.shopWeightsForRound(20), [20, 30, 30, 20]);
     expect(t.rarityIndexOf('z'), 3);
     expect(t.rarityIndexOf('E'), 0);
   });

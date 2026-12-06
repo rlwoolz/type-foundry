@@ -1,6 +1,7 @@
 {
   "seed": 20261204,
   "computerLevel": 1,
+  "starters": ["A", "E", "I", "O", "R", "S", "T", "N"],
 
   "rounds": [
     {

@@ -109,6 +109,7 @@ class Tuning {
     required this.minWordLength,
     required this.noRepeatWords,
     required this.starters,
+    required this.randomStarters,
     required this.starterValue,
     required this.startingCoins,
     required this.rerollCost,
@@ -156,8 +157,30 @@ class Tuning {
   final int minWordLength;
   final bool noRepeatWords;
 
+  /// The starting tiles every game has (the vowels).
   final List<String> starters;
+
+  /// More starting tiles, picked at random for each game from
+  /// [randomStarterPool]: different letters, the same ones for every
+  /// player. 0: every game starts with [starters] alone.
+  final int randomStarters;
   final int starterValue;
+
+  /// The letters the random starting tiles are picked from: the cheapest
+  /// shop letters that are not among [starters], in the shop's order.
+  List<String> get randomStarterPool => rarities.isEmpty
+      ? const []
+      : [
+          for (final letter in rarities.first.letters.split(''))
+            if (!starters.contains(letter)) letter,
+        ];
+
+  /// How many starting tiles a player begins with.
+  int get starterCount =>
+      starters.length +
+      (randomStarters < randomStarterPool.length
+          ? randomStarters
+          : randomStarterPool.length);
 
   final int startingCoins;
   final int rerollCost;
@@ -257,7 +280,8 @@ class Tuning {
     'shopSize': 5,
     'minWordLength': 3,
     'noRepeatWords': false,
-    'starters': ['A', 'E', 'I', 'O', 'R', 'S', 'T', 'N'],
+    'starters': ['A', 'E', 'I', 'O'],
+    'randomStarters': 4,
     'starterValue': 1,
     'startingCoins': 6,
     'rerollCost': 2,
@@ -306,18 +330,18 @@ class Tuning {
       {'valueMultiplier': 6, 'itemSlots': 3},
     ],
     'rarities': [
-      {'id': 'common', 'cost': 2, 'baseValue': 2, 'poolCopies': 11, 'letters': 'EAIOUNRTLS'},
-      {'id': 'uncommon', 'cost': 3, 'baseValue': 3, 'poolCopies': 10, 'letters': 'DGBCMPH'},
-      {'id': 'rare', 'cost': 4, 'baseValue': 5, 'poolCopies': 9, 'letters': 'FWYVK'},
-      {'id': 'epic', 'cost': 5, 'baseValue': 8, 'poolCopies': 8, 'letters': 'JXQZ'},
+      {'id': 'common', 'cost': 2, 'baseValue': 2, 'poolCopies': 11, 'letters': 'EAIODNRTLS'},
+      {'id': 'uncommon', 'cost': 3, 'baseValue': 3, 'poolCopies': 10, 'letters': 'UGBCMPH'},
+      {'id': 'rare', 'cost': 4, 'baseValue': 6, 'poolCopies': 9, 'letters': 'FWYVK'},
+      {'id': 'epic', 'cost': 5, 'baseValue': 10, 'poolCopies': 8, 'letters': 'JXZ'},
     ],
     'shopOdds': [
-      {'fromRound': 1, 'weights': [75, 25, 0, 0]},
-      {'fromRound': 3, 'weights': [60, 30, 10, 0]},
-      {'fromRound': 5, 'weights': [45, 35, 17, 3]},
-      {'fromRound': 7, 'weights': [35, 35, 22, 8]},
-      {'fromRound': 9, 'weights': [25, 35, 28, 12]},
-      {'fromRound': 11, 'weights': [20, 30, 32, 18]},
+      {'fromRound': 1, 'weights': [73, 25, 2, 0]},
+      {'fromRound': 3, 'weights': [55, 31, 12, 2]},
+      {'fromRound': 5, 'weights': [41, 33, 18, 8]},
+      {'fromRound': 7, 'weights': [31, 33, 23, 13]},
+      {'fromRound': 9, 'weights': [24, 32, 27, 17]},
+      {'fromRound': 11, 'weights': [20, 30, 30, 20]},
     ],
   };
 
@@ -350,6 +374,7 @@ class Tuning {
       minWordLength: i('minWordLength'),
       noRepeatWords: v('noRepeatWords') as bool,
       starters: (v('starters') as List).map((e) => (e as String).toUpperCase()).toList(),
+      randomStarters: i('randomStarters'),
       starterValue: i('starterValue'),
       startingCoins: i('startingCoins'),
       rerollCost: i('rerollCost'),
@@ -400,6 +425,7 @@ class Tuning {
         'minWordLength': minWordLength,
         'noRepeatWords': noRepeatWords,
         'starters': starters,
+        'randomStarters': randomStarters,
         'starterValue': starterValue,
         'startingCoins': startingCoins,
         'rerollCost': rerollCost,

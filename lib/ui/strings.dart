@@ -39,7 +39,7 @@ abstract final class Strings {
   /// Letters of [gameTitle] drawn as white starting tiles on the title
   /// screen, so no two tiles of one colour sit side by side. Keep in step
   /// with the title when renaming.
-  static const titleStarterLetters = 'O';
+  static const titleStarterLetters = 'OD';
   static const tagline = 'A word duel for two';
 
   /// Display names for star index 0, 1, 2.
@@ -395,15 +395,26 @@ abstract final class Strings {
   static List<String> lettersTableNotes(Tuning t) => [
         'Copies of each: how many tiles of each letter the shared supply '
             'holds for both players.',
-        'Your ${t.starters.length} starting tiles (${t.starters.join(', ')}) '
-            'score ${pointCount(t.starterValue)} each. The shop does not '
-            'sell them, and they are not part of the supply.',
+        'Your ${t.starterCount} starting tiles score '
+            '${pointCount(t.starterValue)} each. ${startingLetters(t)} The '
+            'shop does not sell starting tiles, and they are not part of '
+            'the supply.',
         if (t.stars.length > 2)
           'A ${starName(1)} tile scores '
               '${number(t.stars[1].valueMultiplier)} times as many points '
               'as its letter, and a ${starName(2)} tile '
               '${number(t.stars[2].valueMultiplier)} times as many.',
       ];
+
+  /// Which letters the starting tiles are: the ones every game has, and
+  /// the ones picked by chance (A to Z).
+  static String startingLetters(Tuning t) {
+    final random = t.starterCount - t.starters.length;
+    if (random <= 0) return 'They are ${listAnd(t.starters)}.';
+    final pool = [...t.randomStarterPool]..sort();
+    return 'Every game has ${listAnd(t.starters)}. The other $random are '
+        'picked at random for each game from ${listAnd(pool)}.';
+  }
 
   static List<String> roundsTableHeaders(Tuning t) => [
         'Round',
@@ -482,6 +493,13 @@ abstract final class Strings {
             'the two words. The player whose word scores less loses HP. '
             'Then both players receive coins for the next round.',
       ),
+      HelpSection(
+        heading: 'Starting tiles',
+        body: 'Each player starts with ${t.starterCount} starting tiles in '
+            'their bag. ${startingLetters(t)} Both players start with the '
+            'same tiles. A starting tile scores '
+            '${pointCount(t.starterValue)}.',
+      ),
       const HelpSection(
         heading: 'Two players',
         body: 'Pass the device when the screen tells you to. $noPeeking',
@@ -518,7 +536,7 @@ abstract final class Strings {
       ),
       HelpSection(
         heading: 'Your bag',
-        body: 'Your bag holds every tile you own: your ${t.starters.length} '
+        body: 'Your bag holds every tile you own: your ${t.starterCount} '
             'starting tiles and the tiles you buy. Each turn, you draw your '
             'hand from the top of your bag. A tile you buy goes on top of '
             'your bag, so you draw it this turn. After your turn, the tiles '
@@ -1106,7 +1124,7 @@ abstract final class Strings {
           'you for later rounds.',
       'buyFirst' => 'Tap the L to buy it.',
       'bag' => 'You bought the L, so it is now in your bag. The $bagRow row '
-          'shows the tiles in your bag: your ${t.starters.length} starting tiles, '
+          'shows the tiles in your bag: your ${t.starterCount} starting tiles, '
           'which score ${t.starterValue} '
           '${plural(t.starterValue, 'point', 'points')} each, and your new '
           'L. Each turn, you draw your hand from your bag. You always draw '

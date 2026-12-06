@@ -112,7 +112,7 @@ void main() {
 
     test('Arrow multiplies the tile to its right, after that tile\'s own items',
         () {
-      // A(2) with Arrow, K(5) with Double Strike, T(2) with Arrow (last).
+      // A(2) with Arrow, K(6) with Double Strike, T(2) with Arrow (last).
       final tiles = [
         _tile('A', t, items: ['arrow']),
         _tile('K', t, items: ['double_strike']),
@@ -121,7 +121,7 @@ void main() {
       final b = scoreWord(tiles, 'AKT', t, items: book);
       final arrow = book['arrow']!.number('factor');
       final ds = book['double_strike']!.number('factor');
-      expect(b.tileValues, [2, 5 * ds * arrow, 2]);
+      expect(b.tileValues, [2, 6 * ds * arrow, 2]);
       final kSteps = b.steps.where((s) => s.tileIndex == 1).toList();
       expect([for (final s in kSteps) s.itemId], ['double_strike', 'arrow', null]);
       // The Arrow on the last letter has nothing to its right.
@@ -162,9 +162,9 @@ void main() {
           enabled: true);
       final defs = {...book, 'sure': always};
       final tiles = [_tile('K', t, items: ['sure']), _tile('A', t), _tile('T', t)];
-      expect(scoreWord(tiles, 'KAT', t, items: defs).total, 5 + 2 + 2);
+      expect(scoreWord(tiles, 'KAT', t, items: defs).total, 6 + 2 + 2);
       expect(scoreWord(tiles, 'KAT', t, items: defs, rng: Rng(1)).total,
-          5 * 3 + 2 + 2);
+          6 * 3 + 2 + 2);
       expect(hasChanceItems(tiles, defs), isTrue);
     });
 
@@ -176,7 +176,7 @@ void main() {
       var hits = 0;
       for (var i = 0; i < n; i++) {
         final b = scoreWord(tiles, 'KAT', t, items: book, rng: rng);
-        if (b.tileValues.first != 5) hits++;
+        if (b.tileValues.first != 6) hits++;
       }
       expect(hits / n, closeTo(1 / d.number('oneIn'), 0.03));
     });
@@ -202,7 +202,7 @@ void main() {
       expect(scoreWord(eel, 'EEL', t, items: book).tileValues, [2 * x, 2, 2]);
       // E with Twin, L, K: no pair.
       final elk = [_tile('E', t, items: ['twin']), _tile('L', t), _tile('K', t)];
-      expect(scoreWord(elk, 'ELK', t, items: book).total, 2 + 2 + 5);
+      expect(scoreWord(elk, 'ELK', t, items: book).total, 2 + 2 + 6);
       // A starter counts as the other copy.
       final tee = [
         _tile('T', t),
@@ -223,8 +223,8 @@ void main() {
       expect(scoreWord(tiles('EEL', 'ditto'), 'EEL', t, items: book).total,
           (6 * ditto).round());
       // No pair, no bonus.
-      expect(scoreWord(tiles('ELK', 'pair'), 'ELK', t, items: book).total, 9);
-      expect(scoreWord(tiles('ELK', 'ditto'), 'ELK', t, items: book).total, 9);
+      expect(scoreWord(tiles('ELK', 'pair'), 'ELK', t, items: book).total, 10);
+      expect(scoreWord(tiles('ELK', 'ditto'), 'ELK', t, items: book).total, 10);
     });
 
     test('Bridge multiplies a tile with a vowel on each side', () {
@@ -253,17 +253,17 @@ void main() {
     });
 
     test('Mirror adds the value of its best neighbour, before items', () {
-      // A(2) with Mirror between K(5, with Double Strike) and T(2).
+      // A(2) with Mirror between K(6, with Double Strike) and T(2).
       final tiles = [
         _tile('K', t, items: ['double_strike']),
         _tile('A', t, items: ['mirror']),
         _tile('T', t),
       ];
       final b = scoreWord(tiles, 'KAT', t, items: book);
-      expect(b.tileValues[1], 2 + 5);
+      expect(b.tileValues[1], 2 + 6);
       final step = b.steps.firstWhere((s) => s.itemId == 'mirror');
       expect([step.kind, step.amount, step.tileIndex],
-          [ScoreStepKind.tileFlat, 5, 1]);
+          [ScoreStepKind.tileFlat, 6, 1]);
       // On the best tile it adds the better neighbour's value too, and the
       // tile's own multipliers multiply the sum.
       final top = [
@@ -271,7 +271,7 @@ void main() {
         _tile('A', t),
         _tile('T', t),
       ];
-      expect(scoreWord(top, 'KAT', t, items: book).tileValues[0], (5 + 2) * 2);
+      expect(scoreWord(top, 'KAT', t, items: book).tileValues[0], (6 + 2) * 2);
       // It does not grow with its own tile's star: the neighbour's number
       // already has that tile's star in it.
       final silver = [
@@ -279,7 +279,7 @@ void main() {
         _tile('K', t),
         _tile('T', t),
       ];
-      expect(scoreWord(silver, 'AKT', t, items: book).tileValues[0], 6 + 5);
+      expect(scoreWord(silver, 'AKT', t, items: book).tileValues[0], 6 + 6);
     });
 
     test('the old Mirror takes the value of its best neighbour', () {
@@ -290,10 +290,10 @@ void main() {
         _tile('T', t),
       ];
       final b = scoreWord(tiles, 'KAT', t, items: book);
-      expect(b.tileValues[1], 5);
+      expect(b.tileValues[1], 6);
       final step = b.steps.firstWhere((s) => s.itemId == 'mirror_copy');
       expect([step.kind, step.amount, step.tileIndex],
-          [ScoreStepKind.tileFlat, 3, 1]);
+          [ScoreStepKind.tileFlat, 4, 1]);
       // On the best tile it changes nothing.
       final top = [
         _tile('K', t, items: ['mirror_copy']),
@@ -687,7 +687,7 @@ void main() {
       final check = e.checkWord(ids, playAs: {k.id: 'A'});
       expect(check.status, WordStatus.ok);
       expect(check.word, 'TEA');
-      expect(check.preview!.tileValues.last, 5);
+      expect(check.preview!.tileValues.last, 6);
 
       expect(e.submitWord(ids, playAs: {k.id: 'B'}), Failure.cannotPlayAs);
       expect(e.submitWord(ids, playAs: {k.id: 'A'}), isNull);

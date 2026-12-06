@@ -691,10 +691,10 @@ class Bot {
       p.ownedTiles.any((x) => !x.isStarter && x.letter == letter);
 
   /// The starter a bot removes when it may: the one whose letter it has the
-  /// most tiles of, then the one listed last in [Tuning.starters] (the
-  /// consonants, with the default list).
+  /// most tiles of, then the one listed last among [Tuning.starters] and
+  /// [Tuning.randomStarterPool] (the consonants, with the default lists).
   static Tile? _starterToRemove(GameEngine e, PlayerState p) {
-    final starters = e.t.starters;
+    final starters = [...e.t.starters, ...e.t.randomStarterPool];
     int rank(Tile x) =>
         p.ownedTiles.where((y) => y.letter == x.letter).length *
             starters.length +

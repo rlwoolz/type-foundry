@@ -78,6 +78,7 @@ class GameController extends ChangeNotifier {
           i == TutorialScript.computer ? script.computerLevel : null,
       ],
       startingPlayer: TutorialScript.person,
+      starters: script.starters,
     );
     return GameController(
         assets: assets,

@@ -206,9 +206,9 @@ void main() {
     final e = withHand((e) => [
           Tile(
               id: 900,
-              letter: 'Q',
+              letter: 'Z',
               kind: TileKind.shop,
-              rarity: e.t.rarityIndexOf('Q'),
+              rarity: e.t.rarityIndexOf('Z'),
               items: ['chameleon']),
           starter(901, 'T'),
           starter(902, 'N'),

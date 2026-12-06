@@ -47,12 +47,47 @@ void main() {
       final t = e.t;
       for (final p in e.state.players) {
         expect(p.bag.map((x) => x.letter).toList()..sort(),
-            List.of(t.starters)..sort());
+            List.of(testStarters)..sort());
+        expect(p.bag.every((x) => x.isStarter), isTrue);
         expect(p.hp, t.startingHp);
         expect(p.hand, isEmpty);
       }
       expect(e.state.phase, Phase.handoff);
       expect(e.state.active, e.state.startingPlayer);
+    });
+
+    test('starting tiles: the fixed ones, plus random ones that both '
+        'players share', () {
+      final t = loadTuning();
+      List<String> letters(PlayerState p) =>
+          p.bag.map((x) => x.letter).toList()..sort();
+      final seen = <String>{};
+      for (var seed = 0; seed < 300; seed++) {
+        final s =
+            GameEngine.newGame(tuning: t, seed: seed, names: const ['A', 'B']);
+        final mine = letters(s.players[0]);
+        expect(letters(s.players[1]), mine);
+        expect(mine.length, t.starterCount);
+        expect(mine.toSet().length, mine.length); // no letter twice
+        expect(mine, containsAll(t.starters));
+        final random = mine.where((l) => !t.starters.contains(l)).toList();
+        expect(random.length, t.randomStarters);
+        expect(t.randomStarterPool, containsAll(random));
+        seen.add(random.join());
+      }
+      // Every choice of 4 from the 6 letters turns up.
+      expect(seen.length, 15);
+
+      // The same seed gives the same tiles.
+      expect(GameEngine.startersFor(t, Rng(7)),
+          GameEngine.startersFor(t, Rng(7)));
+
+      // No random tiles: the fixed ones alone.
+      final fixed = Tuning.fromJson(t.toJson()..['randomStarters'] = 0);
+      final s =
+          GameEngine.newGame(tuning: fixed, seed: 1, names: const ['A', 'B']);
+      expect(letters(s.players[0]), List.of(fixed.starters)..sort());
+      expect(fixed.starterCount, fixed.starters.length);
     });
 
     test('tile ids are unique', () {
@@ -71,7 +106,7 @@ void main() {
       toSpell(e);
       final p = e.state.activePlayer;
       expect(p.hand.length, e.t.handSize);
-      expect(p.bag.length, e.t.starters.length - e.t.handSize);
+      expect(p.bag.length, e.t.starterCount - e.t.handSize);
 
       e.pass();
       // All 7 hand tiles went to the discard.
@@ -86,7 +121,7 @@ void main() {
       toSpell(e);
       expect(p.hand.length, e.t.handSize);
       expect(p.hand.length + p.bag.length + p.discard.length,
-          e.t.starters.length);
+          e.t.starterCount);
     });
 
     test('each different Silver or Gold letter owned adds a tile, up to the cap',
@@ -140,7 +175,7 @@ void main() {
       expect(e.removeStarter(e.lastFused.last.id), Failure.notAStarter);
       expect(e.removeStarter(starters[0].id), isNull);
       expect(p.ownedTiles.where((x) => x.isStarter).length,
-          t.starters.length - 1);
+          t.starterCount - 1);
       expect(e.removeStarter(starters[1].id), Failure.noStarterRemoval);
     });
 
@@ -152,14 +187,14 @@ void main() {
       e.buy(0);
       e.endShop();
       expect(p.starterRemovals, 0);
-      expect(p.ownedTiles.where((x) => x.isStarter).length, on.starters.length);
+      expect(p.ownedTiles.where((x) => x.isStarter).length, on.starterCount);
 
       final (e2, p2) = goldReady(on);
       expect(e2.keepStarters(), Failure.noStarterRemoval);
       e2.buy(0);
       expect(e2.keepStarters(), isNull);
       expect(p2.starterRemovals, 0);
-      expect(p2.ownedTiles.where((x) => x.isStarter).length, on.starters.length);
+      expect(p2.ownedTiles.where((x) => x.isStarter).length, on.starterCount);
 
       final off = Tuning.fromJson(
           loadTuning().toJson()..['topStarRemovesStarter'] = false);
