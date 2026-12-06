@@ -410,7 +410,8 @@ abstract final class Strings {
   /// first. "HP left: Ann 31, Kai 12, Bob 0".
   static String hpLeft(List<(String, int)> left) =>
       '$hp left: ${[for (final (name, n) in left) '$name $n'].join(', ')}';
-  static String afterRounds(int n) => 'after $n rounds';
+  static String afterRounds(int n) =>
+      'after $n ${plural(n, 'round', 'rounds')}';
   static const rematch = 'Rematch';
   static const titleScreen = 'Title screen';
 

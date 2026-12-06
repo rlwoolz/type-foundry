@@ -227,12 +227,14 @@ class _NewGameScreenState extends State<NewGameScreen> {
                       GameButton(
                         key: const ValueKey('opponent-person'),
                         label: Strings.no,
+                        width: layout.px('levelButton'),
                         kind: kind(!_vsComputer),
                         onPressed: () => setState(() => _vsComputer = false),
                       ),
                       GameButton(
                         key: const ValueKey('opponent-computer'),
                         label: Strings.yes,
+                        width: layout.px('levelButton'),
                         kind: kind(_vsComputer),
                         onPressed: () => setState(() => _vsComputer = true),
                       ),

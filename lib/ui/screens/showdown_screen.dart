@@ -205,8 +205,8 @@ class _ShowdownScreenState extends State<ShowdownScreen> {
     final theme = context.gameTheme;
     final state = widget.controller.state;
     final r = _result;
-    // Three words get smaller tiles and closer rows, so that they fit a
-    // phone's height.
+    // Three words get smaller tiles, smaller scores and closer rows, so
+    // that they fit a phone's height.
     final three = state.players.length > 2;
     final gap = SizedBox(height: layout.px('padding'));
     final rowGap = three
@@ -227,6 +227,7 @@ class _ShowdownScreenState extends State<ShowdownScreen> {
           name: names[p],
           tuning: state.tuning,
           tileSizeKey: three ? 'showdownTileThree' : 'showdownTile',
+          scoreSizeKey: three ? 'bigNumberThree' : 'bigNumber',
           tileDraw: state.tuning
               .handSizeFor(state.players[p].lettersAtStar(1).length),
           columnTiles: [
@@ -559,6 +560,7 @@ class _WordRow extends StatelessWidget {
     required this.name,
     required this.tuning,
     required this.tileSizeKey,
+    required this.scoreSizeKey,
     required this.tileDraw,
     required this.columnTiles,
     required this.breakdown,
@@ -573,6 +575,10 @@ class _WordRow extends StatelessWidget {
 
   /// The theme size of a tile at its largest (smaller with three words).
   final String tileSizeKey;
+
+  /// The theme size of the running score's text (smaller with three
+  /// words: the score's line sets the height of a row).
+  final String scoreSizeKey;
 
   /// The player's tile draw, to say how many of the extra tiles their
   /// items add they can draw next turn.
@@ -709,7 +715,7 @@ class _WordRow extends StatelessWidget {
                 ? '${b.total}'
                 : running.toStringAsFixed(running % 1 == 0 ? 0 : 1);
     final scoreStyle = layout.textStyle(
-        'bigNumber', finished && isWinner ? theme.highlight : theme.text,
+        scoreSizeKey, finished && isWinner ? theme.highlight : theme.text,
         weight: finished ? FontWeight.bold : null);
 
     final row = Row(
