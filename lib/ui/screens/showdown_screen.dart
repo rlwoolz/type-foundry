@@ -274,7 +274,7 @@ class _ShowdownScreenState extends State<ShowdownScreen> {
         name: state.players[i].name,
         hp: hpAt(stage),
         from: hpAt(_damageStageBefore),
-        maxHp: state.tuning.startingHp,
+        maxHp: state.startingHp,
       );
       if (r.loser != i) return bar;
       final style =
@@ -421,7 +421,7 @@ class _ShowdownScreenState extends State<ShowdownScreen> {
                 TutorialTarget(
                   id: TutorialIds.showdownNext,
                   child: GameButton(
-                    label: state.winner != null
+                    label: state.isOver
                         ? Strings.seeResult
                         : Strings.nextRound,
                     onPressed: widget.controller.continueFromShowdown,

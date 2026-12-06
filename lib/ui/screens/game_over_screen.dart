@@ -19,7 +19,7 @@ class GameOverScreen extends StatelessWidget {
     final layout = GameLayout.of(context);
     final theme = context.gameTheme;
     final state = controller.state;
-    final winner = state.players[state.winner ?? 0];
+    final winner = state.players[state.winners.isEmpty ? 0 : state.winners.first];
     final gap = SizedBox(height: layout.px('padding'));
 
     TextStyle cell(bool bold, {bool win = false}) => layout.textStyle(

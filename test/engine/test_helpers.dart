@@ -44,11 +44,17 @@ List<ItemDef> loadItems({bool all = false}) {
 const testStarters = ['A', 'E', 'I', 'O', 'R', 'S', 'T', 'N'];
 
 /// A new game with [testStarters]. Without [items] there are no drafts.
-GameEngine newEngine({int seed = 42, Tuning? tuning, List<ItemDef>? items}) {
+GameEngine newEngine(
+    {int seed = 42,
+    Tuning? tuning,
+    List<ItemDef>? items,
+    List<String> names = const ['Ann', 'Bob'],
+    int? startingPlayer}) {
   final state = GameEngine.newGame(
     tuning: tuning ?? loadTuning(),
     seed: seed,
-    names: const ['Ann', 'Bob'],
+    names: names,
+    startingPlayer: startingPlayer,
     starters: testStarters,
   );
   return GameEngine(state,

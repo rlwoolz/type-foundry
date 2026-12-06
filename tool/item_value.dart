@@ -73,7 +73,7 @@ void main(List<String> args) {
   }
 
   final t = loadTuning(tuningPath, sets);
-  final endless = Tuning.fromJson(t.toJson()..['startingHp'] = 1 << 30);
+  final endless = sim.endlessHp(t);
   final words = loadWords();
   sim.dictionary = Dictionary(words.words);
   sim.finder = WordFinder.fromList(words);
@@ -134,7 +134,7 @@ void main(List<String> args) {
       drafted += free.length;
       for (final id in [...mine, ...free]) {
         itemHolders[id] = (itemHolders[id] ?? 0) + 1;
-        if (end.$2 == seat) itemWins[id] = (itemWins[id] ?? 0) + 1;
+        if (end.$2.contains(seat)) itemWins[id] = (itemWins[id] ?? 0) + 1;
       }
       for (final r in rec.history) {
         if (r.round > end.$1) continue;

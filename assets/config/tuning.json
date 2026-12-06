@@ -18,7 +18,12 @@
   "interestPerStep": 1,
   "loserBonus": 2,
 
+  "maxPlayers": 3,
   "startingHp": 100,
+  "startingHpByPlayers": {"3": 100},
+  "poolScaleByPlayers": {"3": 1},
+  "damageShareRoundsUp": true,
+  "marginBonusAppliesTo": "all",
   "damageByRound": [5],
   "damageGrowthAfterSchedule": 1,
   "marginBonuses": [

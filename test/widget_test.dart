@@ -345,7 +345,7 @@ void main() {
       c.pass();
     }
     expect(c.state.phase, Phase.showdown);
-    c.state.winner = 0;
+    c.state.winners = [0];
     c.continueFromShowdown();
     await tester.pumpAndSettle();
     expect(find.text(Strings.titleScreen), findsOneWidget);

@@ -3,11 +3,13 @@
 // Run from the project folder:
 //
 //   dart run tool/simulate.dart [--games 1000] [--seed 1] [--rounds 30]
-//       [--skill casual] [--hp 60-140] [--quick] [--levels [bots.json]]
+//       [--players 2] [--skill casual] [--hp 60-140] [--quick]
+//       [--levels [bots.json]]
 //       [--tuning assets/config/tuning.json] [--set key=value ...]
 //       [--items assets/config/items.json]
 //
-// --skill is the spelling skill of both bots in the even games: perfect,
+// --players is how many bots play each game: 2 (default) or 3.
+// --skill is the spelling skill of every bot in the even games: perfect,
 //   strong, casual (default) or weak, or "vocabulary,sight" such as 0.5,0.7
 //   (see SpellingSkill in lib/engine/bot.dart).
 // --hp is the starting-HP range for the sweep (step 5).
@@ -19,10 +21,11 @@
 //
 // How HP is handled: every game is played with HP that never runs out,
 // recording each round's scores and loser. Nothing a bot does depends on HP
-// (the draft compares the two players' HP, and that comparison is the same
-// for any starting HP), so where the game would have ended for any starting
-// HP or damage schedule is worked out afterwards from the record. One run
-// gives the whole HP sweep exactly.
+// (the draft compares the players' HP, and that comparison is the same for
+// any starting HP), so where the game would have ended for any starting HP
+// is worked out afterwards from the record. One run gives the whole HP
+// sweep exactly. A win shared by players with equal HP counts as a win for
+// each of them.
 //
 // A command-line report, so printing is the point.
 // ignore_for_file: avoid_print
@@ -57,6 +60,9 @@ const hpSweepStep = 5;
 /// The round after which the comeback measure looks at who is behind.
 const comebackRound = 8;
 
+/// How many bots play each game.
+var seats = 2;
+
 late final Dictionary dictionary;
 late final WordFinder finder;
 late final List<ItemDef> items;
@@ -80,6 +86,8 @@ void main(List<String> args) {
             : botsPath;
       case '--games':
         games = int.parse(next());
+      case '--players':
+        seats = int.parse(next());
       case '--seed':
         seed = int.parse(next());
       case '--rounds':
@@ -124,35 +132,39 @@ void main(List<String> args) {
   print('Bots pick shop policies at random: '
       '${shopPolicies.map((p) => p.name).join(', ')}. '
       'Drafts are random picks.');
-  print('Spelling: $skillName ($skill). Starting HP ${t.startingHp}.');
+  print('Spelling: $skillName ($skill). Starting HP ${startHp(t)}.'
+      '${seats == 2 ? '' : ' $seats players.'}');
   print('');
 
-  final even = run(t, games, seed, maxRounds, [skill, skill]);
-  report(t, even, '$skillName v $skillName');
+  final even = run(t, games, seed, maxRounds, List.filled(seats, skill));
+  report(t, even, List.filled(seats, skillName).join(' v '));
   hpSweep(t, even, hpFrom, hpTo, skillName);
 
   if (!quick) {
     final otherName = skillName == 'perfect' ? 'casual' : 'perfect';
     final other = run(t, games ~/ 2, seed + 1, maxRounds,
-        [skills[otherName]!, skills[otherName]!]);
+        List.filled(seats, skills[otherName]!));
     print('');
-    print('== Sensitivity: both bots $otherName (${games ~/ 2} games) ==');
-    lengthLine(t, other, t.startingHp);
+    print('== Sensitivity: ${seats == 2 ? 'both' : 'all'} bots $otherName '
+        '(${games ~/ 2} games) ==');
+    lengthLine(t, other, startHp(t));
     wordTable(playedRounds(t, other));
     hpSweep(t, other, hpFrom, hpTo, otherName);
 
     print('');
-    print('== Skill gaps (${games ~/ 2} games each, current HP) ==');
+    print('== Skill gaps (${games ~/ 2} games each, current HP)'
+        '${seats == 2 ? '' : ': one bot of the first skill against '
+            '${seats - 1} of the second'} ==');
     for (final (a, b) in [
       ('strong', 'casual'),
       ('casual', 'weak'),
       ('perfect', 'casual'),
     ]) {
       final recs = run(t, games ~/ 2, seed + 2, maxRounds,
-          [skills[a]!, skills[b]!]);
-      final ends = [for (final g in recs) endOf(g, t, t.startingHp)];
-      final done = ends.whereType<(int, int)>().toList();
-      final aWins = done.where((e) => e.$2 == 0).length;
+          [skills[a]!, ...List.filled(seats - 1, skills[b]!)]);
+      final ends = [for (final g in recs) endOf(g, t, startHp(t))];
+      final done = ends.whereType<(int, List<int>)>().toList();
+      final aWins = done.where((e) => e.$2.contains(0)).length;
       print('  $a v $b: $a wins ${pct(aWins, done.length)}'
           '  (median length ${median([for (final e in done) e.$1])} rounds)');
     }
@@ -183,7 +195,7 @@ class GameRecord {
 List<GameRecord> run(Tuning t, int games, int seed, int maxRounds,
     List<SpellingSkill> spelling) {
   // HP that never runs out; see the header.
-  final endless = Tuning.fromJson(t.toJson()..['startingHp'] = 1 << 30);
+  final endless = endlessHp(t);
   final pick = Rng(seed * 7919 + 13);
   return [
     for (var g = 0; g < games; g++)
@@ -192,7 +204,7 @@ List<GameRecord> run(Tuning t, int games, int seed, int maxRounds,
         seed * 1000003 + g,
         maxRounds,
         [
-          for (var i = 0; i < 2; i++)
+          for (var i = 0; i < spelling.length; i++)
             Bot(
               policy: shopPolicies[pick.nextInt(shopPolicies.length)],
               finder: finder,
@@ -204,8 +216,19 @@ List<GameRecord> run(Tuning t, int games, int seed, int maxRounds,
   ];
 }
 
+/// [t] with HP that never runs out, for any number of players.
+Tuning endlessHp(Tuning t) => Tuning.fromJson(t.toJson()
+  ..['startingHp'] = 1 << 30
+  ..['startingHpByPlayers'] = <String, dynamic>{});
+
+/// Starting HP under [t] for the number of bots in play.
+int startHp(Tuning t) => t.startingHpFor(seats);
+
 GameRecord playGame(Tuning t, int seed, int maxRounds, List<Bot> bots) {
-  final state = GameEngine.newGame(tuning: t, seed: seed, names: ['A', 'B']);
+  final state = GameEngine.newGame(
+      tuning: t,
+      seed: seed,
+      names: ['A', 'B', 'C', 'D'].take(bots.length).toList());
   final e = GameEngine(state, dictionary: dictionary, items: items);
   while (state.round <= maxRounds) {
     switch (state.phase) {
@@ -232,7 +255,7 @@ GameRecord playGame(Tuning t, int seed, int maxRounds, List<Bot> bots) {
 /// shop policy each game) and against the next level, at current HP.
 void levelTable(
     Tuning t, BotConfig config, int games, int seed, int maxRounds) {
-  final endless = Tuning.fromJson(t.toJson()..['startingHp'] = 1 << 30);
+  final endless = endlessHp(t);
   final refs = ['weak', 'casual', 'strong', 'perfect'];
   print('== Computer opponent levels: win rate, $games games per cell, '
       'HP ${t.startingHp} ==');
@@ -253,7 +276,7 @@ void levelTable(
       if (end == null) continue;
       done++;
       lengths.add(end.$1);
-      if (end.$2 == 0) wins++;
+      if (end.$2.contains(0)) wins++;
     }
     lengths.sort();
     return (done == 0 ? 0 : wins / done, median(lengths));
@@ -293,15 +316,47 @@ void levelTable(
   }
 }
 
-/// The round the game ends with [hp] starting HP under [t]'s damage rules,
-/// and the winner; null if it lasts beyond the recorded rounds.
-(int, int)? endOf(GameRecord g, Tuning t, int hp) {
-  final left = [hp, hp];
+/// HP each player loses in [r] under [t]'s damage rules.
+List<int> lossesOf(RoundResult r, Tuning t) =>
+    t.roundLosses(r.round, [for (final s in r.scores) s.total]).losses;
+
+/// The part of [lossesOf] that is a margin bonus.
+List<int> bonusesOf(RoundResult r, Tuning t) =>
+    t.roundLosses(r.round, [for (final s in r.scores) s.total]).bonuses;
+
+/// HP left of each player after round [upTo] with [hp] starting HP.
+List<int> hpAfter(GameRecord g, Tuning t, int hp, int upTo) {
+  final left = List.filled(g.stats.length, hp);
   for (final r in g.history) {
-    final l = r.loser;
-    if (l == null) continue;
-    left[l] -= t.damage(r.round, r.scores[1 - l].total, r.scores[l].total);
-    if (left[l] <= 0) return (r.round, 1 - l);
+    if (r.round > upTo) break;
+    final lost = lossesOf(r, t);
+    for (var i = 0; i < left.length; i++) {
+      left[i] -= lost[i];
+    }
+  }
+  return left;
+}
+
+/// The round the game ends with [hp] starting HP under [t]'s damage rules
+/// (the first round a player is at 0 HP or less), and the winners (the
+/// most HP left); null if it lasts beyond the recorded rounds.
+(int, List<int>)? endOf(GameRecord g, Tuning t, int hp) {
+  final left = List.filled(g.stats.length, hp);
+  for (final r in g.history) {
+    final lost = lossesOf(r, t);
+    for (var i = 0; i < left.length; i++) {
+      left[i] -= lost[i];
+    }
+    if (left.any((x) => x <= 0)) {
+      final most = left.reduce((a, b) => a > b ? a : b);
+      return (
+        r.round,
+        [
+          for (var i = 0; i < left.length; i++)
+            if (left[i] == most) i,
+        ]
+      );
+    }
   }
   return null;
 }
@@ -309,7 +364,7 @@ void levelTable(
 // ---------------------------------------------------------------- report
 
 void report(Tuning t, List<GameRecord> recs, String label) {
-  final hp = t.startingHp;
+  final hp = startHp(t);
   print('== Even games: $label ==');
   lengthLine(t, recs, hp);
   final ends = [for (final g in recs) endOf(g, t, hp)];
@@ -332,35 +387,48 @@ void report(Tuning t, List<GameRecord> recs, String label) {
     final end = ends[i]?.$1 ?? recs[i].history.length;
     played.addAll(recs[i].history.where((r) => r.round <= end));
   }
-  final decided = played.where((r) => r.loser != null).toList();
-  int bonusOf(RoundResult r) =>
-      t.damage(r.round, r.scores[1 - r.loser!].total, r.scores[r.loser!].total) -
-      t.damageForRound(r.round);
+  // Every player who lost HP in a round, with the margin bonus in it.
+  var tied = 0;
+  final lostBonus = <int>[];
+  for (final r in played) {
+    final lost = lossesOf(r, t), bonus = bonusesOf(r, t);
+    if (lost.every((x) => x == 0)) tied++;
+    for (var i = 0; i < lost.length; i++) {
+      if (lost[i] > 0) lostBonus.add(bonus[i]);
+    }
+  }
   final bonuses = {for (final m in t.marginBonuses) m.bonus}.toList()..sort();
-  print('  rounds: ${pct(played.length - decided.length, played.length)} ties; '
-      'of the rest, margin bonus ${[
+  print('  rounds: ${pct(tied, played.length)} ties; '
+      'of the ${seats == 2 ? 'rest' : 'HP losses'}, margin bonus ${[
     for (final b in bonuses)
-      '+$b in ${pct(decided.where((r) => bonusOf(r) == b).length, decided.length)}'
+      '+$b in ${pct(lostBonus.where((x) => x == b).length, lostBonus.length)}'
   ].join(', ')}');
 
   // Comebacks: in games still going after [comebackRound], how often the
   // player behind on HP then wins.
-  var behind = 0, cameBack = 0;
+  var behind = 0, cameBack = 0, ahead = 0, stayedAhead = 0;
   for (var i = 0; i < recs.length; i++) {
     final end = ends[i];
     if (end == null || end.$1 <= comebackRound) continue;
-    final left = [hp, hp];
-    for (final r in recs[i].history) {
-      final l = r.loser;
-      if (r.round > comebackRound || l == null) continue;
-      left[l] -= t.damage(r.round, r.scores[1 - l].total, r.scores[l].total);
+    final left = hpAfter(recs[i], t, hp, comebackRound);
+    final low = left.reduce((a, b) => a < b ? a : b);
+    final high = left.reduce((a, b) => a > b ? a : b);
+    if (left.where((x) => x == high).length == 1) {
+      ahead++;
+      if (end.$2.contains(left.indexOf(high))) stayedAhead++;
     }
-    if (left[0] == left[1]) continue;
+    if (left.where((x) => x == low).length != 1) continue;
     behind++;
-    if (end.$2 == (left[0] < left[1] ? 0 : 1)) cameBack++;
+    if (end.$2.contains(left.indexOf(low))) cameBack++;
   }
-  print('  Comebacks: the player behind on HP after round $comebackRound '
+  print('  Comebacks: the player ${seats == 2 ? 'behind' : 'last'} on HP '
+      'after round $comebackRound '
       'won ${pct(cameBack, behind)} (of $behind games still going)');
+  if (seats > 2) {
+    print('  The player first on HP after round $comebackRound won '
+        '${pct(stayedAhead, ahead)} (of $ahead games still going); '
+        'shared wins ${pct(ends.where((e) => e != null && e.$2.length > 1).length, ends.whereType<(int, List<int>)>().length)}');
+  }
 
   print('');
   wordTable(played);
@@ -446,8 +514,8 @@ void report(Tuning t, List<GameRecord> recs, String label) {
   for (var i = 0; i < recs.length; i++) {
     final end = ends[i];
     if (end == null) continue;
-    for (var p = 0; p < 2; p++) {
-      final won = end.$2 == p;
+    for (var p = 0; p < recs[i].stats.length; p++) {
+      final won = end.$2.contains(p);
       count('policy ${recs[i].policies[p].name}', won);
       for (final (id, round) in recs[i].stats[p].itemsDrafted) {
         if (round < end.$1) count('item $id', won);
@@ -470,9 +538,9 @@ void report(Tuning t, List<GameRecord> recs, String label) {
   for (var i = 0; i < recs.length; i++) {
     final end = ends[i];
     if (end == null) continue;
-    for (var p = 0; p < 2; p++) {
+    for (var p = 0; p < recs[i].stats.length; p++) {
       final residual =
-          (end.$2 == p ? 1 : 0) - policyRate[recs[i].policies[p].name]!;
+          (end.$2.contains(p) ? 1 : 0) - policyRate[recs[i].policies[p].name]!;
       for (final MapEntry(key: letter, value: round)
           in recs[i].stats[p].lettersBought.entries) {
         if (round > end.$1) continue;
@@ -587,7 +655,7 @@ double winShare((int, int) wn) => wn.$2 == 0 ? 0 : wn.$1 / wn.$2;
 List<RoundResult> playedRounds(Tuning t, List<GameRecord> recs) => [
       for (final g in recs)
         ...g.history.where(
-            (r) => r.round <= (endOf(g, t, t.startingHp)?.$1 ?? g.history.length)),
+            (r) => r.round <= (endOf(g, t, startHp(t))?.$1 ?? g.history.length)),
     ];
 
 /// Stages of the game, by round, for the tables.
@@ -606,8 +674,11 @@ void wordTable(List<RoundResult> played) {
     if (rs.isEmpty) continue;
     final words = [for (final r in rs) ...r.scores];
     final real = words.where((w) => !w.isPass).toList();
+    // Between the best and the lowest score.
     final margins = [
-      for (final r in rs) (r.scores[0].total - r.scores[1].total).abs()
+      for (final r in rs)
+        r.bestScore -
+            r.scores.fold(r.bestScore, (low, s) => s.total < low ? s.total : low)
     ];
     final tiles = [for (final w in real) ...w.tiles];
     print('  ${stageName(from, to).padRight(8)}'
@@ -644,7 +715,7 @@ void hpSweep(Tuning t, List<GameRecord> recs, int from, int to, String label) {
     print('    ${'$hp'.padLeft(3)} -> ${'$m'.padLeft(3)} '
         '[${percentile(lengths, 25)}-${percentile(lengths, 75)}]'
         '  ${pct(early, lengths.length).padLeft(4)} / ${pct(late, lengths.length).padLeft(4)}'
-        '${hp == t.startingHp ? '   <- current' : ''}');
+        '${hp == startHp(t) ? '   <- current' : ''}');
   }
   print(hits.isEmpty
       ? '  No HP in range gives a median of ${targetMedian.$1}-${targetMedian.$2}.'

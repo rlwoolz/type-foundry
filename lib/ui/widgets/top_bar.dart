@@ -68,7 +68,7 @@ class TopBar extends StatelessWidget {
                   HpBar(
                     name: state.players[i].name,
                     hp: state.players[i].hp,
-                    maxHp: state.tuning.startingHp,
+                    maxHp: state.startingHp,
                     highlighted: i == state.active &&
                         (state.phase == Phase.handoff ||
                             state.phase == Phase.shop ||

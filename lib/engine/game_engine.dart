@@ -93,6 +93,9 @@ class GameEngine {
     int? startingPlayer,
     List<String>? starters,
   }) {
+    if (names.length > tuning.maxPlayers) {
+      throw ArgumentError('At most ${tuning.maxPlayers} players');
+    }
     final rng = Rng(seed);
     final letters = starters ?? startersFor(tuning, rng);
     var nextId = 0;
@@ -105,7 +108,7 @@ class GameEngine {
       rng.shuffle(bag);
       players.add(PlayerState(
         name: names[i],
-        hp: tuning.startingHp,
+        hp: tuning.startingHpFor(names.length),
         coins: tuning.startingCoins,
         bag: bag,
         botLevel: i < botLevels.length ? botLevels[i] : null,
@@ -124,7 +127,7 @@ class GameEngine {
       active: first,
       players: players,
       nextTileId: nextId,
-      pool: Pool.full(tuning),
+      pool: Pool.full(tuning, players: names.length),
     );
   }
 
@@ -630,9 +633,11 @@ class GameEngine {
       ..addAll(kept);
     p.swaps = 0;
 
-    final other = 1 - state.active;
-    if (state.players[other].submission == null) {
-      state.active = other;
+    // The next player in this round's order who has not played yet.
+    final waiting = state.orderThisRound
+        .where((i) => state.players[i].submission == null);
+    if (waiting.isNotEmpty) {
+      state.active = waiting.first;
       state.phase = Phase.handoff;
     } else {
       _resolveShowdown();
@@ -662,18 +667,18 @@ class GameEngine {
     }
     final hpBefore = [for (final p in state.players) p.hp];
 
-    int? loser;
-    var damage = 0;
-    if (scores[0].total != scores[1].total) {
-      loser = scores[0].total < scores[1].total ? 0 : 1;
-      damage = damageFor(scores[1 - loser].total, scores[loser].total);
-      state.players[loser].hp -= damage;
+    // Everyone but the best word loses HP (see Tuning.roundLosses).
+    final count = state.players.length;
+    final (:losses, :bonuses) =
+        t.roundLosses(state.round, [for (final s in scores) s.total]);
+    for (var i = 0; i < count; i++) {
+      state.players[i].hp -= losses[i];
     }
 
     final parts = [
-      for (var i = 0; i < state.players.length; i++)
+      for (var i = 0; i < count; i++)
         incomeParts(state.players[i],
-            isLoser: loser == i, fromItems: effects[i].coins),
+            isLoser: losses[i] > 0, fromItems: effects[i].coins),
     ];
     final income = [for (final x in parts) x.total];
     for (var i = 0; i < state.players.length; i++) {
@@ -682,10 +687,10 @@ class GameEngine {
 
     state.history.add(RoundResult(
       round: state.round,
-      order: [state.firstPlayerThisRound, state.secondPlayerThisRound],
+      order: state.orderThisRound,
       scores: scores,
-      loser: loser,
-      damage: damage,
+      losses: losses,
+      bonuses: bonuses,
       hpBefore: hpBefore,
       hpAfter: [for (final p in state.players) p.hp],
       income: income,
@@ -695,8 +700,15 @@ class GameEngine {
     for (final p in state.players) {
       p.submission = null;
     }
-    if (loser != null && state.players[loser].hp <= 0) {
-      state.winner = 1 - loser;
+    // The first knockout ends the game: the most HP left wins, and players
+    // with the same HP share the win.
+    if (state.players.any((p) => p.hp <= 0)) {
+      final most =
+          state.players.fold(0, (a, p) => p.hp > a ? p.hp : a);
+      state.winners = [
+        for (var i = 0; i < count; i++)
+          if (state.players[i].hp == most) i,
+      ];
     }
     state.phase = Phase.showdown;
   }
@@ -729,7 +741,7 @@ class GameEngine {
   /// draft round) or start the next round.
   Failure? continueFromShowdown() {
     if (state.phase != Phase.showdown) return Failure.wrongPhase;
-    if (state.winner != null) {
+    if (state.isOver) {
       state.phase = Phase.gameOver;
       return null;
     }
@@ -750,27 +762,38 @@ class GameEngine {
 
   // ---------------------------------------------------------------- draft
 
-  /// Puts [Tuning.draftSize] different random items face up. Lower HP picks
-  /// first; on equal HP the loser of the last round; else a coin toss.
+  /// Puts [Tuning.draftSize] different random items face up. The lowest HP
+  /// picks first, then the next lowest; on equal HP whoever lost more HP in
+  /// the last round; else a coin toss.
   Draft _newDraft() {
     final ids = [for (final i in items) i.id];
     rng.shuffle(ids);
     final offers = ids.take(t.draftSize).toList();
 
     final hp = [for (final p in state.players) p.hp];
-    final int first;
-    final DraftReason reason;
-    if (hp[0] != hp[1]) {
-      first = hp[0] < hp[1] ? 0 : 1;
-      reason = DraftReason.lowerHp;
-    } else if (state.lastResult?.loser != null) {
-      first = state.lastResult!.loser!;
-      reason = DraftReason.lostLastRound;
-    } else {
-      first = rng.nextInt(state.players.length);
-      reason = DraftReason.coinToss;
+    final lost = state.lastResult?.losses ?? List.filled(hp.length, 0);
+    bool level(int a, int b) => hp[a] == hp[b] && lost[a] == lost[b];
+    final waiting = [for (var i = 0; i < hp.length; i++) i]
+      ..sort((a, b) => hp[a] != hp[b]
+          ? hp[a].compareTo(hp[b])
+          : lost[a] != lost[b]
+              ? lost[b].compareTo(lost[a])
+              : a.compareTo(b));
+    final order = <int>[];
+    DraftReason? reason;
+    while (waiting.isNotEmpty) {
+      // Everyone level with the next picker: a coin toss among them.
+      final tied = waiting.where((i) => level(i, waiting.first)).toList();
+      final pick = tied.length > 1 ? tied[rng.nextInt(tied.length)] : tied.single;
+      reason ??= tied.length > 1
+          ? DraftReason.coinToss
+          : waiting.every((i) => i == pick || hp[i] > hp[pick])
+              ? DraftReason.lowerHp
+              : DraftReason.lostLastRound;
+      order.add(pick);
+      waiting.remove(pick);
     }
-    return Draft(offers: offers, order: [first, 1 - first], reason: reason);
+    return Draft(offers: offers, order: order, reason: reason!);
   }
 
   /// The player whose pick it is takes [itemId] into their item tray. After
