@@ -9,12 +9,18 @@ import '../tutorial/tutorial_layer.dart';
 import '../widgets/bot_thinking.dart';
 import '../widgets/game_button.dart';
 import '../widgets/item_tile.dart';
+import '../widgets/labelled_row.dart' show textHeightOf;
 import '../widgets/motion.dart';
 import '../widgets/tiles_panel.dart';
 import '../widgets/top_bar.dart';
 
 /// The item draft between rounds, on the shared screen: items face up, each
 /// player takes one in turn. Tap an item to choose it, then Take.
+///
+/// The line that says what the chosen item does has room for the longest
+/// text among the items on offer from the start, so choosing an item moves
+/// nothing. If the screen is too short for everything, the whole draft
+/// shrinks to fit, so the buttons never leave the screen.
 class DraftScreen extends StatelessWidget {
   const DraftScreen({super.key, required this.controller, required this.onMenu});
 
@@ -42,12 +48,36 @@ class DraftScreen extends StatelessWidget {
           '${botPicking ? Strings.draftBotPicking(picker) : Strings.draftNow(picker)}';
     }
 
+    // What an item does, as the line under the items says it.
+    String summary(String id) => switch (c.itemDef(id)) {
+          final ItemDef def => Strings.itemSummary(Strings.itemName(def.id),
+              Strings.itemText(def, t: state.tuning)),
+          null => '',
+        };
+    final summaryStyle = layout.textStyle(
+        'bodyText', choice == null ? theme.textMuted : theme.text);
+
     final screen = Column(
       children: [
         TopBar(state: state, onMenu: onMenu),
         Expanded(
-          child: Center(
-            child: SingleChildScrollView(
+          child: LayoutBuilder(builder: (context, box) {
+            // The texts keep a margin at each side of the screen.
+            final textWidth = box.maxWidth - layout.px('padding') * 2;
+            // Room for the longest text among the items on offer (those
+            // already taken too, so the room is the same for every pick).
+            final summaryHeight = [
+              Strings.draftChoose,
+              for (final id in d.offers) summary(id),
+            ]
+                .map((s) => textHeightOf(context, s, summaryStyle, textWidth))
+                .reduce((a, b) => a > b ? a : b);
+            return Center(
+            // Too high for the screen: everything shrinks to fit.
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Container(
+              width: box.maxWidth,
               // A gap under the top bar when the screen is full.
               padding: EdgeInsets.only(top: layout.px('padding')),
               child: Column(
@@ -102,28 +132,47 @@ class DraftScreen extends StatelessWidget {
                     ],
                   ),
                   gap,
-                  // What the chosen item does, so nobody has to hover.
-                  Text(
-                      switch (choice == null ? null : c.itemDef(choice)) {
-                        final ItemDef def => Strings.itemSummary(
-                            Strings.itemName(def.id),
-                            Strings.itemText(def, t: c.state.tuning)),
-                        null => botPicking ? '' : Strings.draftChoose,
-                      },
-                      key: const ValueKey('chosen-item-text'),
-                      textAlign: TextAlign.center,
-                      style: layout.textStyle('bodyText',
-                          choice == null ? theme.textMuted : theme.text)),
+                  // What the chosen item does, so nobody has to hover. It is
+                  // as high as the longest text from the start, and only as
+                  // wide as its own text (the tutorial puts its box beside
+                  // it).
+                  ConstrainedBox(
+                    constraints: BoxConstraints(
+                        maxWidth: textWidth, minHeight: summaryHeight),
+                    child: Align(
+                      alignment: Alignment.topCenter,
+                      widthFactor: 1,
+                      child: Text(
+                          choice == null
+                              ? (botPicking ? '' : Strings.draftChoose)
+                              : summary(choice),
+                          key: const ValueKey('chosen-item-text'),
+                          textAlign: TextAlign.center,
+                          style: summaryStyle),
+                    ),
+                  ),
                     ],
                   ),
                   ),
                   SizedBox(height: layout.px('tileGap')),
-                  Text(Strings.draftNote,
-                      style: layout.textStyle('smallText', theme.textMuted)),
-                  if (state.tuning.oneOfEachItemPerTile)
-                    Text(Strings.draftRule,
-                        key: const ValueKey('one-of-each-rule'),
-                        style: layout.textStyle('smallText', theme.textMuted)),
+                  // The two notes share a line where there is room.
+                  SizedBox(
+                    width: textWidth,
+                    child: Wrap(
+                      alignment: WrapAlignment.center,
+                      spacing: layout.px('padding'),
+                      children: [
+                        Text(Strings.draftNote,
+                            style:
+                                layout.textStyle('smallText', theme.textMuted)),
+                        if (state.tuning.oneOfEachItemPerTile)
+                          Text(Strings.draftRule,
+                              key: const ValueKey('one-of-each-rule'),
+                              style: layout.textStyle(
+                                  'smallText', theme.textMuted)),
+                      ],
+                    ),
+                  ),
                   SizedBox(height: layout.px('sectionGap')),
                   if (botPicking)
                     BotThinking(durationKey: 'botPick', onDone: c.playBotDraft)
@@ -151,7 +200,9 @@ class DraftScreen extends StatelessWidget {
                 ],
               ),
             ),
-          ),
+            ),
+          );
+          }),
         ),
       ],
     );
