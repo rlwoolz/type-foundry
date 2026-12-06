@@ -94,7 +94,7 @@ rounds 1–2: 73/25/2/0 · 3–4: 55/31/12/2 · 5–6: 41/33/18/8 · 7–8: 31/3
 
 ### 3.5 Economy
 - Start with 6 coins. Round 1 has a normal shop, so first hands differ.
-- Income at each showdown: stipend by round (4,4,4,5,5,5,6,6,6,7 then 7) + interest (1 per 5 coins held, max 5, so 25 coins kept earn the most; max 3 until Robert raised it in December 2026) + 2 for the round's loser (1 until Robert raised it in December 2026, 3.16). No income for word length.
+- Income at each showdown: stipend by round (4,4,4,5,5,5,6,6,6,7,7,7, then 8 from round 13: Robert, 6 December 2026; it was 7 from round 10 on. Simulated: no measurable change, since only a quarter of games reach a shop after round 13) + interest (1 per 5 coins held, max 5, so 25 coins kept earn the most; max 3 until Robert raised it in December 2026) + 2 for the round's loser (1 until Robert raised it in December 2026, 3.16). No income for word length.
 - The next shop shows where it came from (Robert, December 2026), at the very top of the shop, above the message line (under it at first; Robert moved it up because its coin sat too close to the price coin on the first shop letter): the total on a coin, then "coins received after the last round: 6 for the round, 3 interest, 2 for losing, 2 from items" (`RoundResult.incomeParts`, `Strings.incomeLine`). Until the tester feedback of December 2026 it read "Last round +12: 6 per round, …", which did not say coins or show one.
 
 ### 3.6 Scoring — adds first, multiplies after, at both levels
@@ -152,20 +152,22 @@ How each kind resolves (M3):
 - Item texts are built from the numbers in items.json (`Strings.itemText`), so changing a number there updates the text.
 - **Item texts are full sentences** (Robert, December 2026: testers did not understand cards like "This tile ×2" or "+2", a sign without saying what it acts on). Each text says what the item does to what, with a verb: "multiplies this tile's points by 2", "adds 2 points to the tile on each side". No bare + or × (`test/strings_test.dart` checks). Conditions come first ("If this tile is the first letter of your word, …"; "When you play this tile, …"). "by" and its number, and "1 in 3", are joined by no-break spaces, so a number never starts a line alone. Robert approved these texts.
 
+**Names** (Robert, 6 December 2026, 3.30): Serif is now **Brackets** (the name fits its picture `< >` and its effect on both sides), Twin is **Ampersand** (picture `&`; closer to the game's theme than "twin"), and Mirror is **Ambidextrous** (picture: a left and a right hand). The ids in items.json, the code, the tests and the older sections of this file keep the first names (`serif`, `twin`, `mirror`), as "fuse" stayed for forge.
+
 The 12 items in play (Robert, December 2026; 13 with Magnet until 5 December), with the text on each card:
 
 | Id | Name | Text on the card | Level |
 |---|---|---|---|
 | double_strike | Double Strike | Multiplies this tile's points by 2. | tile multiplier |
 | lucky | Lucky | Each time you play this tile, it has a 1 in 3 chance to multiply its points by 3. (rolled at showdown) | tile multiplier |
-| serif | Serif | Adds 1 point to the tile on each side of this tile. The bonus is 3 points on a Silver tile and 6 points on a Gold tile. (3.21: the card gives the number for the tile it is on) | flat on neighbours |
+| serif | Brackets | Adds 1 point to the tile on each side of this tile. The bonus is 3 points on a Silver tile and 6 points on a Gold tile. (3.21: the card gives the number for the tile it is on) | flat on neighbours |
 | arrow | Arrow | Multiplies the points of the next tile to the right by 2. | multiplier on the next tile |
 | capital | Capital | If this tile is the first letter of your word, multiplies the word's score by 1.5. | word multiplier |
 | full_stop | Full Stop | If this tile is the last letter of your word, multiplies the word's score by 1.5. | word multiplier |
-| twin | Twin | If your word has this tile's letter at least twice, multiplies this tile's points by 4. | tile multiplier |
+| twin | Ampersand | If your word has this tile's letter at least twice, multiplies this tile's points by 4. | tile multiplier |
 | bridge | Bridge | If the letters on both sides of this tile are vowels, multiplies this tile's points by 3. | tile multiplier |
 | short_hand | Short Hand | If your word has 4 letters or fewer, multiplies the word's score by 1.5. | word multiplier |
-| mirror | Mirror | Adds the points shown on the higher-scoring tile beside it to this tile. It adds only the number shown on that tile, not the bonuses from its items. | flat on its tile |
+| mirror | Ambidextrous | Adds the points shown on the higher-scoring tile beside it to this tile. It adds only the number shown on that tile, not the bonuses from its items. | flat on its tile |
 | bookmark | Bookmark | When you play this tile, it goes back on top of your bag, so you draw it again next turn. | next turn |
 | consonance | Consonance | Adds 1 point to your word for each consonant in it. The bonus is 3 points on a Silver tile and 6 points on a Gold tile. | flat on word |
 
@@ -961,6 +963,61 @@ Robert's decisions after 3.28. It is table F with three differences: U and D swa
 - **Limit, as in 3.28:** the computer finds words by search; people find J, X and Z harder, so to a person they are worth less than these figures.
 
 **Computer levels rated again** (`--levels`, 1,000 games per cell, about ±1.5; against weak / casual / strong / perfect spellers, then the next level): level 1 27% / 21% / 13% / 8%, next 35%; level 2 37% / 30% / 20% / 16%, next 32%; level 3 58% / 43% / 32% / 27%, next 24%; level 4 77% / 72% / 61% / 52%, next 21%; level 5 93% / 90% / 85% / 81%. The steps are as before (3.12; level 2 a little stronger against casual spellers, levels 4 and 5 a little weaker against perfect ones), so nothing was recalibrated.
+
+### 3.30 Item names, two candidates for Arrow's place, and item strengths again (Robert, 6 December 2026)
+**Built:** 8 coins from round 13 (3.5) and the three names (3.8). Pictures: `TextGlyph` (a character in the game's font, for `&`) and `MirroredPairGlyph` (an icon and its mirror image, for the two hands) in `lib/ui/theme/item_glyphs.dart`. "A Serif beside a Double Strike tile" in How to play reads "Brackets beside a Double Strike tile".
+
+**Simulated, nothing built** (temporary effects in the scoring; copies and results in the scratchpad folder `items2`). Robert likes Arrow least, for its theme and its effect, and asked how two replacements would fare, and for every item's strength to be measured again after the letter table (3.29). Measure as in 3.21: `tool/item_value.dart`, two patient players, strong spellers, best drafts, 1,500 games; "points" = what the item added over a game per player who held it, including what it multiplies. "Field" = holders' win rate among all eight shop styles with random drafts (casual, 1,000 games; about ±1.7).
+
+Item strengths now, and with the letter table of before 3.29 (same code, old letters, odds, starting tiles and coins):
+
+| Item | Points now | Old letter table | Field now |
+|---|---|---|---|
+| Consonance | 73 | 82 | 57% |
+| Double Strike | 68 | 72 | 57% |
+| Short Hand | 65 | 62 | 54% |
+| Bridge | 63 | 64 | 53% |
+| Capital | 61 | 66 | 51% |
+| Full Stop | 51 | 54 | 52% |
+| Ampersand (Twin) | 48 | 49 | 53% |
+| Lucky | 44 | 46 | 53% |
+| Brackets (Serif) | 44 | 49 | 55% |
+| Arrow | 43 | 45 | 52% |
+| Ambidextrous (Mirror) | 38 | 43 | 52% |
+
+- **The letter table hardly moved the items.** The order is the same and each item is a few points lower (patient players make slightly fewer Silvers and Golds, 3.29). Short Hand gained a little.
+- **Two groups, as before:** five items at 61–73 and five at 38–48, with Full Stop between. (The figures in 3.21 were higher, 49–83, mostly because a Gold was ×7 then.)
+
+**Candidates for Arrow's place** (each put in Arrow's place, same draft rank):
+
+| Candidate | Points | Field |
+|---|---|---|
+| Arrow today | 43 | 52% |
+| "Elementary": adds 1 point to the word for each starting tile in it (3 on a Silver tile, 6 on a Gold, like Consonance) | 57 | 54% |
+| The same, 2 points | 117 | 57% |
+| The same, 3 points | 171 | – |
+| The word counts as 1 letter longer for the length bonus (10 at most) | 46 | 51% |
+| The same, 2 letters longer | 101 | 56% |
+
+- **Elementary at 1 point is fair:** mid-table, a little above Arrow. At 2 it is the best item by far (as Serif was at 2, 3.21). It rewards keeping starting tiles, so it pulls against "Remove a starting tile" after a Gold: a real choice for its holder. The computer always removes, so a person may get a little more from it than these figures.
+- **One letter longer is about as strong as Arrow** (46). What it does by length: nothing on 3 letters (3 and 4 letters both have no bonus), ×1.25 on 4, ×1.2 on 5, ×1.17 on 6, ×1.14 on 7, ×1.25 on 8, ×1.2 on 9, nothing on 10. So it is a word multiplier of about 1.2 against 1.5 for Capital, Full Stop and Short Hand, but without a condition. Two letters longer is too strong for one item; two of the item on two tiles would add up to that, at the price of two items. Assumed: it changes only the length bonus (not Short Hand's "4 letters or fewer").
+- Game length, Silvers and Golds do not move with either.
+
+**Raising the weak items** (one change at a time):
+
+| Change | Item's points | Field |
+|---|---|---|
+| Lucky: 1 in 2 chance of ×3 (now 1 in 3) | 44 → 65 | 53% → 55% |
+| Lucky: 1 in 3 chance of ×4 (now ×3) | 44 → 65 | – |
+| Ampersand: ×5 (now ×4) | 48 → 66 | 53% → 55% |
+| Ampersand: ×6 | 48 → 83 | – |
+| Ambidextrous: adds the points of the tiles on both sides (now the higher one) | 38 → 49 | 52% → 53% |
+
+- "Both sides" also fits the name Ambidextrous.
+- Brackets has no step between 1 point (44) and 2 points (about 100, 3.21).
+- **All four together** (Elementary at 1 in Arrow's place, Lucky 1 in 2, Ampersand ×5, Ambidextrous both sides): Consonance 72, Capital 62, Double Strike 62, Short Hand 59, Ampersand 59, Lucky 59, Elementary 57, Bridge 55, Full Stop 52, Ambidextrous 44, Brackets 42. Nine of eleven within 52–72 (today six within 51–73); in the field every item's holders win 52–57%; median game 13 rounds.
+
+**Open, for Robert:** which replaces Arrow (or neither), and whether to raise Lucky, Ampersand and Ambidextrous. New mechanics and tuning: ask before building.
 
 ## 4. Parameterization
 

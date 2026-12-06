@@ -163,16 +163,16 @@ void main() {
     final shipped = loadItems();
     expect(
         Strings.strongerTileRule(shipped, t),
-        'Serif and Consonance add a set number of points. They add more '
+        'Brackets and Consonance add a set number of points. They add more '
         'when they are on a stronger tile: 3 times as many points on a '
         'Silver tile and 6 times as many on a Gold tile. For example, the '
-        'bonus from Serif is 1 point on a plain tile, 3 points on a Silver '
+        'bonus from Brackets is 1 point on a plain tile, 3 points on a Silver '
         'tile and 6 points on a Gold tile. Each item\'s card shows the '
         'number for the tile it is on. Items that multiply do not change '
         'with the tile.');
     expect(
         Strings.strongerTileRule([serif], t),
-        startsWith('Serif adds a set number of points. It adds more when '
+        startsWith('Brackets adds a set number of points. It adds more when '
             'it is on a stronger tile: '));
     expect(Strings.strongerTileRule(shipped, off), isEmpty);
     final sections = Strings.howToPlaySections(t, items: shipped);
@@ -205,12 +205,12 @@ void main() {
       expect(Strings.itemText(mirror, t: t, star: star), text);
     }
     final rule = Strings.scoreRule(loadItems());
-    expect(rule, contains('add to the tile (Serif and Mirror)'));
+    expect(rule, contains('add to the tile (Brackets and Ambidextrous)'));
     expect(
         rule,
-        endsWith('Mirror adds only the number shown on the tile beside it, '
+        endsWith('Ambidextrous adds only the number shown on the tile beside it, '
             'not the bonuses from that tile\'s items.'));
-    expect(rule, contains('a Serif beside a Double Strike tile adds +2 to it, '
+    expect(rule, contains('Brackets beside a Double Strike tile adds +2 to it, '
         'not +1'));
   });
 }

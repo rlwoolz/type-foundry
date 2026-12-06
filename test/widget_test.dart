@@ -743,7 +743,7 @@ void main() {
       '13 and later', //
     ]);
     expect([for (final r in rows) r.coins],
-        [4, 4, 4, 5, 5, 5, 6, 6, 6, 7, 7, 7, 7]);
+        [4, 4, 4, 5, 5, 5, 6, 6, 6, 7, 7, 7, 8]);
     expect([for (final r in rows) r.damage],
         [6, 6, 6, 9, 9, 9, 12, 12, 12, 15, 15, 15, 18]);
     expect(rows.first.odds, [73, 25, 2, 0]);
@@ -770,8 +770,8 @@ void main() {
     final sorted = itemsByName(assets.items);
     final names = [for (final d in sorted) Strings.itemName(d.id)];
     expect(names, [...names]..sort());
-    expect(names.first, 'Arrow');
-    expect(names.last, 'Twin');
+    expect(names.first, 'Ambidextrous');
+    expect(names.last, 'Short Hand');
     final tops = [
       for (final d in sorted)
         tester.getTopLeft(find.byKey(ValueKey('help-item-${d.id}'))).dy,
@@ -2167,7 +2167,7 @@ void main() {
     await next('draft');
     await reach('draftAdds');
     expect(layer.director.value!.text,
-        contains('Serif adds points instead'));
+        contains('Brackets adds points instead'));
     await next('draftAdds');
     await reach('draftChoose');
     await tap(_keyed('draft-').first);

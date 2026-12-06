@@ -759,19 +759,21 @@ abstract final class Strings {
   }
 
   // ------------------------------------------------------------------ items
-  /// Item names and one-line texts, keyed by item id in items.json.
+  /// Item names and one-line texts, keyed by item id in items.json. The
+  /// ids keep the items' first names: Brackets was Serif, Ampersand was
+  /// Twin and Ambidextrous was Mirror (Robert, December 2026).
   static const itemNames = <String, String>{
     'double_strike': 'Double Strike',
     'lucky': 'Lucky',
-    'serif': 'Serif',
+    'serif': 'Brackets',
     'arrow': 'Arrow',
     'capital': 'Capital',
     'full_stop': 'Full Stop',
     'magnet': 'Magnet',
-    'twin': 'Twin',
+    'twin': 'Ampersand',
     'bridge': 'Bridge',
     'short_hand': 'Short Hand',
-    'mirror': 'Mirror',
+    'mirror': 'Ambidextrous',
     'bookmark': 'Bookmark',
     'consonance': 'Consonance',
     // Switched off in items.json (December 2026); kept so they can return.
@@ -871,7 +873,7 @@ abstract final class Strings {
             'one tile make it '
             '${multiplier(factor(mults[0]) * factor(mults[1]))}',
       if (mults.isNotEmpty && adds.isNotEmpty)
-        'a ${itemName(adds[0].id)} beside a ${itemName(mults[0].id)} tile '
+        '${itemName(adds[0].id)} beside a ${itemName(mults[0].id)} tile '
             'adds ${plus(adds[0].number('amount') * factor(mults[0]))} to it, '
             'not ${plus(adds[0].number('amount'))}',
     ];

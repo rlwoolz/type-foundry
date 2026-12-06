@@ -30,6 +30,34 @@ class ItemIcon extends StatelessWidget {
       child: switch (glyphFor(itemId)) {
         IconGlyph g =>
           Center(child: Icon(g.icon, size: size * g.scale, color: color)),
+        MirroredPairGlyph g => Stack(
+            children: [
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Transform.flip(
+                  flipX: true,
+                  child: Icon(g.icon, size: size * g.scale, color: color),
+                ),
+              ),
+              Align(
+                alignment: Alignment.centerRight,
+                child: Icon(g.icon, size: size * g.scale, color: color),
+              ),
+            ],
+          ),
+        TextGlyph g => Center(
+            child: Text(
+              g.text,
+              textScaler: TextScaler.noScaling,
+              style: TextStyle(
+                fontFamily: theme.fontFamily,
+                fontSize: size * g.scale,
+                fontWeight: FontWeight.bold,
+                color: color,
+                height: 1,
+              ),
+            ),
+          ),
         PaintedGlyph g => CustomPaint(painter: _GlyphPainter(g, color)),
       },
     );

@@ -19,6 +19,25 @@ class IconGlyph extends ItemGlyph {
   final double scale;
 }
 
+/// A Material icon and its mirror image side by side, each at [scale] of
+/// the icon box (a left and a right hand). Above half the box the two
+/// boxes overlap in the middle, where an icon has empty space of its own.
+class MirroredPairGlyph extends ItemGlyph {
+  const MirroredPairGlyph(this.icon, {this.scale = 0.5});
+
+  final IconData icon;
+  final double scale;
+}
+
+/// A character in the game's own font, bold, at [scale] of the icon box
+/// (a sign the icon font does not have, such as &).
+class TextGlyph extends ItemGlyph {
+  const TextGlyph(this.text, {this.scale = 1.0});
+
+  final String text;
+  final double scale;
+}
+
 /// A shape drawn in code, for pictures the icon font does not have.
 class PaintedGlyph extends ItemGlyph {
   const PaintedGlyph(this.paint);
@@ -35,12 +54,12 @@ const Map<String, ItemGlyph> itemGlyphs = {
   'long_tail': IconGlyph(Icons.straighten),
   'capital': IconGlyph(Icons.format_size),
   'full_stop': IconGlyph(Icons.circle, scale: 0.45),
-  'twin': IconGlyph(Icons.looks_two),
+  'twin': TextGlyph('&', scale: 0.9),
   'pair': IconGlyph(Icons.control_point_duplicate),
   'ditto': IconGlyph(Icons.format_quote),
   'bridge': IconGlyph(Icons.join_inner),
   'short_hand': IconGlyph(Icons.short_text),
-  'mirror': IconGlyph(Icons.flip),
+  'mirror': MirroredPairGlyph(Icons.back_hand, scale: 0.6),
   'mirror_copy': IconGlyph(Icons.flip),
   'bookmark': IconGlyph(Icons.bookmark),
   'umlaut': IconGlyph(Icons.more_horiz),

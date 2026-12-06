@@ -85,7 +85,9 @@ void main() {
   test('round lookups', () {
     expect(t.stipendForRound(1), 4);
     expect(t.stipendForRound(10), 7);
-    expect(t.stipendForRound(15), 7);
+    expect(t.stipendForRound(12), 7);
+    expect(t.stipendForRound(13), 8);
+    expect(t.stipendForRound(15), 8);
     expect(t.damageForRound(1), 6);
     expect(t.damageForRound(12), 15);
     expect(t.damageForRound(13), 18);

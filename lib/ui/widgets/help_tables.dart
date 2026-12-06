@@ -178,13 +178,14 @@ typedef RoundsRow = ({int from, int? to, int coins, int damage, List<int> odds})
 /// loses, and the share of shop letters of each rarity (in percent). The
 /// last line stands for every later round.
 List<RoundsRow> roundsRows(Tuning t) {
-  // The first round after every schedule has run out.
+  // The first round from which no number changes any more, but for the
+  // loss that keeps growing: the coins' and the odds' last steps start at
+  // those rounds, and the loss grows from the round after its schedule.
   final last = [
-        t.stipendByRound.length,
-        t.damageByRound.length,
-        t.shopOdds.last.fromRound,
-      ].reduce((a, b) => a > b ? a : b) +
-      (t.damageGrowthAfterSchedule > 0 ? 1 : 0);
+    t.stipendByRound.length,
+    t.damageByRound.length + (t.damageGrowthAfterSchedule > 0 ? 1 : 0),
+    t.shopOdds.last.fromRound,
+  ].reduce((a, b) => a > b ? a : b);
   return [
     for (var r = 1; r <= last; r++)
       (

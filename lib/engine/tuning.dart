@@ -285,7 +285,7 @@ class Tuning {
     'starterValue': 1,
     'startingCoins': 6,
     'rerollCost': 2,
-    'stipendByRound': [4, 4, 4, 5, 5, 5, 6, 6, 6, 7],
+    'stipendByRound': [4, 4, 4, 5, 5, 5, 6, 6, 6, 7, 7, 7, 8],
     'interestStep': 5,
     'interestCap': 5,
     'interestPerStep': 1,
