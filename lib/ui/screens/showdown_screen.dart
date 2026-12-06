@@ -41,13 +41,14 @@ const _stepWait = 'scoreStep';
 const _wordWait = 'showdownPause';
 const _bonusWait = 'bonusDamagePause';
 
-/// Both words revealed and scored step by step, then the damage.
+/// Every word revealed and scored step by step, then the damage.
 /// Driven entirely by the round's ScoreBreakdowns. Tap to skip ahead.
 ///
 /// Each tile lights up with a tick and a rising "+points"; word bonuses
 /// and multipliers chime; the total swells as it grows. A pause separates
-/// the two words and the result. The loser's HP bar shakes as it drops by
-/// the round's damage. After a big win it shakes and drops a second time,
+/// the words and the result. Each loser's HP bar shakes as it drops by
+/// the round's damage (with three players two bars can drop, by different
+/// amounts). After a big win a bar shakes and drops a second time,
 /// by the extra damage, with a "Big win" label and a line that says why.
 /// The bigger the win (big, huge, crushing: [Tuning.marginLevelFor]), the
 /// longer the pause before it, the larger the label and the harder the
@@ -80,24 +81,31 @@ class _ShowdownScreenState extends State<ShowdownScreen> {
   static List<ScoreStep> _shownSteps(ScoreBreakdown b) =>
       b.steps.where((s) => s.changesTotal).toList();
 
-  /// The loser's extra damage for a big win (0 if none, or a tie): what
-  /// the round cost beyond its base damage.
-  late final int _bonus = _result.isTie
-      ? 0
-      : math.max(
-          0,
-          _result.damage -
-              widget.controller.state.tuning.damageForRound(_result.round));
+  /// Each player's extra damage for a big win (0 if none): what the round
+  /// cost them beyond its own damage.
+  List<int> get _bonuses => _result.bonuses;
 
-  /// How big the win was: 1 for the smallest margin bonus (also for a
-  /// result whose bonus the rules no longer have), 0 with no extra damage.
-  late final int _level = _bonus <= 0
+  /// How big the win over player [i] was: 1 for the smallest margin bonus
+  /// (also for a result whose bonus the rules no longer have), 0 with no
+  /// extra damage.
+  int _levelOf(int i) => _bonuses[i] <= 0
       ? 0
       : math.max(
           1,
           widget.controller.state.tuning.marginLevelFor(
-              _result.scores[_result.winner!].total,
-              _result.scores[_result.loser!].total));
+              _result.bestScore, _result.scores[i].total));
+
+  /// The players who lose extra HP for a big win.
+  late final List<int> _bigLosers = [
+    for (var i = 0; i < _bonuses.length; i++)
+      if (_bonuses[i] > 0) i,
+  ];
+
+  bool get _hasBonus => _bigLosers.isNotEmpty;
+
+  /// The biggest win of the round (0 with no extra damage).
+  late final int _level =
+      _bigLosers.fold(0, (most, i) => math.max(most, _levelOf(i)));
 
   late final List<_Beat> _beats = [
     for (final (n, p) in _result.order.indexed)
@@ -107,18 +115,18 @@ class _ShowdownScreenState extends State<ShowdownScreen> {
         for (final (i, s) in _shownSteps(_result.scores[p]).indexed)
           _Beat(s.kind, wait: n > 0 && i == 0 ? _wordWait : _stepWait),
     const _Beat(null, wait: _wordWait),
-    if (_bonus > 0) const _Beat(null, wait: _bonusWait),
+    if (_hasBonus) const _Beat(null, wait: _bonusWait),
   ];
 
   /// The beat that shows the result and the round's base damage.
-  int get _resultBeat => _beats.length - (_bonus > 0 ? 2 : 1);
+  int get _resultBeat => _beats.length - (_hasBonus ? 2 : 1);
 
   bool get _resultShown => _revealed > _resultBeat;
   bool get _done => _revealed >= _beats.length;
 
   /// How much of the damage shows: 0 none yet, 1 the round's base damage,
   /// 2 the extra damage of a big win too.
-  int get _damageStage => !_resultShown ? 0 : (_done && _bonus > 0 ? 2 : 1);
+  int get _damageStage => !_resultShown ? 0 : (_done && _hasBonus ? 2 : 1);
 
   /// The stage the HP bar animates from (a skip can jump from 0 to 2).
   int _damageStageBefore = 0;
@@ -197,7 +205,14 @@ class _ShowdownScreenState extends State<ShowdownScreen> {
     final theme = context.gameTheme;
     final state = widget.controller.state;
     final r = _result;
+    // Three words get smaller tiles and closer rows, so that they fit a
+    // phone's height.
+    final three = state.players.length > 2;
     final gap = SizedBox(height: layout.px('padding'));
+    final rowGap = three
+        ? SizedBox(height: layout.px('showdownRowGapThree'))
+        : gap;
+    final names = [for (final p in state.players) p.name];
 
     // Offset of each player's first step in the reveal sequence.
     var offset = 0;
@@ -209,8 +224,9 @@ class _ShowdownScreenState extends State<ShowdownScreen> {
       offset += count;
       rows
         ..add(_WordRow(
-          name: state.players[p].name,
+          name: names[p],
           tuning: state.tuning,
+          tileSizeKey: three ? 'showdownTileThree' : 'showdownTile',
           tileDraw: state.tuning
               .handSizeFor(state.players[p].lettersAtStar(1).length),
           columnTiles: [
@@ -219,7 +235,7 @@ class _ShowdownScreenState extends State<ShowdownScreen> {
           ].reduce(math.max),
           breakdown: b,
           shownSteps: shown,
-          isWinner: _resultShown && r.winner == p,
+          isWinner: _resultShown && !r.isTie && r.best.contains(p),
           picked: _picked == null ? null : (_picked!.$1 == p ? _picked!.$2 : -1),
           onPick: _done
               ? (i) {
@@ -228,7 +244,7 @@ class _ShowdownScreenState extends State<ShowdownScreen> {
                 }
               : null,
         ))
-        ..add(gap);
+        ..add(rowGap);
     }
     final picked = _picked;
     final detail = picked == null
@@ -238,58 +254,77 @@ class _ShowdownScreenState extends State<ShowdownScreen> {
 
     // The result names the round's own damage; a big win's extra damage
     // has its own line below, and its own drop of the HP bar.
-    final baseDamage = r.damage - _bonus;
+    int baseDamage(int p) => r.losses[p] - _bonuses[p];
     final stage = _damageStage;
     final String resultText;
     String? bigWinText;
     if (r.isTie) {
       resultText = Strings.tie;
     } else {
-      final winner = r.winner!, loser = r.loser!;
-      resultText = Strings.roundWinner(
-          state.players[winner].name, state.players[loser].name, baseDamage);
-      if (_bonus > 0) {
-        final tier = state.tuning
-            .marginTierFor(r.scores[winner].total, r.scores[loser].total);
-        bigWinText = tier == null
-            ? Strings.bigWinDamage(_bonus, _level)
-            : Strings.bigWinLine(
-                state.players[loser].name, tier.ratio, _bonus, _level);
+      // One winner and one loser (always so with two players): the line
+      // the game has always had. Else who has the best word, and what each
+      // of the others loses.
+      final winner = r.winner, loser = r.loser;
+      resultText = winner != null && loser != null
+          ? Strings.roundWinner(names[winner], names[loser], baseDamage(loser))
+          : Strings.roundResult([
+              for (final p in r.best) names[p]
+            ], [
+              for (final p in r.losers) (names[p], baseDamage(p)),
+            ]);
+      // One big win has the line that says why; two have a short sentence
+      // each, so that they stay on one line.
+      String bigWin(int p) {
+        final tier =
+            state.tuning.marginTierFor(r.bestScore, r.scores[p].total);
+        final level = _levelOf(p);
+        if (tier == null) return Strings.bigWinDamage(_bonuses[p], level);
+        return _bigLosers.length > 1
+            ? Strings.bigWinShort(names[p], _bonuses[p], level)
+            : Strings.bigWinLine(names[p], tier.ratio, _bonuses[p], level);
       }
+
+      if (_hasBonus) bigWinText = _bigLosers.map(bigWin).join(' ');
     }
 
     final force = theme.levelSize('bigWinForce', math.max(1, _level));
 
     Widget hpBar(int i) {
-      // The loser's HP after each stage of the damage.
-      int hpAt(int s) => r.loser != i
-          ? r.hpBefore[i]
-          : switch (s) {
-              0 => r.hpBefore[i],
-              1 => r.hpBefore[i] - baseDamage,
-              _ => r.hpAfter[i],
-            };
+      final bonus = _bonuses[i], level = _levelOf(i);
+      final base = baseDamage(i);
+      // The player's HP after each stage of the damage.
+      int hpAt(int s) => switch (s) {
+            0 => r.hpBefore[i],
+            1 => r.hpBefore[i] - base,
+            _ => r.hpAfter[i],
+          };
       final bar = HpBar(
         key: ValueKey('hp-$i-$stage'),
-        name: state.players[i].name,
+        name: names[i],
         hp: hpAt(stage),
         from: hpAt(_damageStageBefore),
         maxHp: state.startingHp,
       );
-      if (r.loser != i) return bar;
+      if (r.losses[i] <= 0) return bar;
       final style =
           layout.textStyle('bodyText', theme.danger, weight: FontWeight.bold);
-      // A bigger win: a larger label and a harder shake.
+      // A bigger win: a larger label and a harder shake. Two big wins in
+      // one round keep to the smallest label, or the labels of bars side
+      // by side would run into each other.
       final bigStyle = style.copyWith(
           fontSize: style.fontSize! *
-              theme.levelSize('bigWinLabelScale', math.max(1, _level)));
+              theme.levelSize('bigWinLabelScale',
+                  _bigLosers.length > 1 ? 1 : math.max(1, level)));
       return Stack(
         clipBehavior: Clip.none,
         children: [
           Bump(
-              trigger: stage,
+              // A bar without extra damage shakes once only.
+              trigger: bonus > 0 ? stage : math.min(stage, 1),
               style: BumpStyle.shake,
-              strength: stage >= 2 ? force : 1.0,
+              strength: stage >= 2 && bonus > 0
+                  ? theme.levelSize('bigWinForce', math.max(1, level))
+                  : 1.0,
               child: bar),
           // The round's damage rises off the right end of the bar, a big
           // win's extra damage from above the bar (after a skip both rise
@@ -299,13 +334,12 @@ class _ShowdownScreenState extends State<ShowdownScreen> {
               key: const ValueKey('damage-base'),
               right: 0,
               bottom: 0,
-              child: FloatUp(
-                  child: Text(Strings.minus(baseDamage), style: style)),
+              child: FloatUp(child: Text(Strings.minus(base), style: style)),
             ),
           // It starts above the bar, centred on it, with room at each side:
           // a bigger win has a larger label, which may be wider than the
           // bar.
-          if (stage >= 2)
+          if (stage >= 2 && bonus > 0)
             Positioned(
               key: const ValueKey('damage-big-win'),
               top: 0,
@@ -315,7 +349,7 @@ class _ShowdownScreenState extends State<ShowdownScreen> {
                 translation: const Offset(0, -1),
                 child: Center(
                   child: FloatUp(
-                      child: Text(Strings.bigWinDamage(_bonus, _level),
+                      child: Text(Strings.bigWinDamage(bonus, level),
                           maxLines: 1, softWrap: false, style: bigStyle)),
                 ),
               ),
@@ -524,6 +558,7 @@ class _WordRow extends StatelessWidget {
   const _WordRow({
     required this.name,
     required this.tuning,
+    required this.tileSizeKey,
     required this.tileDraw,
     required this.columnTiles,
     required this.breakdown,
@@ -536,12 +571,15 @@ class _WordRow extends StatelessWidget {
   final String name;
   final Tuning tuning;
 
+  /// The theme size of a tile at its largest (smaller with three words).
+  final String tileSizeKey;
+
   /// The player's tile draw, to say how many of the extra tiles their
   /// items add they can draw next turn.
   final int tileDraw;
 
-  /// Tiles the word column has room for: the longer word of the two, so
-  /// both rows line up.
+  /// Tiles the word column has room for: the longest word of the round,
+  /// so the rows line up.
   final int columnTiles;
   final ScoreBreakdown breakdown;
   final int shownSteps;
@@ -570,7 +608,7 @@ class _WordRow extends StatelessWidget {
         layout.px('scoreColumn') +
         pad + pad + pad;
     final tileSize = math.min(
-        layout.px('showdownTile'),
+        layout.px(tileSizeKey),
         (layout.screen.width - otherColumns) /
             (maxTiles + (maxTiles - 1) * gapShare));
     final shown =

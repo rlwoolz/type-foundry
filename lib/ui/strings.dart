@@ -41,7 +41,7 @@ abstract final class Strings {
   /// screen, so no two tiles of one colour sit side by side. Keep in step
   /// with the title when renaming.
   static const titleStarterLetters = 'OD';
-  static const tagline = 'A word duel for two';
+  static const tagline = 'A word duel for two or three';
 
   /// Display names for star index 0, 1, 2.
   static const starNames = ['Lead', 'Silver', 'Gold'];
@@ -90,13 +90,18 @@ abstract final class Strings {
   // ------------------------------------------------------------- new game
   static const newGameHeading = 'New game';
   static const playerLabel = 'Player';
-  static const defaultNames = ['Player 1', 'Player 2'];
+  static const defaultNames = ['Player 1', 'Player 2', 'Player 3'];
+
+  /// The two choices at the top of the New game screen: how many players,
+  /// and whether the computer is one of them.
+  static const playersLabel = 'Players';
+  static const computerPlayerLabel = 'Computer player';
+  static const yes = 'Yes';
+  static const no = 'No';
   static const start = 'Start';
   static const back = 'Back';
   static const replaceSavedGame =
       'Starting a new game replaces the game in progress.';
-  static const twoPlayers = 'Two players';
-  static const vsComputer = 'Against the computer';
   static const yourName = 'Your name';
   static const difficulty = 'Difficulty';
 
@@ -338,6 +343,15 @@ abstract final class Strings {
       '$winner wins the round. $loser loses $damage HP.';
   static const tie = 'Tie. Nobody loses HP.';
 
+  /// The result with three players: who has the best word, and what each
+  /// of the others loses. "Ann has the best word. Bob loses 1 HP and Kai
+  /// loses 5 HP."
+  static String roundResult(List<String> best, List<(String, int)> losses) =>
+      '${listAnd(best)} ${best.length == 1 ? 'has' : 'have'} the best word. '
+      '${listAnd([
+            for (final (name, n) in losses) '$name loses $n $hp',
+          ])}.';
+
   /// The names of a win by a wide margin, which costs the loser extra HP,
   /// from the smallest margin bonus to the largest
   /// ([Tuning.marginLevelFor]).
@@ -353,6 +367,11 @@ abstract final class Strings {
   static String bigWinLine(String loser, num ratio, int extra, int level) =>
       '${winName(level)}: at least ${number(ratio)} times as many points. '
       '$loser loses $extra extra $hp.';
+
+  /// The same in short, for a round with two such wins: "Huge win: Bob
+  /// loses 6 extra HP."
+  static String bigWinShort(String loser, int extra, int level) =>
+      '${winName(level)}: $loser loses $extra extra $hp.';
 
   /// The label that rises off the loser's HP bar with the extra damage.
   static String bigWinDamage(int extra, int level) =>
@@ -382,6 +401,15 @@ abstract final class Strings {
 
   // ------------------------------------------------------------- game over
   static String winsGame(String name) => '$name wins!';
+
+  /// Two or more players end with the same, highest HP.
+  static String shareWin(List<String> names) =>
+      '${listAnd(names)} share the win!';
+
+  /// Under the winner with three players: what everyone has left, the most
+  /// first. "HP left: Ann 31, Kai 12, Bob 0".
+  static String hpLeft(List<(String, int)> left) =>
+      '$hp left: ${[for (final (name, n) in left) '$name $n'].join(', ')}';
   static String afterRounds(int n) => 'after $n rounds';
   static const rematch = 'Rematch';
   static const titleScreen = 'Title screen';
@@ -412,7 +440,7 @@ abstract final class Strings {
   ];
   static List<String> lettersTableNotes(Tuning t) => [
         'Copies of each: how many tiles of each letter the shared supply '
-            'holds for both players.',
+            'holds for all players.',
         'Your ${t.starterCount} starting tiles score '
             '${pointCount(t.starterValue)} each. ${startingLetters(t)} The '
             'shop does not sell starting tiles, and they are not part of '
@@ -451,6 +479,9 @@ abstract final class Strings {
             'the round are extra.',
         '$hp lost: what the loser of that round loses. A win by many points '
             'costs extra $hp.${damageGrowth(t)}',
+        if (t.maxPlayers > 2)
+          'With three players, the player with the lowest score loses this '
+              'much. The player in between loses ${secondPlaceShare(t)}.',
         'The other columns show how many of the letters in your shop cost '
             'that many coins, on average.',
       ];
@@ -492,42 +523,52 @@ abstract final class Strings {
         ? '${copies.first} copies of each letter'
         : '${copies.first} to ${copies.last} copies of each letter';
     final hasBigWins = t.marginBonuses.isNotEmpty;
+    final three = t.maxPlayers > 2;
 
     final basics = HelpChapter(name: 'Basics', sections: [
       HelpSection(
         heading: 'The game',
-        body: '$gameTitle is a word duel for two players. Each player starts '
+        body: '$gameTitle is a word duel for ${three ? 'two or three' : 'two'} '
+            'players. Each player starts '
             'with ${t.startingHp} $hpLong and ${coinCount(t.startingCoins)}. '
             'The first player to reach 0 HP loses the game.',
       ),
       const HelpSection(
         heading: 'A round',
-        body: 'Each round, both players take a turn. On your turn, you shop '
+        body: 'Each round, every player takes a turn. On your turn, you shop '
             'for letter tiles. Then you draw tiles from your bag and '
-            'secretly spell a word. After both turns, the showdown reveals '
-            'the two words. The player whose word scores less loses HP. '
-            'Then both players receive coins for the next round.',
+            'secretly spell a word. After the last turn, the showdown '
+            'reveals the words. A player whose word scores less than the '
+            'best word loses HP. Then every player receives coins for the '
+            'next round.',
       ),
       HelpSection(
         heading: 'Starting tiles',
         body: 'Each player starts with ${t.starterCount} starting tiles in '
-            'their bag. ${startingLetters(t)} Both players start with the '
+            'their bag. ${startingLetters(t)} Every player starts with the '
             'same tiles. A starting tile scores '
             '${pointCount(t.starterValue)}.',
       ),
-      const HelpSection(
-        heading: 'Two players',
-        body: 'Pass the device when the screen tells you to. $noPeeking',
+      HelpSection(
+        heading: 'Players',
+        body: '${three ? 'On the $newGameHeading screen, choose two or three '
+                'players. ' : ''}'
+            'When more than one person plays, pass the device when the '
+            'screen tells you to. $noPeeking',
       ),
       HelpSection(
-        heading: 'Playing alone',
-        body: 'To play alone, choose $vsComputer on the $newGameHeading '
-            'screen. Then choose a difficulty from 1 '
+        heading: 'The computer player',
+        body: 'The computer can be one of the players. On the '
+            '$newGameHeading screen, choose $yes for $computerPlayerLabel. '
+            'Then choose a difficulty from 1 '
             '(${botLevelNames.first.toLowerCase()}) to '
             '${botLevelNames.length} (${botLevelNames.last.toLowerCase()}). '
             'The computer follows the same rules and sees only its own '
-            'tiles.',
+            'tiles. To play alone, choose two players with the computer as '
+            'one of them.',
       ),
+      if (three)
+        HelpSection(heading: threePlayersHeading, body: threePlayersRule(t)),
     ]);
 
     final shop = HelpChapter(name: 'Shop', sections: [
@@ -571,9 +612,9 @@ abstract final class Strings {
       ),
       HelpSection(
         heading: 'The shared supply of letters',
-        body: 'Both players buy from one shared supply of letter tiles. The '
+        body: 'All players buy from one shared supply of letter tiles. The '
             'supply holds $supply. A $gold tile takes ${t.copiesInStar(2)} '
-            'copies of a letter. If both players collect the same letter, '
+            'copies of a letter. If two players collect the same letter, '
             'there may not be enough copies for both to make a $gold tile. '
             'When the supply runs out of a letter, that letter stops '
             'appearing in the shops. If a player sells a tile, its copies '
@@ -655,9 +696,15 @@ abstract final class Strings {
       ),
       if (hasBigWins)
         HelpSection(heading: winsHeading, body: bigWinRule(t)),
+      if (three)
+        HelpSection(
+          heading: threePlayersHpHeading,
+          body: threePlayersHpRule(t),
+          tables: const [HelpTable.rounds],
+        ),
       HelpSection(
         heading: 'Coins',
-        body: 'After each showdown, both players receive coins: '
+        body: 'After each showdown, every player receives coins: '
             '${t.stipendForRound(1)} in the first rounds, rising to '
             '${t.stipendByRound.last} later. You also earn interest: '
             '$interest for every ${t.interestStep} coins you have saved, up '
@@ -684,6 +731,8 @@ abstract final class Strings {
             'draft. The game shows ${t.draftSize} items. The player with '
             'less HP picks one first, and then the other player picks one '
             'of the remaining items.'
+            '${three ? ' With three players, the player with the least HP '
+                'picks first and the player with the most HP picks last.' : ''}'
             '${t.shopItemFromRound > 0 ? ' From round ${t.shopItemFromRound} '
                 'on, your shop also sells one item each turn for '
                 '${coinCount(t.shopItemCost)}. A reroll replaces the item '
@@ -763,6 +812,54 @@ abstract final class Strings {
         ? ' The loss grows by $growth $hp each round.'
         : ' From round ${rounds + 1} on, the loss grows by $growth $hp '
             'each round.';
+  }
+
+  static const threePlayersHeading = 'Three players';
+  static const threePlayersHpHeading = 'Losing HP with three players';
+
+  /// What the player in between loses with three players: "20% of that,
+  /// rounded down (1 HP in round 1)".
+  static String secondPlaceShare(Tuning t) {
+    const players = 3;
+    return '${percent(t.secondPlaceDamageShare * 100)} of that, rounded '
+        '${t.damageShareRoundsUp ? 'up' : 'down'} '
+        '(${t.damageShareForRound(1, 1, players)} $hp in round 1)';
+  }
+
+  /// What is different in a game for three, in short: the turns, the end
+  /// of the game and where the other differences are explained.
+  static String threePlayersRule(Tuning t) {
+    const players = 3;
+    final start = t.startingHpFor(players);
+    return 'A game for three follows the same rules, with these '
+        'differences. '
+        '${start == t.startingHp ? '' : 'Each player starts with $start $hp. '}'
+        'Two players can lose $hp in the same round. The section '
+        '"$threePlayersHpHeading" in the chapter "Words and $hp" says who '
+        'loses how much. The game ends as soon as one player reaches 0 '
+        '$hp. The player with the most $hp left wins, and players with the '
+        'same $hp left share the win.';
+  }
+
+  /// Who loses how much HP in a round with three players, with every
+  /// number from the tuning.
+  static String threePlayersHpRule(Tuning t) {
+    final full = t.damageForRound(1);
+    final all = t.marginBonusAppliesTo == MarginScope.all;
+    return 'With three players, the player with the best word loses no '
+        '$hp. The player with the lowest score loses as much as the loser '
+        'in a game for two ($full $hp in round 1). The player in between '
+        'loses ${secondPlaceShare(t)}. '
+        'Only higher scores count. Two players who tie for the best word '
+        'both lose no $hp. Two players who tie behind the best word both '
+        'lose the smaller amount. '
+        '${t.marginBonuses.isEmpty ? '' : 'A big, huge or crushing win is '
+            'measured against the best word. '
+            '${all ? 'Every player who is beaten by that much loses the '
+                'extra $hp.' : 'Only the player with the lowest score can '
+                'lose the extra $hp.'} '}'
+        'Every player who loses $hp receives the '
+        '${coinCount(t.loserBonus)} for losing.';
   }
 
   /// The heading of How to play's section on wins by many points.
@@ -1076,12 +1173,20 @@ abstract final class Strings {
 
   // ----------------------------------------------------------------- draft
   static const draftHeading = 'Item draft';
-  static String draftFirst(String name, DraftReason reason) =>
-      switch (reason) {
-        DraftReason.lowerHp => '$name picks first (lower HP)',
-        DraftReason.lostLastRound => '$name picks first (lost the last round)',
-        DraftReason.coinToss => '$name picks first (coin toss)',
-      };
+  /// Who picks first and why. [then] are the other pickers in order: with
+  /// two of them (a game of three) the line names them too.
+  static String draftFirst(String name, DraftReason reason,
+      {List<String> then = const []}) {
+    final three = then.length > 1;
+    final why = switch (reason) {
+      DraftReason.lowerHp => three ? 'lowest HP' : 'lower HP',
+      DraftReason.lostLastRound =>
+        three ? 'lost more HP in the last round' : 'lost the last round',
+      DraftReason.coinToss => 'coin toss',
+    };
+    return '$name picks first ($why)'
+        '${three ? [for (final n in then) ', then $n'].join() : ''}';
+  }
   static String draftTook(String name, String item) => '$name took $item.';
   static String draftNow(String name) => '$name, pick one';
   static const draftChoose = 'Tap an item to see what it does';

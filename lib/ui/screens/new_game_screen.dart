@@ -12,9 +12,9 @@ import '../theme/game_theme.dart';
 import '../widgets/game_button.dart';
 import 'game_screen.dart';
 
-/// Choose the opponent (another person on this device, or the computer at a
-/// chosen difficulty), enter names, then start. Everything is remembered
-/// from last time.
+/// Choose how many play (two or three) and whether the computer is one of
+/// the players (at a chosen difficulty), enter the people's names, then
+/// start. Everything is remembered from last time.
 class NewGameScreen extends StatefulWidget {
   const NewGameScreen({
     super.key,
@@ -27,12 +27,14 @@ class NewGameScreen extends StatefulWidget {
   final SaveStore store;
   final bool hasSavedGame;
 
-  /// "AI " and a random name that is not the person's.
-  static String computerName(String person) {
+  /// "Bot " and a random name that is none of the [people]'s.
+  static String computerName(List<String> people) {
     String key(String s) => s.trim().toLowerCase();
+    final taken = {for (final p in people) key(p)};
     final options = [
       for (final n in Strings.aiNames)
-        if (key(n) != key(person) && key(Strings.aiName(n)) != key(person)) n,
+        if (!taken.contains(key(n)) && !taken.contains(key(Strings.aiName(n))))
+          n,
     ];
     return Strings.aiName(options[Random().nextInt(options.length)]);
   }
@@ -45,10 +47,25 @@ class _NewGameScreenState extends State<NewGameScreen> {
   final _fields = [
     for (final n in Strings.defaultNames) TextEditingController(text: n),
   ];
+
+  /// The fewest players a game has.
+  static const _fewest = 2;
+
+  /// How many play, the computer included.
+  int _players = _fewest;
   bool _vsComputer = false;
   late int _level = widget.assets.bots.defaultLevel;
 
   int get _levels => widget.assets.bots.levels.length;
+
+  /// The most players: what the rules allow and the name boxes there are.
+  int get _most {
+    final rules = widget.assets.tuning.maxPlayers;
+    return rules < _fields.length ? rules : _fields.length;
+  }
+
+  /// How many people play: everyone but the computer.
+  int get _people => _vsComputer ? _players - 1 : _players;
 
   @override
   void initState() {
@@ -66,6 +83,12 @@ class _NewGameScreenState extends State<NewGameScreen> {
         _vsComputer = (vs ?? false) && _levels > 0;
         if (level != null && level >= 1 && level <= _levels) _level = level;
       });
+    });
+    widget.store.loadPlayers().then((players) {
+      if (!mounted || players == null) return;
+      if (players >= _fewest && players <= _most) {
+        setState(() => _players = players);
+      }
     });
   }
 
@@ -86,14 +109,20 @@ class _NewGameScreenState extends State<NewGameScreen> {
     ];
     await widget.store.saveNames(names);
     await widget.store.saveOpponent(vsComputer: _vsComputer, level: _level);
+    await widget.store.savePlayers(_players);
     if (!mounted) return;
+    final people = names.take(_people).toList();
     final controller = GameController.newGame(
       assets: widget.assets,
       store: widget.store,
-      names: _vsComputer
-          ? [names.first, NewGameScreen.computerName(names.first)]
-          : names,
-      botLevels: _vsComputer ? [null, _level] : const [],
+      names: [
+        ...people,
+        if (_vsComputer) NewGameScreen.computerName(people),
+      ],
+      botLevels: [
+        for (final _ in people) null,
+        if (_vsComputer) _level,
+      ],
       sounds: AppScope.soundsOf(context),
     );
     await Navigator.of(context).pushReplacement(
@@ -108,12 +137,7 @@ class _NewGameScreenState extends State<NewGameScreen> {
     final gap = SizedBox(height: layout.px('padding'));
     final sectionGap = SizedBox(height: layout.px('sectionGap'));
     final fieldWidth = layout.px('textFieldWidth');
-
-    Widget label(String text) => SizedBox(
-          width: fieldWidth,
-          child: Text(text,
-              style: layout.textStyle('smallText', theme.textMuted)),
-        );
+    final muted = layout.textStyle('smallText', theme.textMuted);
 
     Widget nameField(int i) => SizedBox(
           width: fieldWidth,
@@ -141,8 +165,32 @@ class _NewGameScreenState extends State<NewGameScreen> {
           ),
         );
 
+    // A name box under its label ("Your name" for one person alone).
+    Widget named(int i) => Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+                _people == 1
+                    ? Strings.yourName
+                    : '${Strings.playerLabel} ${i + 1}',
+                style: muted),
+            nameField(i),
+          ],
+        );
+
     GameButtonKind kind(bool on) =>
         on ? GameButtonKind.primary : GameButtonKind.secondary;
+
+    // A choice: its name, then one button for each answer.
+    Widget choice(String name, List<Widget> buttons) => Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(name, style: muted),
+            SizedBox(width: layout.px('padding')),
+            ButtonRow(children: buttons),
+          ],
+        );
 
     return Scaffold(
       backgroundColor: theme.table,
@@ -155,31 +203,54 @@ class _NewGameScreenState extends State<NewGameScreen> {
                   style: layout.textStyle('headingText', theme.text,
                       weight: FontWeight.bold)),
               gap,
-              if (_levels > 0) ...[
-                ButtonRow(children: [
-                  GameButton(
-                    key: const ValueKey('opponent-person'),
-                    label: Strings.twoPlayers,
-                    kind: kind(!_vsComputer),
-                    onPressed: () => setState(() => _vsComputer = false),
-                  ),
-                  GameButton(
-                    key: const ValueKey('opponent-computer'),
-                    label: Strings.vsComputer,
-                    kind: kind(_vsComputer),
-                    onPressed: () => setState(() => _vsComputer = true),
-                  ),
-                ]),
-                sectionGap,
-              ],
+              // How many play, and whether the computer is one of them.
+              // The two choices stand side by side where there is room.
+              Wrap(
+                alignment: WrapAlignment.center,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: layout.px('shopColumnGap'),
+                runSpacing: layout.px('padding'),
+                children: [
+                  if (_most > _fewest)
+                    choice(Strings.playersLabel, [
+                      for (var n = _fewest; n <= _most; n++)
+                        GameButton(
+                          key: ValueKey('players-$n'),
+                          label: '$n',
+                          width: layout.px('levelButton'),
+                          kind: kind(n == _players),
+                          onPressed: () => setState(() => _players = n),
+                        ),
+                    ]),
+                  if (_levels > 0)
+                    choice(Strings.computerPlayerLabel, [
+                      GameButton(
+                        key: const ValueKey('opponent-person'),
+                        label: Strings.no,
+                        kind: kind(!_vsComputer),
+                        onPressed: () => setState(() => _vsComputer = false),
+                      ),
+                      GameButton(
+                        key: const ValueKey('opponent-computer'),
+                        label: Strings.yes,
+                        kind: kind(_vsComputer),
+                        onPressed: () => setState(() => _vsComputer = true),
+                      ),
+                    ]),
+                ],
+              ),
+              sectionGap,
+              // One name box for each person, side by side where there is
+              // room.
+              Wrap(
+                alignment: WrapAlignment.center,
+                spacing: layout.px('padding'),
+                runSpacing: layout.px('padding'),
+                children: [for (var i = 0; i < _people; i++) named(i)],
+              ),
+              sectionGap,
               if (_vsComputer) ...[
-                label(Strings.yourName),
-                nameField(0),
-                sectionGap,
-                Text(Strings.difficulty,
-                    style: layout.textStyle('smallText', theme.textMuted)),
-                gap,
-                ButtonRow(children: [
+                choice(Strings.difficulty, [
                   for (var l = 1; l <= _levels; l++)
                     GameButton(
                       key: ValueKey('level-$l'),
@@ -200,15 +271,9 @@ class _NewGameScreenState extends State<NewGameScreen> {
                       style: layout.textStyle('bodyText', theme.text)),
                 ),
                 gap,
-              ] else
-                for (var i = 0; i < _fields.length; i++) ...[
-                  label('${Strings.playerLabel} ${i + 1}'),
-                  nameField(i),
-                  gap,
-                ],
+              ],
               if (widget.hasSavedGame) ...[
-                Text(Strings.replaceSavedGame,
-                    style: layout.textStyle('smallText', theme.textMuted)),
+                Text(Strings.replaceSavedGame, style: muted),
                 gap,
               ],
               ButtonRow(children: [

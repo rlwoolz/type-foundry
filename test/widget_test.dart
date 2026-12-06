@@ -1866,6 +1866,330 @@ void main() {
     expect(find.text(Strings.nextRound), findsOneWidget);
   });
 
+  // ------------------------------------------------------- three players
+  testWidgets(
+      'three players: two people and the computer, with a Pass to screen',
+      (tester) async {
+    _landscape(tester);
+    final assets = _testAssets();
+    final store = SaveStore();
+    await tester.pumpWidget(ForgewordApp(assets: assets, store: store));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(Strings.newGame));
+    await tester.pumpAndSettle();
+
+    // Two people at first. Three players: three name boxes, never a fourth.
+    expect(find.byKey(const ValueKey('name-2')), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('players-3')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('name-2')), findsOneWidget);
+    expect(find.byKey(ValueKey('players-${assets.tuning.maxPlayers + 1}')),
+        findsNothing);
+    // With the computer as one of the three: two name boxes and a level.
+    await tester.tap(find.byKey(const ValueKey('opponent-computer')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('name-1')), findsOneWidget);
+    expect(find.byKey(const ValueKey('name-2')), findsNothing);
+    // (The label, and the name in the box.)
+    expect(find.text('${Strings.playerLabel} 2'), findsWidgets);
+    expect(find.text(Strings.yourName), findsNothing);
+    expect(find.text(Strings.difficulty), findsOneWidget);
+    await tester.enterText(find.byKey(const ValueKey('name-0')), 'Ann');
+    await tester.enterText(find.byKey(const ValueKey('name-1')), 'Bob');
+    await tester.tap(find.text(Strings.start));
+    await tester.pump();
+    await tester.pump();
+
+    final c = tester.widget<GameScreen>(find.byType(GameScreen)).controller;
+    final players = c.state.players;
+    expect([for (final p in players) p.isBot], [false, false, true]);
+    expect([players[0].name, players[1].name], ['Ann', 'Bob']);
+    expect(players[2].botLevel, assets.bots.defaultLevel);
+    // The computer's name is nobody else's.
+    expect(players[2].name, startsWith(Strings.aiName('')));
+    expect(players[2].name, isNot(Strings.aiName('Bob')));
+    expect(c.state.startingHp, assets.tuning.startingHpFor(3));
+    expect(await store.loadPlayers(), 3);
+    expect(await store.loadOpponent(), (true, assets.bots.defaultLevel));
+    expect(c.passesDevice, isTrue);
+
+    // Each person's turn starts behind a Pass to screen; the computer
+    // plays its turn by itself.
+    Future<int> playRound() async {
+      var curtains = 0;
+      while (true) {
+        await tester.pumpAndSettle();
+        if (c.state.phase == Phase.showdown) return curtains;
+        final name = c.state.activePlayer.name;
+        expect(c.state.activePlayer.isBot, isFalse);
+        expect(find.text(Strings.passTo(name)), findsOneWidget);
+        curtains++;
+        await tester.tap(find.text(Strings.readyButton(name)));
+        await tester.pumpAndSettle();
+        // Three HP bars in the top bar, and no last words beside them.
+        final bar = find.byType(TopBar);
+        expect(find.descendant(of: bar, matching: find.byType(HpBar)),
+            findsNWidgets(3));
+        expect(
+            find.descendant(
+                of: bar, matching: find.text(Strings.lastWord('Ann', '', 0))),
+            findsNothing);
+        c.endShop();
+        c.pass();
+      }
+    }
+
+    final first = c.state.firstPlayerThisRound;
+    expect(await playRound(), 2);
+    expect(find.byType(ShowdownScreen), findsOneWidget);
+    await tester.tap(find.byType(ShowdownScreen));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(Strings.nextRound));
+    // The first turn moves on by one seat; Ann and Bob both passed, so
+    // their last words would read "Ann passed".
+    expect(await playRound(), 2);
+    expect(c.state.lastResult!.order.first, (first + 1) % 3);
+    await tester.tap(find.byType(ShowdownScreen));
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('three players: three people, and the choice is remembered',
+      (tester) async {
+    _landscape(tester);
+    final assets = _testAssets();
+    final store = SaveStore();
+    await store.savePlayers(3);
+    await tester.pumpWidget(ForgewordApp(assets: assets, store: store));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(Strings.newGame));
+    await tester.pumpAndSettle();
+    for (var i = 0; i < 3; i++) {
+      expect(find.byKey(ValueKey('name-$i')), findsOneWidget);
+      expect(find.text('${Strings.playerLabel} ${i + 1}'), findsWidgets);
+    }
+    expect(find.text(Strings.difficulty), findsNothing);
+    await tester.tap(find.text(Strings.start));
+    await tester.pumpAndSettle();
+    final c = tester.widget<GameScreen>(find.byType(GameScreen)).controller;
+    expect([for (final p in c.state.players) p.name], Strings.defaultNames);
+    expect(c.state.players.any((p) => p.isBot), isFalse);
+    expect(find.text(Strings.passTo(c.state.activePlayer.name)), findsOneWidget);
+
+    // All pass; two end level on the most HP and share the win.
+    for (var turn = 0; turn < 3; turn++) {
+      c.startTurn();
+      c.endShop();
+      c.pass();
+    }
+    expect(c.state.phase, Phase.showdown);
+    await tester.pumpAndSettle();
+    expect(find.text(Strings.tie), findsOneWidget);
+    final p = c.state.players;
+    p[0].hp = 30;
+    p[1].hp = -2;
+    p[2].hp = 30;
+    c.state.winners = [0, 2];
+    c.continueFromShowdown();
+    await tester.pumpAndSettle();
+    expect(find.text(Strings.shareWin([p[0].name, p[2].name])), findsOneWidget);
+    expect(
+        find.text(Strings.hpLeft(
+            [(p[0].name, 30), (p[2].name, 30), (p[1].name, 0)])),
+        findsOneWidget);
+    expect(find.text(Strings.rematch), findsOneWidget);
+  });
+
+  testWidgets(
+      'showdown for three: two bars drop by different amounts, then a big '
+      'win for each loser', (tester) async {
+    _landscape(tester);
+    final assets = _testAssets();
+    final t = assets.tuning;
+    final theme = assets.theme;
+    final e = GameEngine(
+        GameEngine.newGame(
+            tuning: t, seed: 3, names: ['Ann', 'Bob', 'Kai']),
+        dictionary: assets.dictionary,
+        items: assets.items);
+    // The first player spells TRAIN with shop letters, the second TEA, the
+    // third passes.
+    void play(String? letters) {
+      e.beginTurn();
+      e.endShop();
+      if (letters == null) {
+        expect(e.pass(), isNull);
+        return;
+      }
+      final p = e.state.activePlayer;
+      final word = [
+        for (final letter in letters.split(''))
+          Tile(
+              id: e.state.nextTileId++,
+              letter: letter,
+              kind: TileKind.shop,
+              rarity: t.rarityIndexOf(letter)),
+      ];
+      p.discard.addAll(p.hand);
+      p.hand
+        ..clear()
+        ..addAll(word);
+      expect(e.submitWord([for (final x in word) x.id]), isNull);
+    }
+
+    final order = List.of(e.state.orderThisRound);
+    play('TRAIN');
+    play('TEA');
+    play(null);
+    final r = e.state.lastResult!;
+    final best = order[0], second = order[1], last = order[2];
+    int base(int p) => r.losses[p] - r.bonuses[p];
+    int level(int p) => t.marginLevelFor(r.bestScore, r.scores[p].total);
+    expect(r.best, [best]);
+    expect(base(second), t.damageShareForRound(r.round, 1, 3));
+    expect(base(last), t.damageForRound(r.round));
+    expect(base(second), lessThan(base(last)));
+    expect(r.bonuses[second], greaterThan(0));
+    expect(r.bonuses[last], greaterThan(r.bonuses[second]));
+    expect(level(last), greaterThan(level(second)));
+    final names = [for (final x in e.state.players) x.name];
+    await SaveStore().saveGame(e.state);
+
+    final log = _SoundLog();
+    await tester.pumpWidget(
+        ForgewordApp(assets: assets, store: SaveStore(), sounds: log));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(Strings.continueGame));
+    await tester.pump();
+    await tester.pump();
+
+    int hits() => log.played.where((x) => x == Sfx.damage).length;
+    int hpOf(int p) => tester
+        .widgetList<HpBar>(find.byType(HpBar))
+        .firstWhere((b) => b.name == names[p])
+        .hp;
+    final baseLabel = find.byKey(const ValueKey('damage-base'));
+    final bigWinLabel = find.byKey(const ValueKey('damage-big-win'));
+
+    // Three words, on smaller tiles than two words have.
+    final layout = GameLayout.of(tester.element(find.byType(ShowdownScreen)));
+    expect(layout.px('showdownTileThree'), lessThan(layout.px('showdownTile')));
+    for (final tile in tester.widgetList<TileView>(find.descendant(
+        of: find.byType(ShowdownScreen), matching: find.byType(TileView)))) {
+      expect(tile.size, lessThanOrEqualTo(layout.px('showdownTileThree')));
+    }
+
+    // The result: who has the best word, and each loser's own damage.
+    for (var i = 0; i < 400 && baseLabel.evaluate().isEmpty; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(baseLabel, findsNWidgets(2));
+    expect(
+        find.text(Strings.roundResult([
+          names[best]
+        ], [
+          for (final p in r.losers) (names[p], base(p)),
+        ])),
+        findsOneWidget);
+    expect(find.text(Strings.minus(base(second))), findsOneWidget);
+    expect(find.text(Strings.minus(base(last))), findsOneWidget);
+    expect(hpOf(best), r.hpBefore[best]);
+    expect(hpOf(second), r.hpBefore[second] - base(second));
+    expect(hpOf(last), r.hpBefore[last] - base(last));
+    expect(hits(), 1);
+    expect(bigWinLabel, findsNothing);
+    expect(find.text(Strings.nextRound), findsNothing);
+
+    // Then both big wins together: a label on each bar (both the smallest
+    // size, so that they do not run into each other) and one line.
+    await tester.pump(theme.levelDuration('bonusDamagePause', level(last)));
+    expect(bigWinLabel, findsNWidgets(2));
+    for (final p in [second, last]) {
+      final label = find.text(Strings.bigWinDamage(r.bonuses[p], level(p)));
+      expect(label, findsOneWidget);
+      expect(
+          tester.widget<Text>(label).style!.fontSize! /
+              tester
+                  .widget<Text>(find.text(Strings.minus(base(p))))
+                  .style!
+                  .fontSize!,
+          closeTo(theme.levelSize('bigWinLabelScale', 1), 0.001));
+    }
+    expect(
+        find.text([
+          for (final p in r.losers)
+            Strings.bigWinShort(names[p], r.bonuses[p], level(p)),
+        ].join(' ')),
+        findsOneWidget);
+    expect(hpOf(second), r.hpAfter[second]);
+    expect(hpOf(last), r.hpAfter[last]);
+    expect(hits(), 2);
+    expect(find.text(Strings.nextRound), findsOneWidget);
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('draft for three: lowest HP first, the last picker has two left',
+      (tester) async {
+    _landscape(tester);
+    final assets = _testAssets();
+    final t = assets.tuning;
+    final e = GameEngine(
+        GameEngine.newGame(
+            tuning: t, seed: 3, names: ['Ann', 'Bob', 'Kai']),
+        dictionary: assets.dictionary,
+        items: assets.items);
+    for (var round = 1; round <= t.draftRounds.first; round++) {
+      for (var turn = 0; turn < 3; turn++) {
+        e.beginTurn();
+        e.endShop();
+        e.pass();
+      }
+      if (round == t.draftRounds.first) {
+        e.state.players[0].hp = 50;
+        e.state.players[1].hp = 80;
+        e.state.players[2].hp = 20;
+      }
+      e.continueFromShowdown();
+    }
+    final d = e.state.draft!;
+    expect(d.order, [2, 0, 1]);
+    final offers = List.of(d.offers);
+    expect(offers, hasLength(t.draftSize));
+    await SaveStore().saveGame(e.state);
+
+    await tester.pumpWidget(ForgewordApp(assets: assets, store: SaveStore()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(Strings.continueGame));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Kai picks first (lowest HP), then Ann, then Bob'),
+        findsOneWidget);
+    expect(
+        find.text(Strings.draftFirst('Kai', DraftReason.lowerHp,
+            then: ['Ann', 'Bob'])),
+        findsOneWidget);
+    Future<void> take(String id) async {
+      await tester.tap(find.byKey(ValueKey('draft-$id')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(Strings.takeItem(Strings.itemName(id))));
+      await tester.pumpAndSettle();
+    }
+
+    await take(offers[0]);
+    expect(
+        find.text('${Strings.draftTook('Kai', Strings.itemName(offers[0]))} '
+            '${Strings.draftNow('Ann')}'),
+        findsOneWidget);
+    await take(offers[1]);
+    expect(
+        find.text('${Strings.draftTook('Ann', Strings.itemName(offers[1]))} '
+            '${Strings.draftNow('Bob')}'),
+        findsOneWidget);
+    expect(_keyed('draft-'), findsNWidgets(t.draftSize - 2));
+    await take(offers[2]);
+    expect(find.text(Strings.draftHeading), findsNothing);
+    expect(find.textContaining('Pass to'), findsOneWidget);
+  });
+
   testWidgets('the computer drafts, resumes without a curtain and rematches',
       (tester) async {
     final assets = _testAssets();

@@ -74,6 +74,8 @@
     "tilePip": 0.17,
     "titleTile": 0.85,
     "showdownTile": 0.75,
+    "showdownTileThree": 0.6,
+    "showdownRowGapThree": 0.12,
     "slotBorder": 0.03,
 
     "smallText": 0.22,

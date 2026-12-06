@@ -30,9 +30,9 @@ class GameController extends ChangeNotifier {
     this.saves = true,
   }) : _engine = _makeEngine(assets, state) {
     // A game resumed mid-turn must not show that player's tiles until the
-    // right person has the device. Against the computer there is only one.
+    // right person has the device. One person alone always has it.
     resumeCurtain = resumed &&
-        !vsComputer &&
+        passesDevice &&
         (state.phase == Phase.shop || state.phase == Phase.spell);
     if (_skipCurtain()) _persist();
     _resetTurnUi();
@@ -193,6 +193,11 @@ class GameController extends ChangeNotifier {
 
   /// True if the computer plays one of the players.
   bool get vsComputer => state.players.any((p) => p.isBot);
+
+  /// True if more than one person plays, so the device is passed between
+  /// turns and a "Pass to" screen hides each player's tiles.
+  bool get passesDevice =>
+      state.players.where((p) => !p.isBot).length > 1;
 
   /// True while it is the computer's turn (it plays it in one go).
   bool get isBotTurn =>
@@ -614,10 +619,10 @@ class GameController extends ChangeNotifier {
         assets.bots.botFor(p.botLevel!, finder: finder, seed: p.botSeed);
   }
 
-  /// Against the computer nobody needs the "Pass to …" screen: the
-  /// person's turn starts at once. Returns true if it did.
+  /// One person playing alone against the computer needs no "Pass to …"
+  /// screen: their turn starts at once. Returns true if it did.
   bool _skipCurtain() {
-    if (!vsComputer ||
+    if (passesDevice ||
         state.phase != Phase.handoff ||
         state.activePlayer.isBot) {
       return false;

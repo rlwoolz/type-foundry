@@ -35,10 +35,13 @@ class DraftScreen extends StatelessWidget {
 
     final String who;
     if (d.taken.isEmpty) {
-      who = Strings.draftFirst(picker, d.reason);
+      who = Strings.draftFirst(picker, d.reason, then: [
+        for (final p in d.order.skip(1)) state.players[p].name,
+      ]);
     } else {
-      final first = state.players[d.order.first].name;
-      who = '${Strings.draftTook(first, Strings.itemName(d.taken.last))} '
+      // Whoever took the last item, then whose pick it is now.
+      final last = state.players[d.order[d.taken.length - 1]].name;
+      who = '${Strings.draftTook(last, Strings.itemName(d.taken.last))} '
           '${botPicking ? Strings.draftBotPicking(picker) : Strings.draftNow(picker)}';
     }
 
