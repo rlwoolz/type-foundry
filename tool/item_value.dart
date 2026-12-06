@@ -251,6 +251,17 @@ class _LetterTally {
   /// The rounds of each buyer's first copy, added up.
   int firstRounds = 0;
 
+  /// Draws, plays and points again, by stage of the game ([sim.stages]):
+  /// of every tile, and of plain tiles only.
+  final stageDraws = List.filled(sim.stages.length, 0);
+  final stagePlays = List.filled(sim.stages.length, 0);
+  final stagePoints = List.filled(sim.stages.length, 0);
+  final stagePlainDraws = List.filled(sim.stages.length, 0);
+  final stagePlainPlays = List.filled(sim.stages.length, 0);
+  final stagePlainPoints = List.filled(sim.stages.length, 0);
+
+  void addAll(Iterable<_LetterTally> others) => others.forEach(add);
+
   void add(_LetterTally o) {
     buyers += o.buyers;
     silver += o.silver;
@@ -263,6 +274,14 @@ class _LetterTally {
     plainPlays += o.plainPlays;
     points += o.points;
     firstRounds += o.firstRounds;
+    for (var s = 0; s < sim.stages.length; s++) {
+      stageDraws[s] += o.stageDraws[s];
+      stagePlays[s] += o.stagePlays[s];
+      stagePoints[s] += o.stagePoints[s];
+      stagePlainDraws[s] += o.stagePlainDraws[s];
+      stagePlainPlays[s] += o.stagePlainPlays[s];
+      stagePlainPoints[s] += o.stagePlainPoints[s];
+    }
   }
 }
 
@@ -283,6 +302,15 @@ class _LetterTally {
 /// Points per draw is the payoff of one place in the hand; points per coin
 /// also depends on when the letter can be bought (a late letter has fewer
 /// rounds left to earn).
+///
+/// Later rounds have larger hands, longer words and more Silver and Gold
+/// tiles, and dear letters are only owned late, so the whole-game figures
+/// flatter them. Two more tables take the round out:
+/// - "Same rounds": each letter's figures from round [_sameFromRound] on,
+///   with every stage of the game counted in the same proportion for every
+///   letter (the proportion of all bought tiles drawn in that stage), for
+///   plain tiles alone and for every tile.
+/// - "By rounds": each price tier, stage by stage.
 void letterReport(
     Tuning t, int games, int seed, String skill, List<String> sets) {
   final spelling = sim.parseSkill(skill);
@@ -293,6 +321,8 @@ void letterReport(
   };
   int score(List<Tile> tiles, String word) =>
       scoreWord(tiles, word, t, items: const {}).total;
+  int stageOf(int round) =>
+      sim.stages.indexWhere((x) => round >= x.$1 && round <= x.$2);
   final lengths = <int>[];
   var players = 0;
   for (final rec in recs) {
@@ -320,8 +350,13 @@ void letterReport(
       }
       for (final (round, letter, star) in s.drawn) {
         if (round > end.$1) continue;
-        tally[letter]!.draws++;
-        if (star == 0) tally[letter]!.plainDraws++;
+        final l = tally[letter]!, st = stageOf(round);
+        l.draws++;
+        l.stageDraws[st]++;
+        if (star == 0) {
+          l.plainDraws++;
+          l.stagePlainDraws[st]++;
+        }
       }
       for (final r in rec.history) {
         if (r.round > end.$1) continue;
@@ -332,16 +367,23 @@ void letterReport(
         for (var i = 0; i < bare.length; i++) {
           final x = bare[i];
           if (x.isStarter) continue;
-          final l = tally[x.letter]!;
-          l.plays++;
-          if (x.star == 0) l.plainPlays++;
-          l.points += whole -
+          final l = tally[x.letter]!, st = stageOf(r.round);
+          final added = whole -
               score([
                 for (var j = 0; j < bare.length; j++)
                   j == i
                       ? Tile(id: x.id, letter: x.letter, kind: TileKind.starter)
                       : bare[j]
               ], b.word);
+          l.plays++;
+          l.points += added;
+          l.stagePlays[st]++;
+          l.stagePoints[st] += added;
+          if (x.star == 0) {
+            l.plainPlays++;
+            l.stagePlainPlays[st]++;
+            l.stagePlainPoints[st] += added;
+          }
         }
       }
     }
@@ -410,7 +452,105 @@ void letterReport(
     print(line(cells('${r.cost}-coin', '${r.cost}', '${r.baseValue}', sum,
         players * r.letters.length)));
   }
+
+  // The same rounds for every letter: each stage from [_sameFromRound] on
+  // weighs as much as its share of all bought tiles drawn.
+  final all = _LetterTally();
+  for (final l in tally.values) {
+    all.add(l);
+  }
+  final weights = [
+    for (final (i, s) in sim.stages.indexed)
+      s.$1 >= _sameFromRound ? all.stageDraws[i] : 0,
+  ];
+  String same(List<int> n, List<int> d, {bool percent = false}) {
+    var sum = 0.0, weight = 0;
+    for (var s = 0; s < weights.length; s++) {
+      if (weights[s] == 0 || d[s] == 0) continue;
+      sum += weights[s] * n[s] / d[s];
+      weight += weights[s];
+    }
+    if (weight == 0) return '-';
+    return percent
+        ? '${(100 * sum / weight).round()}%'
+        : (sum / weight).toStringAsFixed(2);
+  }
+
+  const sameColumns = [
+    ('', 8),
+    ('price', 6),
+    ('points', 7),
+    ('plain: played', 15),
+    ('per play', 9),
+    ('per draw', 9),
+    ('all: played', 13),
+    ('per play', 9),
+    ('per draw', 9),
+  ];
+  String sameLine(List<String> cells) => '  ${[
+        for (final (i, c) in cells.indexed)
+          i == 0 ? c.padRight(sameColumns[i].$2) : c.padLeft(sameColumns[i].$2)
+      ].join()}';
+  List<String> sameCells(String name, RarityDef r, _LetterTally l) => [
+        name,
+        '${r.cost}',
+        '${r.baseValue}',
+        same(l.stagePlainPlays, l.stagePlainDraws, percent: true),
+        same(l.stagePlainPoints, l.stagePlainPlays),
+        same(l.stagePlainPoints, l.stagePlainDraws),
+        same(l.stagePlays, l.stageDraws, percent: true),
+        same(l.stagePoints, l.stagePlays),
+        same(l.stagePoints, l.stageDraws),
+      ];
+  final tiers = [
+    for (final r in t.rarities)
+      (r, _LetterTally()..addAll([for (final l in r.letters.split('')) tally[l]!])),
+  ];
+  print('');
+  print('Same rounds for every letter: from round $_sameFromRound, each '
+      'stage of the game counted in the same proportion for every letter. '
+      '"plain": tiles not forged.');
+  print('');
+  print(sameLine([for (final c in sameColumns) c.$1]));
+  for (final r in t.rarities) {
+    for (final l in r.letters.split('')) {
+      print(sameLine(sameCells(l, r, tally[l]!)));
+    }
+  }
+  print('');
+  for (final (r, sum) in tiers) {
+    print(sameLine(sameCells('${r.cost}-coin', r, sum)));
+  }
+
+  print('');
+  print('By rounds: played when drawn / points per draw, plain tiles '
+      '(every tile in brackets).');
+  print('');
+  const stageWidth = 26;
+  print('  ${''.padRight(8)}${[
+    for (final s in sim.stages)
+      'rounds ${sim.stageName(s.$1, s.$2)}'.padLeft(stageWidth)
+  ].join()}');
+  for (final (r, sum) in tiers) {
+    print('  ${'${r.cost}-coin'.padRight(8)}${[
+      for (var s = 0; s < sim.stages.length; s++)
+        (sum.stagePlainDraws[s] < _fewDraws
+                ? '-'
+                : '${share(sum.stagePlainPlays[s], sum.stagePlainDraws[s])} / '
+                    '${per(sum.stagePlainPoints[s], sum.stagePlainDraws[s])} '
+                    '(${share(sum.stagePlays[s], sum.stageDraws[s])} / '
+                    '${per(sum.stagePoints[s], sum.stageDraws[s])})')
+            .padLeft(stageWidth)
+    ].join()}');
+  }
 }
+
+/// The first round of the "same rounds" table: from here every price tier
+/// is in the shop often enough to compare.
+const _sameFromRound = 7;
+
+/// A stage with fewer draws than this shows no figure.
+const _fewDraws = 200;
 
 /// How many rounds a game of [letterReport] is played for (long enough that
 /// every game ends before it for any HP in use).
