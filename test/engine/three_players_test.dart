@@ -45,7 +45,8 @@ void main() {
   // What the words below score: starting tiles are worth 1 point each.
   final k = t.rarities[t.rarityIndexOf('K')].baseValue;
   final full = t.damageForRound(1);
-  final half = t.damageShareForRound(1, 1, 3);
+  // What second place loses in round 1.
+  final second = t.damageShareForRound(1, 1, 3);
 
   test('the words of these tests score what the tests assume', () {
     expect(t.starterValue, 1);
@@ -93,18 +94,28 @@ void main() {
   });
 
   group('HP loss', () {
-    test('second place loses half of the round\'s loss, last place all', () {
-      expect(half, (full / 2).ceil());
+    test('last place loses the round\'s whole loss, second place a share',
+        () {
+      expect(second, (full * t.secondPlaceDamageShare).floor());
+      expect(second, greaterThan(0));
+      expect(second, lessThan(full));
+      // A fifth, rounded down: 1 HP in rounds 1 to 5, 2 HP from round 6,
+      // 3 HP from round 11.
+      expect([
+        for (final r in [1, 5, 6, 10, 11, 12]) t.damageShareForRound(r, 1, 3)
+      ], [1, 1, 2, 2, 3, 3]);
+      // The lowest score loses what the loser of a two-player game loses.
+      expect(t.damageShareForRound(1, 2, 3), t.damageShareForRound(1, 1, 2));
       final e = newEngine(names: _three);
       final hp = e.state.startingHp;
       final r = _round(e, ['RAT', 'TRAIN', 'RATE']);
       expect(r.best, [1]);
-      expect(r.losses, [full, 0, half]);
+      expect(r.losses, [full, 0, second]);
       expect(r.bonuses, [0, 0, 0]);
       expect(r.losers, [0, 2]);
       expect([for (final p in e.state.players) p.hp],
-          [hp - full, hp, hp - half]);
-      expect(r.hpAfter, [hp - full, hp, hp - half]);
+          [hp - full, hp, hp - second]);
+      expect(r.hpAfter, [hp - full, hp, hp - second]);
       // Everyone who lost HP gets the coins for losing.
       expect([for (final i in r.incomeParts!) i.forLosing],
           [t.loserBonus, 0, t.loserBonus]);
@@ -114,14 +125,14 @@ void main() {
       expect(r.isTie, isFalse);
     });
 
-    test('a half that is not a whole number rounds as the tuning says', () {
-      expect(t.damageShareRoundsUp, isTrue);
-      final down =
-          Tuning.fromJson({...t.toJson(), 'damageShareRoundsUp': false});
-      for (final (tuning, share) in [(t, 3), (down, 2)]) {
+    test('a share that is not a whole number rounds as the tuning says', () {
+      expect(t.damageShareRoundsUp, isFalse);
+      for (final (up, share) in [(true, 3), (false, 2)]) {
         final odd = Tuning.fromJson({
-          ...tuning.toJson(),
+          ...t.toJson(),
           'damageByRound': [5],
+          'secondPlaceDamageShare': 0.5,
+          'damageShareRoundsUp': up,
         });
         expect(odd.damageShareForRound(1, 0, 3), 0);
         expect(odd.damageShareForRound(1, 1, 3), share);
@@ -143,10 +154,10 @@ void main() {
       expect(r.winner, isNull);
     });
 
-    test('two tied behind the best word both lose half', () {
+    test('two tied behind the best word both lose the smaller share', () {
       final e = newEngine(names: _three);
       final r = _round(e, ['RATE', 'TRAIN', 'TEAR']);
-      expect(r.losses, [half, 0, half]);
+      expect(r.losses, [second, 0, second]);
     });
 
     test('all the same score: nobody loses HP or gets the coins', () {
@@ -169,17 +180,17 @@ void main() {
       expect(huge, greaterThan(0));
       expect(crushing, greaterThan(huge));
       expect(r.bonuses, [0, huge, crushing]);
-      expect(r.losses, [0, half + huge, full + crushing]);
+      expect(r.losses, [0, second + huge, full + crushing]);
     });
 
-    test('with the bonus for last place only, second place keeps to half',
+    test('with the bonus for last place only, second place loses no bonus',
         () {
       final last =
           Tuning.fromJson({...t.toJson(), 'marginBonusAppliesTo': 'last'});
       final e = newEngine(names: _three, tuning: last);
       final r = _round(e, ['KITE', 'RAT', null]);
       expect(r.bonuses, [0, 0, last.marginBonusFor(k + 3, 0)]);
-      expect(r.losses[1], half);
+      expect(r.losses[1], second);
       // Two tied for last both count as last.
       final e2 = newEngine(names: _three, tuning: last);
       final r2 = _round(e2, ['KITE', 'RAT', 'TAR']);
@@ -205,7 +216,7 @@ void main() {
       e.state.players[1].hp = 2;
       e.state.players[2].hp = 30;
       _round(e, ['RATE', 'RAT', 'TRAIN']);
-      // Ann lost half as second, Bob is out, Kai had the best word.
+      // Ann lost a little as second, Bob is out, Kai had the best word.
       expect(e.state.players[1].hp, lessThanOrEqualTo(0));
       expect(e.state.isOver, isTrue);
       expect(e.state.winners, [0]);
@@ -216,7 +227,7 @@ void main() {
 
     test('equal HP at the end shares the win', () {
       final e = newEngine(names: _three);
-      e.state.players[0].hp = 30 + half;
+      e.state.players[0].hp = 30 + second;
       e.state.players[1].hp = 1;
       e.state.players[2].hp = 30;
       _round(e, ['RATE', 'RAT', 'TRAIN']);

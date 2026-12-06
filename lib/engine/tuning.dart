@@ -125,6 +125,7 @@ class Tuning {
     required this.startingHp,
     required this.startingHpByPlayers,
     required this.poolScaleByPlayers,
+    required this.secondPlaceDamageShare,
     required this.damageShareRoundsUp,
     required this.marginBonusAppliesTo,
     required this.damageByRound,
@@ -213,9 +214,11 @@ class Tuning {
   /// [poolCopiesFor].
   final Map<int, double> poolScaleByPlayers;
 
-  /// With more than two players, a player loses a share of the round's
-  /// damage for each player who scored more (see [damageShareForRound]). A
-  /// share that is not a whole number is rounded up (true) or down.
+  /// With three players, the lowest score loses the round's whole damage,
+  /// as the loser of a two-player game does, and a score in between loses
+  /// this share of it (see [damageShareForRound]). A share that is not a
+  /// whole number of HP is rounded up ([damageShareRoundsUp]) or down.
+  final double secondPlaceDamageShare;
   final bool damageShareRoundsUp;
 
   /// Who can lose a margin bonus: every player the best word beat by that
@@ -322,7 +325,8 @@ class Tuning {
     'startingHp': 100,
     'startingHpByPlayers': <String, dynamic>{'3': 100},
     'poolScaleByPlayers': <String, dynamic>{'3': 1},
-    'damageShareRoundsUp': true,
+    'secondPlaceDamageShare': 0.2,
+    'damageShareRoundsUp': false,
     'marginBonusAppliesTo': 'all',
     'damageByRound': [5],
     'damageGrowthAfterSchedule': 1,
@@ -426,6 +430,7 @@ class Tuning {
         for (final e in (v('poolScaleByPlayers') as Map).entries)
           int.parse('${e.key}'): (e.value as num).toDouble(),
       },
+      secondPlaceDamageShare: d('secondPlaceDamageShare'),
       damageShareRoundsUp: v('damageShareRoundsUp') as bool,
       marginBonusAppliesTo:
           MarginScope.values.byName(v('marginBonusAppliesTo') as String),
@@ -487,6 +492,7 @@ class Tuning {
         'poolScaleByPlayers': {
           for (final e in poolScaleByPlayers.entries) '${e.key}': e.value,
         },
+        'secondPlaceDamageShare': secondPlaceDamageShare,
         'damageShareRoundsUp': damageShareRoundsUp,
         'marginBonusAppliesTo': marginBonusAppliesTo.name,
         'damageByRound': damageByRound,
@@ -523,6 +529,8 @@ class Tuning {
 
     check(handSize > 0, 'handSize must be positive');
     check(maxPlayers >= 2, 'maxPlayers must be at least 2');
+    check(secondPlaceDamageShare >= 0 && secondPlaceDamageShare <= 1,
+        'secondPlaceDamageShare must be between 0 and 1');
     check(poolScaleByPlayers.values.every((x) => x > 0),
         'poolScaleByPlayers entries must be positive');
     check(maxHandSize >= handSize, 'maxHandSize must be at least handSize');
@@ -576,21 +584,23 @@ class Tuning {
 
   /// The round's damage, without any margin bonus, for a player whom
   /// [beaters] of the other players outscored in a game of [players]
-  /// players: an equal share of [damageForRound] for each of them, so the
-  /// lowest score loses all of it. With two players that is all or nothing.
+  /// players: nothing for the best score, all of [damageForRound] when
+  /// every other player scored more, and [secondPlaceDamageShare] of it in
+  /// between. With two players that is all or nothing.
   int damageShareForRound(int round, int beaters, int players) {
     if (beaters <= 0) return 0;
     final full = damageForRound(round);
-    final others = players - 1;
-    if (beaters >= others) return full;
-    final share = full * beaters / others;
-    return damageShareRoundsUp ? share.ceil() : share.floor();
+    if (beaters >= players - 1) return full;
+    // A hair's allowance, so that 0.3 of 10 is 3 and not just over it.
+    const hair = 1e-9;
+    final share = full * secondPlaceDamageShare;
+    return damageShareRoundsUp ? (share - hair).ceil() : (share + hair).floor();
   }
 
   /// HP each player loses in [round] for the scores [totals] (by player
   /// index), and the part of it that is a margin bonus. Everyone but the
-  /// best score loses HP: a share of the round's damage for each player who
-  /// scored more ([damageShareForRound]), plus a margin bonus measured
+  /// best score loses HP: the round's damage for the lowest score and a
+  /// share of it in between ([damageShareForRound]), plus a margin bonus measured
   /// against the best score ([marginBonusAppliesTo] says for whom).
   ({List<int> losses, List<int> bonuses}) roundLosses(
       int round, List<int> totals) {
