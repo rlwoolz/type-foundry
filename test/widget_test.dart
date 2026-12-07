@@ -2829,6 +2829,221 @@ void main() {
     expect(find.byType(TileView).evaluate().length, tiles);
   });
 
+  group('rearranging the hand by dragging', () {
+    /// A spelling screen with these shop tiles as the hand; [item] goes on
+    /// the first tile.
+    Future<(GameController, List<Tile>)> spelling(
+        WidgetTester tester, String letters,
+        {String? item}) async {
+      _landscape(tester);
+      final assets = _testAssets();
+      final t = assets.tuning;
+      final e = _engine(assets);
+      e.beginTurn();
+      e.endShop();
+      final p = e.state.activePlayer;
+      final tiles = [
+        for (final letter in letters.split(''))
+          Tile(
+              id: e.state.nextTileId++,
+              letter: letter,
+              kind: TileKind.shop,
+              rarity: t.rarityIndexOf(letter)),
+      ];
+      if (item != null) tiles.first.attach(item, 1);
+      p.discard.addAll(p.hand);
+      p.hand
+        ..clear()
+        ..addAll(tiles);
+      await SaveStore().saveGame(e.state);
+      await tester.pumpWidget(ForgewordApp(assets: assets, store: SaveStore()));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(Strings.continueGame));
+      await tester.pumpAndSettle();
+      await tester.tap(find.textContaining("I'm "));
+      await tester.pumpAndSettle();
+      final c = tester.widget<GameScreen>(find.byType(GameScreen)).controller;
+      return (c, tiles);
+    }
+
+    Finder hand(Tile x) => find.byKey(ValueKey('hand-${x.id}'));
+    Finder word(Tile x) => find.byKey(ValueKey('word-${x.id}'));
+
+    testWidgets('a dragged tile follows the finger, the others make room, '
+        'and it stays where it is dropped', (tester) async {
+      final (c, tiles) = await spelling(tester, 'TEARS');
+      final [t1, e1, a1, r1, s1] = tiles;
+      final theme = _testAssets().theme;
+      List<int> ids(List<Tile> xs) => [for (final x in xs) x.id];
+      expect(c.handOrder, ids(tiles));
+      double x(Tile tile) => tester.getCenter(hand(tile)).dx;
+      final at = [for (final tile in tiles) x(tile)];
+      final step = at[1] - at[0];
+      double scaleOf(Tile tile) => tester
+          .widget<AnimatedScale>(find
+              .ancestor(of: hand(tile), matching: find.byType(AnimatedScale))
+              .first)
+          .scale;
+
+      // A press does nothing yet: it may become a drag.
+      final finger = await tester.startGesture(tester.getCenter(hand(t1)));
+      await tester.pump();
+      expect(c.word, isEmpty);
+      expect(scaleOf(t1), 1.0);
+      // Moved a little: still nothing. Moved further: the tile is picked
+      // up and follows the finger along the row.
+      final slop = theme.size('dragSlop') * tester.getSize(hand(t1)).width;
+      await finger.moveBy(Offset(slop / 2, 0));
+      await tester.pump();
+      expect(x(t1), at[0]);
+      await finger.moveBy(Offset(2.1 * step - slop / 2, 0));
+      await tester.pump();
+      expect(x(t1), closeTo(at[0] + 2.1 * step, 0.01));
+      expect(scaleOf(t1), theme.size('dragScale'));
+      expect(scaleOf(e1), 1.0);
+      // The tiles it has passed move one place to the left.
+      await tester.pump(theme.duration('handShift'));
+      expect(x(e1), closeTo(at[0], 0.01));
+      expect(x(a1), closeTo(at[1], 0.01));
+      expect(x(r1), closeTo(at[3], 0.01));
+      // Nothing has changed until it is dropped.
+      expect(c.handOrder, ids(tiles));
+      // It does not leave the row at either end.
+      await finger.moveBy(Offset(10 * step, 40));
+      await tester.pump();
+      expect(x(t1), closeTo(at[4], 0.01));
+      expect(tester.getCenter(hand(t1)).dy, tester.getCenter(hand(r1)).dy);
+      await finger.moveBy(Offset(-10 * step, -40));
+      await tester.pump();
+      expect(x(t1), closeTo(at[0] + 2.1 * step, 0.01));
+
+      // Dropped: it takes the third place, and it is not in the word.
+      await finger.up();
+      await tester.pump();
+      expect(c.handOrder, ids([e1, a1, t1, r1, s1]));
+      expect(c.word, isEmpty);
+      await tester.pumpAndSettle();
+      expect([for (final tile in [e1, a1, t1, r1, s1]) x(tile)],
+          [for (final v in at) closeTo(v, 0.01)]);
+      expect(scaleOf(t1), 1.0);
+
+      // To the left as well, and past the end is the end.
+      final again = await tester.startGesture(tester.getCenter(hand(s1)));
+      await again.moveBy(Offset(-3.6 * step, 0));
+      await tester.pump();
+      await again.up();
+      await tester.pumpAndSettle();
+      expect(c.handOrder, ids([s1, e1, a1, t1, r1]));
+      c.moveHandTile(e1.id, 99);
+      await tester.pumpAndSettle();
+      expect(c.handOrder, ids([s1, a1, t1, r1, e1]));
+      // A tap still puts a tile into the word, and typing takes the tiles
+      // in the hand's new order.
+      await tester.tap(hand(t1));
+      await tester.pumpAndSettle();
+      expect(c.word, [t1.id]);
+      expect(word(t1), findsOneWidget);
+    });
+
+    testWidgets('a tap acts when the finger lifts, or as soon as another '
+        'finger comes down, so fast taps keep their order', (tester) async {
+      final (c, tiles) = await spelling(tester, 'TEARS');
+      final [t1, e1, a1, r1, _] = tiles;
+      final order = List.of(c.handOrder);
+
+      // Two fingers, the second down before the first is up.
+      final one = await tester.startGesture(tester.getCenter(hand(a1)),
+          pointer: 11);
+      expect(c.word, isEmpty);
+      final two = await tester.startGesture(tester.getCenter(hand(t1)),
+          pointer: 12);
+      expect(c.word, [a1.id]);
+      await two.up();
+      expect(c.word, [a1.id, t1.id]);
+      // The first finger moving or lifting later changes nothing more.
+      await one.moveBy(const Offset(200, 0));
+      await one.up();
+      expect(c.word, [a1.id, t1.id]);
+      await tester.pumpAndSettle();
+      expect(c.handOrder, order);
+
+      // A finger that slips a little while tapping still taps.
+      final slip = await tester.startGesture(tester.getCenter(hand(e1)));
+      await slip.moveBy(Offset(tester.getSize(hand(e1)).width * 0.2, 0));
+      await slip.up();
+      expect(c.word, [a1.id, t1.id, e1.id]);
+      expect(c.handOrder, order);
+      await tester.pumpAndSettle();
+
+      // A finger held on a hand tile while another taps a word tile: the
+      // held tile goes in first.
+      final held = await tester.startGesture(tester.getCenter(hand(r1)),
+          pointer: 13);
+      await tester.tap(word(a1), pointer: 14);
+      expect(c.word, [t1.id, e1.id, r1.id]);
+      await held.up();
+      expect(c.word, [t1.id, e1.id, r1.id]);
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('a tile typed into the word while it is dragged just goes '
+        'there', (tester) async {
+      final (c, tiles) = await spelling(tester, 'TEARS');
+      final t1 = tiles.first;
+      final order = List.of(c.handOrder);
+      final finger = await tester.startGesture(tester.getCenter(hand(t1)));
+      await finger.moveBy(const Offset(120, 0));
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyT);
+      await tester.pump();
+      expect(c.word, [t1.id]);
+      await finger.moveBy(const Offset(50, 0));
+      await finger.up();
+      await tester.pumpAndSettle();
+      expect(c.word, [t1.id]);
+      expect(c.handOrder, order);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a tile with an item: holding it shows its card, dragging '
+        'it moves it', (tester) async {
+      final (c, tiles) = await spelling(tester, 'KEARS', item: 'double_strike');
+      final k = tiles.first;
+      final theme = _testAssets().theme;
+      final order = List.of(c.handOrder);
+
+      // Held still: the card, and then neither a tap nor a drag.
+      final held = await tester.startGesture(tester.getCenter(hand(k)));
+      await tester.pump(theme.duration('peekHold'));
+      await tester.pump();
+      expect(find.byType(ItemPeekCard), findsOneWidget);
+      await held.moveBy(const Offset(200, 0));
+      await tester.pump();
+      await held.up();
+      await tester.pump();
+      expect(find.byType(ItemPeekCard), findsNothing);
+      expect(c.word, isEmpty);
+      expect(c.handOrder, order);
+
+      // Moved before that: a drag, and no card.
+      final step =
+          tester.getCenter(hand(tiles[1])).dx - tester.getCenter(hand(k)).dx;
+      final drag = await tester.startGesture(tester.getCenter(hand(k)));
+      await drag.moveBy(Offset(step, 0));
+      await tester.pump(theme.duration('peekHold'));
+      expect(find.byType(ItemPeekCard), findsNothing);
+      await drag.up();
+      await tester.pumpAndSettle();
+      expect(c.handOrder, [order[1], order[0], ...order.skip(2)]);
+      expect(c.word, isEmpty);
+
+      // A short tap still plays it.
+      await tester.tap(hand(k));
+      await tester.pumpAndSettle();
+      expect(c.word, [k.id]);
+    });
+  });
+
   testWidgets('the computer drafts, resumes without a curtain and rematches',
       (tester) async {
     final assets = _testAssets();

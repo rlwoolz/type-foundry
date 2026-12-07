@@ -15,6 +15,7 @@ import '../widgets/attach_flow.dart';
 import '../widgets/confirm_dialog.dart';
 import '../widgets/effects.dart';
 import '../widgets/game_button.dart';
+import '../widgets/hand_row.dart';
 import '../widgets/item_tile.dart';
 import '../widgets/keys.dart';
 import '../widgets/motion.dart';
@@ -25,6 +26,7 @@ import '../widgets/turn_countdown.dart';
 
 /// A player's private turn: build a word from the hand and lock it in.
 /// Tap a hand tile to add it to the word; tap a word tile to take it back.
+/// Drag a hand tile along the hand to put it in another place.
 ///
 /// Items can be attached here too (tap an item, then a tile). A tile that
 /// may be played as another letter asks which letter when it is placed.
@@ -86,35 +88,43 @@ class TurnScreen extends StatelessWidget {
           const TileSlot(),
     ]);
 
-    // Keyed by the shuffle count too, so Shuffle deals the hand again.
-    final handRow = TileRow(children: [
-      for (final (i, id) in c.handOrder.indexed)
-        if ((c.word.contains(id) ? null : c.handTile(id)) case final Tile x)
-          Travel(
-            key: ValueKey('deal-$id-${c.shuffles}'),
-            id: id,
-            zone: 'hand',
-            place: const TileSlot(),
-            enabled: started,
-            entrance: started ? Entrance.pop : Entrance.flip,
-            order: started ? 0 : i,
-            ghost: (size) => TileView.forTile(x, tuning, size: size),
-            // A Silver or Gold tile glints once as it is dealt, not when
-            // it comes back from the word or is shuffled.
-            child: Glint(
-              play: !started && x.star > 0,
-              order: i,
-              wait: theme.duration('deal'),
-              radius: layout.px('tileRadius'),
-              child: TileView.forTile(x, tuning,
-                  key: ValueKey('hand-$id'),
-                  highlighted: pickedItem != null && c.canAttachTo(x),
-                  onTap: tapFor(x, () => _place(context, id))),
-            ),
-          )
-        else
-          const TileSlot(),
-    ]);
+    // Keyed by the shuffle count too, so Shuffle deals the hand again. A
+    // tile can be dragged to another place in the hand, but not while a
+    // tap means something else (attaching an item, swapping a tile).
+    final handRow = HandRow(
+      order: c.handOrder,
+      deal: c.shuffles,
+      canDrag: pickedItem == null && !c.swapMode,
+      onLift: c.liftHandTile,
+      onMove: c.moveHandTile,
+      tileBuilder: (context, id, i, drag) {
+        final x = c.word.contains(id) ? null : c.handTile(id);
+        if (x == null) return null;
+        return Travel(
+          key: ValueKey('deal-$id-${c.shuffles}'),
+          id: id,
+          zone: 'hand',
+          place: const TileSlot(),
+          enabled: started,
+          entrance: started ? Entrance.pop : Entrance.flip,
+          order: started ? 0 : i,
+          ghost: (size) => TileView.forTile(x, tuning, size: size),
+          // A Silver or Gold tile glints once as it is dealt, not when
+          // it comes back from the word or is shuffled.
+          child: Glint(
+            play: !started && x.star > 0,
+            order: i,
+            wait: theme.duration('deal'),
+            radius: layout.px('tileRadius'),
+            child: TileView.forTile(x, tuning,
+                key: ValueKey('hand-$id'),
+                highlighted: pickedItem != null && c.canAttachTo(x),
+                onTap: tapFor(x, () => _place(context, id)),
+                drag: drag),
+          ),
+        );
+      },
+    );
 
     final lucky = check.isOk &&
         hasChanceItems(

@@ -1,6 +1,7 @@
 import 'dart:async';
 
-import 'package:flutter/gestures.dart' show PointerDeviceKind;
+import 'package:flutter/gestures.dart'
+    show GestureBinding, PointerDeviceKind;
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/game_layout.dart';
@@ -15,17 +16,27 @@ import '../theme/game_theme.dart';
 ///   shows the card until the finger lifts, and does not tap.
 ///
 /// The card goes in the app's top overlay, above the tutorial's dimming.
+///
+/// With [drag], the thing can also be dragged. A tap then acts when the
+/// finger or mouse button lifts (it may still become a drag until then), or
+/// sooner: as soon as another finger touches the screen, so that taps with
+/// two fingers keep their order. A press that moves more than the theme's
+/// `dragSlop` is a drag, not a tap.
 class PeekTouch extends StatefulWidget {
   const PeekTouch({
     super.key,
     required this.child,
     this.onTap,
     this.peek,
+    this.drag,
     this.below = false,
   });
 
   final Widget child;
   final VoidCallback? onTap;
+
+  /// What a drag does, or null if the thing cannot be dragged.
+  final TileDrag? drag;
 
   /// Builds the card, or null if there is nothing to show.
   final WidgetBuilder? peek;
@@ -39,34 +50,147 @@ class PeekTouch extends StatefulWidget {
   State<PeekTouch> createState() => _PeekTouchState();
 }
 
+/// What dragging a tile does. Positions are places on the screen.
+class TileDrag {
+  const TileDrag({
+    required this.onStart,
+    required this.onUpdate,
+    required this.onEnd,
+  });
+
+  /// The press at [from] has turned into a drag.
+  final void Function(Offset from) onStart;
+
+  /// The finger or mouse is now at [at].
+  final void Function(Offset at) onUpdate;
+
+  /// The drag is over: the tile was dropped, or the press was cancelled.
+  final VoidCallback onEnd;
+}
+
 class _PeekTouchState extends State<PeekTouch> {
   final _portal = OverlayPortalController();
   Timer? _hold;
   bool _holdPeeking = false;
 
+  /// The press that may be a tap or become a drag (with [PeekTouch.drag]):
+  /// its pointer and where it went down.
+  int? _pointer;
+  Offset _from = Offset.zero;
+  bool _dragging = false;
+
+  /// Its tap has not acted yet.
+  bool _tapOwed = false;
+
+  /// The one press on the screen whose tap has not acted yet.
+  static _PeekTouchState? _owing;
+
   @override
   void dispose() {
     _hold?.cancel();
+    _forget();
     super.dispose();
   }
 
   void _down(PointerDownEvent e) {
-    if (widget.peek == null || e.kind == PointerDeviceKind.mouse) {
+    // A press that waits for its finger to lift is a tap now: another
+    // finger is down.
+    if (_owing != this) _owing?._tapNow();
+    final mouse = e.kind == PointerDeviceKind.mouse;
+    if (widget.drag != null) {
+      if (_pointer != null) return;
+      _pointer = e.pointer;
+      _from = e.position;
+      _dragging = false;
+      _tapOwed = true;
+      _owing = this;
+      GestureBinding.instance.pointerRouter.addGlobalRoute(_anyPointer);
+    } else if (widget.peek == null || mouse) {
       widget.onTap?.call();
       return;
     }
+    if (widget.peek == null || mouse) return;
     _hold?.cancel();
     _hold = Timer(context.gameTheme.duration('peekHold'), () {
       if (!mounted) return;
+      // Held: the card shows, and this is no tap any more.
       _holdPeeking = true;
+      _forget();
       _portal.show();
     });
   }
 
+  void _move(PointerMoveEvent e) {
+    final drag = widget.drag;
+    if (drag == null || e.pointer != _pointer || _holdPeeking) return;
+    if (!_dragging) {
+      // A tap that already acted (another finger came down) stays a tap.
+      if (!_tapOwed) return;
+      final slop = GameLayout.of(context).px('dragSlop');
+      if ((e.position - _from).distance <= slop) return;
+      _dragging = true;
+      _forget();
+      _hold?.cancel();
+      _hold = null;
+      // No card while the tile is dragged (a mouse was showing it).
+      if (_portal.isShowing) _portal.hide();
+      drag.onStart(_from);
+    }
+    drag.onUpdate(e.position);
+  }
+
   void _up(PointerUpEvent e) {
+    if (widget.drag != null) {
+      if (e.pointer != _pointer) return;
+      _pointer = null;
+      final wasDragging = _dragging;
+      _dragging = false;
+      _endHold();
+      if (wasDragging) {
+        widget.drag?.onEnd();
+      } else {
+        _tapNow();
+      }
+      return;
+    }
     final waiting = _hold?.isActive ?? false;
     _endHold();
     if (waiting && e.kind != PointerDeviceKind.mouse) widget.onTap?.call();
+  }
+
+  void _cancel(PointerCancelEvent e) {
+    if (e.pointer == _pointer) {
+      _pointer = null;
+      _forget();
+      if (_dragging) {
+        _dragging = false;
+        widget.drag?.onEnd();
+      }
+    }
+    _endHold();
+  }
+
+  /// The press is a tap: acts now, once.
+  void _tapNow() {
+    if (!_tapOwed) return;
+    _forget();
+    _hold?.cancel();
+    _hold = null;
+    if (mounted) widget.onTap?.call();
+  }
+
+  /// No tap is owed any more.
+  void _forget() {
+    if (!_tapOwed) return;
+    _tapOwed = false;
+    if (_owing == this) _owing = null;
+    GestureBinding.instance.pointerRouter.removeGlobalRoute(_anyPointer);
+  }
+
+  /// Every pointer event on the screen, while a tap is owed: a second
+  /// finger anywhere (on a button, say) makes this press a tap at once.
+  void _anyPointer(PointerEvent e) {
+    if (e is PointerDownEvent && e.pointer != _pointer) _tapNow();
   }
 
   void _endHold() {
@@ -83,8 +207,9 @@ class _PeekTouchState extends State<PeekTouch> {
     Widget w = Listener(
       behavior: HitTestBehavior.opaque,
       onPointerDown: _down,
+      onPointerMove: widget.drag == null ? null : _move,
       onPointerUp: _up,
-      onPointerCancel: (_) => _endHold(),
+      onPointerCancel: _cancel,
       child: widget.child,
     );
     final peek = widget.peek;
@@ -96,7 +221,9 @@ class _PeekTouchState extends State<PeekTouch> {
       child: w,
     );
     return MouseRegion(
-      onEnter: (_) => _portal.show(),
+      onEnter: (_) {
+        if (!_dragging) _portal.show();
+      },
       onExit: (_) => _portal.hide(),
       child: w,
     );

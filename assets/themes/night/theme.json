@@ -152,6 +152,8 @@
 
     "peekNote": 0.18,
     "peekGap": 0.08,
+    "dragSlop": 0.3,
+    "dragScale": 1.08,
     "peekMargin": 0.1,
     "peekBorder": 0.03,
     "peekIcon": 0.34,
@@ -265,6 +267,7 @@
     "glintStagger": 70,
     "sparks": 900,
     "travel": 150,
+    "handShift": 120,
     "fuse": 650,
     "curtain": 220,
     "peekHold": 350,

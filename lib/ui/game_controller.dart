@@ -450,6 +450,25 @@ class GameController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// A hand tile was picked up to be dragged to another place.
+  void liftHandTile() => sounds.play(Sfx.tilePick);
+
+  /// Moves the hand tile [id] to place [index] in the hand (0 is the first
+  /// place); the tiles in between move up by one. Only how the hand looks:
+  /// nothing of the game changes.
+  void moveHandTile(int id, int index) {
+    final from = handOrder.indexOf(id);
+    if (from < 0) return;
+    final to = index.clamp(0, handOrder.length - 1);
+    if (to != from) {
+      handOrder
+        ..removeAt(from)
+        ..insert(to, id);
+    }
+    sounds.play(Sfx.tileDrop);
+    notifyListeners();
+  }
+
   void toggleSwapMode() {
     swapMode = !swapMode;
     _selectedItem = null;

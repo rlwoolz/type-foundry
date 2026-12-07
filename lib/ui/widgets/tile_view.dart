@@ -40,6 +40,7 @@ class TileView extends StatelessWidget {
     this.showSlots = true,
     this.size,
     this.onTap,
+    this.drag,
   });
 
   /// A view of an engine [Tile]. [letter] and [value] override what is shown
@@ -56,6 +57,7 @@ class TileView extends StatelessWidget {
     bool showSlots = true,
     double? size,
     VoidCallback? onTap,
+    TileDrag? drag,
   }) =>
       TileView(
         key: key,
@@ -72,6 +74,7 @@ class TileView extends StatelessWidget {
         showSlots: showSlots,
         size: size,
         onTap: onTap,
+        drag: drag,
       );
 
   final String letter;
@@ -103,6 +106,9 @@ class TileView extends StatelessWidget {
   /// Pixel size; defaults to one layout unit.
   final double? size;
   final VoidCallback? onTap;
+
+  /// What dragging the tile does, if it can be dragged (the hand).
+  final TileDrag? drag;
 
   @override
   Widget build(BuildContext context) {
@@ -227,9 +233,10 @@ class TileView extends StatelessWidget {
     if (dimmed) {
       tile = Opacity(opacity: theme.size('dimmedOpacity'), child: tile);
     }
-    if (onTap == null && items.isEmpty) return tile;
+    if (onTap == null && items.isEmpty && drag == null) return tile;
     return PeekTouch(
       onTap: onTap,
+      drag: drag,
       peek: items.isEmpty
           ? null
           : (context) => ItemPeekCard(

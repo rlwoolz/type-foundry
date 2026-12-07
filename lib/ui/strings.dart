@@ -292,6 +292,11 @@ abstract final class Strings {
   static String yourTurn(String name) => '$name, spell a word.';
   static const clear = 'Clear';
   static const shuffle = 'Shuffle';
+
+  /// How to put the hand in another order (How to play).
+  static const rearrangeHand =
+      'To put the tiles in your hand in another order, drag a tile to '
+      'another place in your hand, or tap $shuffle.';
   static const pass = 'Pass';
   static const playWord = 'Play word';
   static const tapToSpell = 'Tap tiles to spell a word.';
@@ -700,7 +705,7 @@ abstract final class Strings {
             'from your bag. '
             '${growing ? 'The button shows how many tiles you will draw.' : 'You draw ${t.handSize} tiles.'} '
             'Tap tiles to spell a word of at least ${t.minWordLength} '
-            'letters, then tap $playWord. '
+            'letters, then tap $playWord. $rearrangeHand '
             '${t.noRepeatWords ? 'You cannot play the same word twice in one game. ' : ''}'
             'If you cannot spell a word, tap $pass. A pass scores 0 '
             'points. With a keyboard, you can also type your '
@@ -1358,7 +1363,8 @@ abstract final class Strings {
       'spell' || 'spell2' || 'spell3' => 'Tap the tiles in your hand to '
           'spell $word. To remove a letter from the word, tap it.',
       'spellButtons' => '$clear removes every letter from your word. '
-          '$shuffle rearranges your hand. $pass skips the round, and you '
+          '$shuffle rearranges your hand. You can also drag a tile to '
+          'another place in your hand. $pass skips the round, and you '
           'score 0 points.',
       'play' || 'play2' || 'play3' => '${_previewText(f)} Tap $playWord.',
       'tapTile' => 'The game scored both words one tile at a time. Tap one '
