@@ -1,14 +1,20 @@
 Sound effects
 
 All sounds in this folder are by Kenney (www.kenney.nl), from the packs
-"Casino Audio" (1.1) and "Interface Sounds" (1.0), released under
-Creative Commons Zero (CC0): http://creativecommons.org/publicdomain/zero/1.0/
-Converted from OGG to 16-bit mono WAV, otherwise unchanged.
+"Casino Audio" (1.1), "Interface Sounds" (1.0) and "Impact Sounds" (1.0),
+released under Creative Commons Zero (CC0):
+http://creativecommons.org/publicdomain/zero/1.0/
+Converted from OGG to 16-bit mono WAV, otherwise unchanged, except
+forge-hammer.
 
 Casino Audio:      card-fan-1, card-slide-1, chip-lay-1, chip-lay-3,
                    chips-collide-1, chips-stack-2, dice-throw-1
-Interface Sounds:  back_002, bong_001, confirmation_001, confirmation_002,
+Interface Sounds:  back_002, bong_001, confirmation_001,
                    confirmation_004, drop_002, error_004, glass_002,
                    maximize_003, switch_002, tick_001
+Impact Sounds:     forge-hammer: a hammer strike on metal, twice, half a
+                   second apart. Each strike is impactMetal_light_003 with
+                   impactMetal_medium_003 at 0.6 of its loudness, mixed for
+                   this game.
 
 Which sound plays for which event: sounds.json.

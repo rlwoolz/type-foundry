@@ -11,7 +11,7 @@
     "sell":      { "file": "chips-stack-2.wav" },
     "reroll":    { "file": "dice-throw-1.wav" },
     "lock":      { "file": "switch_002.wav" },
-    "fuse":      { "file": "confirmation_002.wav" },
+    "fuse":      { "file": "forge-hammer.wav" },
     "attach":    { "file": "drop_002.wav" },
     "refuse":    { "file": "error_004.wav", "volume": 0.6 },
     "submit":    { "file": "confirmation_001.wav" },
