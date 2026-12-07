@@ -511,6 +511,84 @@ void main() {
     final c = tester.widget<GameScreen>(find.byType(GameScreen)).controller;
     expect(c.state.activePlayer.coins, 20 - selling.shopItemCost);
     expect(c.state.activePlayer.itemTray, [id]);
+
+    // Bought this turn, it sells back for the full price: pick it in the
+    // tray, then Sell, which asks first.
+    expect(find.text(Strings.itemTrayHint), findsOneWidget);
+    expect(find.text(Strings.sell), findsOneWidget);
+    await tester.tap(_keyed('tray-'));
+    await tester.pumpAndSettle();
+    expect(find.text(Strings.attachOrSellHint(name)), findsOneWidget);
+    await tester.tap(find.text(Strings.sellFor(selling.shopItemCost)));
+    await tester.pumpAndSettle();
+    expect(find.text(Strings.sellTitle(name, selling.shopItemCost)),
+        findsOneWidget);
+    expect(find.text(Strings.sellItemFullBody), findsOneWidget);
+    await tester.tap(find.descendant(
+        of: find.byType(GameDialog), matching: find.text(Strings.sell)));
+    await tester.pumpAndSettle();
+    expect(_keyed('tray-'), findsNothing);
+    expect(c.state.activePlayer.coins, 20);
+    expect(c.state.activePlayer.itemTray, isEmpty);
+    // Nothing is picked any more: the button is plain Sell again.
+    expect(find.text(Strings.sell), findsOneWidget);
+    expect(c.selectedItemId, isNull);
+  });
+
+  testWidgets('an item from a draft sells for half the shop price',
+      (tester) async {
+    _landscape(tester);
+    final assets = _testAssets();
+    final t = assets.tuning;
+    final e = _engine(assets);
+    e.beginTurn();
+    final p = e.state.activePlayer;
+    p.itemTray.addAll(['serif', 'double_strike']);
+    final coins = p.coins;
+    await SaveStore().saveGame(e.state);
+
+    await tester.pumpWidget(ForgewordApp(assets: assets, store: SaveStore()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(Strings.continueGame));
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining("I'm "));
+    await tester.pumpAndSettle();
+    final c = tester.widget<GameScreen>(find.byType(GameScreen)).controller;
+    final half = t.itemSellValue(boughtThisTurn: false);
+    expect(half, lessThan(t.shopItemCost));
+
+    // Pick the second item: Sell names its coins. Cancel keeps it.
+    await tester.tap(_keyed('tray-').last);
+    await tester.pumpAndSettle();
+    final name = Strings.itemName('double_strike');
+    await tester.tap(find.text(Strings.sellFor(half)));
+    await tester.pumpAndSettle();
+    expect(find.text(Strings.sellTitle(name, half)), findsOneWidget);
+    expect(find.text(Strings.sellItemHalfBody), findsOneWidget);
+    await tester.tap(find.text(Strings.cancel));
+    await tester.pumpAndSettle();
+    expect(c.state.activePlayer.itemTray, ['serif', 'double_strike']);
+    expect(c.state.activePlayer.coins, coins);
+
+    // Sell it: the coins arrive and the other item stays.
+    await tester.tap(find.text(Strings.sellFor(half)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.descendant(
+        of: find.byType(GameDialog), matching: find.text(Strings.sell)));
+    await tester.pumpAndSettle();
+    expect(c.state.activePlayer.itemTray, ['serif']);
+    expect(c.state.activePlayer.coins, coins + half);
+    expect(_keyed('tray-'), findsOneWidget);
+
+    // While spelling, an item cannot be sold: there is no Sell button.
+    await tester.tap(find.textContaining('Draw '));
+    await tester.pumpAndSettle();
+    await tester.tap(_keyed('tray-'));
+    await tester.pumpAndSettle();
+    expect(find.text(Strings.attachHint(Strings.itemName('serif'))),
+        findsOneWidget);
+    expect(find.textContaining('${Strings.sell}: '), findsNothing);
+    expect(c.state.activePlayer.itemTray, ['serif']);
   });
 
   testWidgets('attach an item in the shop; hover or hold shows what it does',
@@ -552,7 +630,7 @@ void main() {
     await tester.tap(_keyed('tray-'));
     await tester.pumpAndSettle();
     final name = Strings.itemName('double_strike');
-    expect(find.text(Strings.attachHint(name)), findsOneWidget);
+    expect(find.text(Strings.attachOrSellHint(name)), findsOneWidget);
     await tester.tap(find.byKey(ValueKey('bag-${k.id}')));
     await tester.pumpAndSettle();
     await tester.tap(find.text(Strings.attach));

@@ -43,6 +43,7 @@ class PlayerState {
     this.botSeed = 0,
     this.favouredLetters,
     Set<int>? boughtThisTurn,
+    List<String>? itemsBoughtThisTurn,
     this.bagRefilled = false,
   })  : bag = bag ?? [],
         discard = discard ?? [],
@@ -50,7 +51,8 @@ class PlayerState {
         itemTray = itemTray ?? [],
         wordsPlayed = wordsPlayed ?? [],
         shop = shop ?? [],
-        boughtThisTurn = boughtThisTurn ?? {};
+        boughtThisTurn = boughtThisTurn ?? {},
+        itemsBoughtThisTurn = itemsBoughtThisTurn ?? [];
 
   String name;
   int hp;
@@ -109,6 +111,11 @@ class PlayerState {
   /// A fused tile is in here only if every copy it was made from was.
   final Set<int> boughtThisTurn;
 
+  /// The items this player bought from the shop in the shop phase they are
+  /// in (an id for each one). An item of such an id sells back from the
+  /// tray at `Tuning.sellRefundSameTurn` until the player draws.
+  final List<String> itemsBoughtThisTurn;
+
   /// True if this player's bag ran out and was refilled from the discard
   /// since their last shop phase ended (so their next shop can say so).
   bool bagRefilled;
@@ -130,6 +137,8 @@ class PlayerState {
           'boughtThisTurn': (boughtThisTurn.toList()..sort()),
         if (bagRefilled) 'bagRefilled': true,
         'itemTray': itemTray,
+        if (itemsBoughtThisTurn.isNotEmpty)
+          'itemsBoughtThisTurn': itemsBoughtThisTurn,
         'wordsPlayed': wordsPlayed,
         'shop': [for (final t in shop) t?.toJson()],
         'shopLocked': shopLocked,
@@ -178,6 +187,8 @@ class PlayerState {
         boughtThisTurn: Set<int>.from((j['boughtThisTurn'] ?? const []) as List),
         bagRefilled: (j['bagRefilled'] ?? false) as bool,
         itemTray: List<String>.from(j['itemTray'] as List),
+        itemsBoughtThisTurn: List<String>.from(
+            (j['itemsBoughtThisTurn'] ?? const []) as List),
         wordsPlayed: List<String>.from(j['wordsPlayed'] as List),
         shop: [
           for (final e in j['shop'] as List)

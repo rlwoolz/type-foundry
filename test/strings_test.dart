@@ -263,6 +263,25 @@ void main() {
     expect(rule, contains('Brackets beside a Double Strike tile adds +2 to it, '
         'not +1'));
   });
+  test('How to play says how to sell an item, with the coins of the tuning',
+      () {
+    final t = Tuning.fromJson(
+        jsonDecode(File('assets/config/tuning.json').readAsStringSync()));
+    expect(
+        Strings.sellItemRule(t),
+        'To sell an item you do not want, tap it in your item tray while '
+        'you are in your shop, and then tap Sell. An item sells for 3 coins. '
+        'An item you bought this turn sells for 7 coins, until you draw your '
+        'tiles. You cannot sell an item that is on a tile.');
+    final items = Strings.howToPlayChapters(t).last;
+    expect([for (final s in items.sections) s.heading],
+        containsAllInOrder(['Keeping items', 'Selling items']));
+    // Without an item for sale in the shop, nothing is bought this turn.
+    final none = Tuning.fromJson({...t.toJson(), 'shopItemFromRound': 0});
+    expect(Strings.sellItemRule(none), isNot(contains('this turn')));
+    expect(Strings.sellItemRule(none), contains('sells for 3 coins.'));
+  });
+
   group('three players', () {
     test('the showdown says who has the best word and what the others lose',
         () {

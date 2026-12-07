@@ -667,6 +667,14 @@ class Tuning {
     return best;
   }
 
+  /// Coins for selling an item from the item tray: the shop's price for
+  /// an item ([shopItemCost]; a drafted item counts as that too), in full
+  /// for an item bought this turn ([sellRefundSameTurn]), else at
+  /// [sellRefund], rounded down. The same rule as for a tile.
+  int itemSellValue({required bool boughtThisTurn}) =>
+      (shopItemCost * (boughtThisTurn ? sellRefundSameTurn : sellRefund))
+          .floor();
+
   /// What a loser's score counts as when the margin bonus is worked out:
   /// the score, or [marginPassScore] if that is more.
   int marginScoreOf(int loserScore) =>

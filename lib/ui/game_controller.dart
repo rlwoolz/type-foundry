@@ -135,7 +135,8 @@ class GameController extends ChangeNotifier {
   /// Shop: the player's own tile picked for Put into play / Sell.
   int? _selectedId;
 
-  /// Index in the item tray of the item picked for attaching.
+  /// Index in the item tray of the item picked for attaching (or, in the
+  /// shop, for selling).
   int? _selectedItem;
 
   /// Spelling: the next tap on a hand tile swaps it (Blotter).
@@ -293,6 +294,14 @@ class GameController extends ChangeNotifier {
   void sellSelected() {
     final id = _selectedId;
     if (id != null) _act(() => _engine.sell(id), Sfx.sell);
+  }
+
+  /// Sells the item picked in the item tray (in the shop).
+  void sellSelectedItem() {
+    final id = selectedItemId;
+    if (id == null) return;
+    _act(() => _engine.sellItem(id), Sfx.sell);
+    if (failure == null) _selectedItem = null;
   }
 
   /// The letter of the starter just removed (for the message line).

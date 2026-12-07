@@ -25,7 +25,8 @@ import '../widgets/upgrade_reveal.dart';
 /// then draw a hand.
 ///
 /// Tap a shop letter to buy it (it goes on top of the bag). Tap one of your
-/// own tiles in the Bag row or the Drawn row to pick it, then Sell.
+/// own tiles in the Bag row or the Drawn row to pick it, then Sell. Tap an
+/// item in the item tray to pick it, then tap a tile to attach it, or Sell.
 class ShopScreen extends StatelessWidget {
   const ShopScreen({super.key, required this.controller, required this.onMenu});
 
@@ -277,12 +278,17 @@ class ShopScreen extends StatelessWidget {
           child: GameButton(
             width: buttonWidth,
             kind: GameButtonKind.secondary,
-            label: selected == null
-                ? Strings.sell
-                : Strings.sellFor(e.sellValue(selected)),
-            onPressed: selected == null
-                ? null
-                : () => _confirmSell(context, selected),
+            // Sells the picked tile, or the item picked in the tray.
+            label: pickedItem != null
+                ? Strings.sellFor(e.itemSellValue(pickedItem))
+                : selected == null
+                    ? Strings.sell
+                    : Strings.sellFor(e.sellValue(selected)),
+            onPressed: pickedItem != null
+                ? () => _confirmSellItem(context, pickedItem)
+                : selected == null
+                    ? null
+                    : () => _confirmSell(context, selected),
           ),
         ),
       ],
@@ -327,7 +333,7 @@ class ShopScreen extends StatelessWidget {
           theme.highlight
         ),
       null when pickedItem != null => (
-          Strings.attachHint(Strings.itemName(pickedItem)),
+          Strings.attachOrSellHint(Strings.itemName(pickedItem)),
           theme.highlight
         ),
       null when selected != null => (
@@ -530,6 +536,19 @@ class ShopScreen extends StatelessWidget {
         body: e.boughtThisTurn(tile) ? Strings.sellFullBody : Strings.sellHalfBody,
         confirmLabel: Strings.sell)) {
       controller.sellSelected();
+    }
+  }
+
+  Future<void> _confirmSellItem(BuildContext context, String itemId) async {
+    final e = controller.engine;
+    if (await confirmAction(context,
+        title: Strings.sellTitle(
+            Strings.itemName(itemId), e.itemSellValue(itemId)),
+        body: e.boughtItemThisTurn(itemId)
+            ? Strings.sellItemFullBody
+            : Strings.sellItemHalfBody,
+        confirmLabel: Strings.sell)) {
+      controller.sellSelectedItem();
     }
   }
 }

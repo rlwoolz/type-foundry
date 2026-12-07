@@ -256,7 +256,32 @@ class GameEngine {
     if (p.coins < t.shopItemCost) return Failure.notEnoughCoins;
     p.coins -= t.shopItemCost;
     p.itemTray.add(id);
+    p.itemsBoughtThisTurn.add(id);
     p.shopItem = null;
+    return null;
+  }
+
+  /// True if the active player bought an item [itemId] from the shop in
+  /// this shop phase and has not sold it since (see
+  /// [PlayerState.itemsBoughtThisTurn]).
+  bool boughtItemThisTurn(String itemId) =>
+      state.activePlayer.itemsBoughtThisTurn.contains(itemId);
+
+  /// Coins the active player gets for selling the item [itemId] from their
+  /// item tray ([Tuning.itemSellValue]).
+  int itemSellValue(String itemId) =>
+      t.itemSellValue(boughtThisTurn: boughtItemThisTurn(itemId));
+
+  /// Sells one item [itemId] from the active player's item tray, in the
+  /// shop. An item on a tile cannot be sold (selling the tile sends it back
+  /// to the tray). The item leaves the game.
+  Failure? sellItem(String itemId) {
+    if (state.phase != Phase.shop) return Failure.wrongPhase;
+    final p = state.activePlayer;
+    if (!p.itemTray.contains(itemId)) return Failure.itemNotInTray;
+    p.coins += itemSellValue(itemId);
+    p.itemTray.remove(itemId);
+    p.itemsBoughtThisTurn.remove(itemId);
     return null;
   }
 
@@ -391,7 +416,8 @@ class GameEngine {
   }
 
   /// Leave the shop: draw a hand and start spelling. Unused free rerolls
-  /// expire, and the tiles bought this turn now sell like any other.
+  /// expire, and the tiles and items bought this turn now sell like any
+  /// other.
   Failure? endShop() {
     if (state.phase != Phase.shop) return Failure.wrongPhase;
     final p = state.activePlayer;
@@ -402,6 +428,7 @@ class GameEngine {
     p.freeRerolls = 0;
     p.starterRemovals = 0;
     p.boughtThisTurn.clear();
+    p.itemsBoughtThisTurn.clear();
     state.phase = Phase.spell;
     return null;
   }

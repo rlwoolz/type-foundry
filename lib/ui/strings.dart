@@ -230,6 +230,14 @@ abstract final class Strings {
       'This tile sells for half the price you paid. Only a tile you bought '
       'this turn sells for the full price.';
 
+  // The same question for an item in the item tray.
+  static const sellItemFullBody =
+      'You bought this item this turn, so it sells for the full price you '
+      'paid.';
+  static const sellItemHalfBody =
+      'This item sells for half the shop\'s price for an item. Only an item '
+      'you bought this turn sells for the full price.';
+
   /// Over the big tile of the forge reveal.
   static const upgradeHeading = 'Forged!';
 
@@ -779,6 +787,7 @@ abstract final class Strings {
                 'does not fit goes back to your item tray. If you sell a tile, '
                 'its items also go back to your item tray.',
       ),
+      HelpSection(heading: 'Selling items', body: sellItemRule(t)),
       if (strongerTileRule(items, t) case final String rule when rule.isNotEmpty)
         HelpSection(heading: 'Items on $silver and $gold tiles', body: rule),
       if (items.isNotEmpty)
@@ -895,6 +904,20 @@ abstract final class Strings {
 
   /// The heading of How to play's section on wins by many points.
   static const winsHeading = 'Big, huge and crushing wins';
+
+  /// How to sell an item and what it pays, with every number from the
+  /// tuning.
+  static String sellItemRule(Tuning t) {
+    final kept = t.itemSellValue(boughtThisTurn: false);
+    final fresh = t.itemSellValue(boughtThisTurn: true);
+    return 'To sell an item you do not want, tap it in your item tray while '
+        'you are in your shop, and then tap $sell. An item sells for '
+        '${coinCount(kept)}.'
+        '${t.shopItemFromRound > 0 && fresh != kept ? ' An item you bought '
+            'this turn sells for ${coinCount(fresh)}, until you draw your '
+            'tiles.' : ''}'
+        ' You cannot sell an item that is on a tile.';
+  }
 
   /// The extra HP a win by many points costs the loser, one sentence for
   /// each kind of win, with every number from the tuning.
@@ -1182,6 +1205,10 @@ abstract final class Strings {
       'None yet. You pick one after rounds ${listAnd(draftRounds)}.';
   static String attachHint(String item) =>
       'Tap a tile with a free slot to attach $item.';
+  /// The same in the shop, where the picked item can also be sold.
+  static String attachOrSellHint(String item) =>
+      'Tap a tile with a free slot to attach $item, or tap $sell to sell '
+      'it.';
   static String attachTitle(String item, String tile) =>
       'Attach $item to $tile?';
   static const attachBody = 'An attached item cannot be moved to another '
@@ -1193,8 +1220,8 @@ abstract final class Strings {
       'That tile already has $item. $oneOfEachItem';
   static const startersNoItems = 'Starting tiles cannot hold items.';
   static const itemTrayHint =
-      'To attach an item, tap it, then tap a tile. Press and hold an item '
-      'to read it.';
+      'To attach or sell an item, tap it first. Press and hold an item to '
+      'read it.';
   static String itemSummary(String name, String text) => '$name: $text';
 
   // --------------------------------------------------- items while spelling

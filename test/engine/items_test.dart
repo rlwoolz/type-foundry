@@ -630,6 +630,127 @@ void main() {
     });
   });
 
+  group('selling an item from the tray', () {
+    Tuning selling() =>
+        Tuning.fromJson({...t.toJson(), 'shopItemFromRound': 1});
+
+    /// Plays on until [me] is in their shop again.
+    void toNextShop(GameEngine e, int me) {
+      e.endShop();
+      e.pass();
+      while (!(e.state.phase == Phase.shop && e.state.active == me)) {
+        if (e.state.phase == Phase.showdown) {
+          e.continueFromShowdown();
+        } else if (e.state.phase == Phase.handoff) {
+          e.beginTurn();
+        } else if (e.state.phase == Phase.shop) {
+          e.endShop();
+        } else {
+          e.pass();
+        }
+      }
+    }
+
+    test('an item in the tray sells for half the shop price, rounded down',
+        () {
+      expect(t.sellRefund, 0.5);
+      expect(t.shopItemCost, 7);
+      expect(t.itemSellValue(boughtThisTurn: false), 3);
+      expect(t.itemSellValue(boughtThisTurn: true), 7);
+      final e = newEngine(items: loadItems());
+      e.beginTurn();
+      final p = e.state.activePlayer;
+      // Two items from a draft, one of them twice.
+      p.itemTray.addAll(['lucky', 'serif', 'lucky']);
+      final coins = p.coins;
+      expect(e.itemSellValue('lucky'), 3);
+      expect(e.sellItem('lucky'), isNull);
+      expect(p.coins, coins + 3);
+      // One of the two is gone; the rest keep their order.
+      expect(p.itemTray, ['serif', 'lucky']);
+      expect(e.sellItem('capital'), Failure.itemNotInTray);
+      expect(p.coins, coins + 3);
+    });
+
+    test('an item bought this turn sells for the full price until the draw',
+        () {
+      final e = newEngine(tuning: selling(), items: loadItems());
+      final me = e.state.active;
+      e.beginTurn();
+      final p = e.state.activePlayer;
+      p.coins = 20;
+      final id = p.shopItem!;
+      expect(e.buyItem(), isNull);
+      expect(p.coins, 20 - t.shopItemCost);
+      expect(e.boughtItemThisTurn(id), isTrue);
+      expect(e.itemSellValue(id), t.shopItemCost);
+      // Saved with the game.
+      final back = GameState.fromJson(Map<String, dynamic>.from(
+          jsonDecode(jsonEncode(e.state.toJson())) as Map));
+      expect(back.players[me].itemsBoughtThisTurn, [id]);
+
+      // Sold back in the same turn: every coin returns, once.
+      expect(e.sellItem(id), isNull);
+      expect(p.coins, 20);
+      expect(p.itemTray, isEmpty);
+      expect(e.boughtItemThisTurn(id), isFalse);
+      // The shop does not offer it again this turn.
+      expect(p.shopItem, isNull);
+    });
+
+    test('kept past the draw, a bought item sells for half like any other',
+        () {
+      final e = newEngine(tuning: selling(), items: loadItems());
+      final me = e.state.active;
+      e.beginTurn();
+      final p = e.state.activePlayer;
+      p.coins = 20;
+      final id = p.shopItem!;
+      e.buyItem();
+      toNextShop(e, me);
+      expect(p.itemTray, contains(id));
+      expect(p.itemsBoughtThisTurn, isEmpty);
+      expect(e.itemSellValue(id), t.itemSellValue(boughtThisTurn: false));
+      final coins = p.coins;
+      expect(e.sellItem(id), isNull);
+      expect(p.coins, coins + t.itemSellValue(boughtThisTurn: false));
+    });
+
+    test('only in the shop, and only from the tray', () {
+      final e = newEngine(items: loadItems());
+      e.beginTurn();
+      final p = e.state.activePlayer;
+      final k = shopTile(900, 'K', t);
+      p.bag.insert(0, k);
+      p.itemTray.addAll(['lucky', 'serif']);
+      expect(e.attachItem('lucky', k.id), isNull);
+      // An item on a tile is not in the tray: it cannot be sold.
+      expect(e.sellItem('lucky'), Failure.itemNotInTray);
+      // Selling the tile sends its item back to the tray, where it sells.
+      expect(e.sell(k.id), isNull);
+      expect(p.itemTray, ['serif', 'lucky']);
+      final coins = p.coins;
+      expect(e.sellItem('lucky'), isNull);
+      expect(p.coins, coins + 3);
+      // Not while spelling.
+      e.endShop();
+      expect(e.sellItem('serif'), Failure.wrongPhase);
+      expect(p.itemTray, ['serif']);
+    });
+
+    test('a save from before items could be sold still loads', () {
+      final e = newEngine(items: loadItems());
+      e.beginTurn();
+      final json = Map<String, dynamic>.from(
+          jsonDecode(jsonEncode(e.state.toJson())) as Map);
+      for (final p in json['players'] as List) {
+        expect((p as Map).containsKey('itemsBoughtThisTurn'), isFalse);
+      }
+      expect(GameState.fromJson(json).players.first.itemsBoughtThisTurn,
+          isEmpty);
+    });
+  });
+
   group('when-played items', () {
     test('Full Stop and Gilded pay coins at the showdown', () {
       final e = _spelling((t) => [
