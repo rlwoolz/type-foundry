@@ -18,7 +18,7 @@ import 'peek.dart';
 /// mark in its own corner:
 ///
 ///     ★★          star pips (Silver, Gold)
-///        K        the letter, a little above centre
+///        K        the letter, in the middle, clear of the pips
 ///     ▪▪▫      27 item slots (picture = item, outline = free), value
 ///
 /// A tile with items describes them in a small card: on hover with a mouse,
@@ -128,6 +128,7 @@ class TileView extends StatelessWidget {
     final glow = dimmed ? 0.0 : theme.size('tileGlow') * s;
     // A highlighted tile also has a ring in the highlight colour around
     // it, outside its border, so the highlight shows on any face.
+    final letterLift = theme.size('tileLetterLift') * s;
     final ringWidth =
         highlighted && ring ? theme.size('highlightRing') * s : 0.0;
 
@@ -181,7 +182,11 @@ class TileView extends StatelessWidget {
       child: Stack(
         children: [
           Padding(
-            padding: EdgeInsets.only(bottom: theme.size('tileLetterLift') * s),
+            // Above the middle of the tile, or below it for a negative
+            // lift: clear of the star pips above and the value below.
+            padding: letterLift >= 0
+                ? EdgeInsets.only(bottom: letterLift)
+                : EdgeInsets.only(top: -letterLift),
             child: Center(
               child: Text(letter,
                   style: style('tileLetter', theme.tileText, bold: true)),
