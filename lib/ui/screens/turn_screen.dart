@@ -13,6 +13,7 @@ import '../theme/game_theme.dart';
 import '../tutorial/tutorial_layer.dart';
 import '../widgets/attach_flow.dart';
 import '../widgets/confirm_dialog.dart';
+import '../widgets/effects.dart';
 import '../widgets/game_button.dart';
 import '../widgets/item_tile.dart';
 import '../widgets/keys.dart';
@@ -85,11 +86,19 @@ class TurnScreen extends StatelessWidget {
             key: ValueKey('deal-$id-${c.shuffles}'),
             entrance: started ? Entrance.pop : Entrance.flip,
             order: started ? 0 : i,
-            child: TileView.forTile(c.handTile(id)!, tuning,
-                key: ValueKey('hand-$id'),
-                highlighted:
-                    pickedItem != null && c.canAttachTo(c.handTile(id)!),
-                onTap: tapFor(c.handTile(id)!, () => _place(context, id))),
+            // A Silver or Gold tile glints once as it is dealt, not when
+            // it comes back from the word or is shuffled.
+            child: Glint(
+              play: !started && c.handTile(id)!.star > 0,
+              order: i,
+              wait: theme.duration('deal'),
+              radius: layout.px('tileRadius'),
+              child: TileView.forTile(c.handTile(id)!, tuning,
+                  key: ValueKey('hand-$id'),
+                  highlighted:
+                      pickedItem != null && c.canAttachTo(c.handTile(id)!),
+                  onTap: tapFor(c.handTile(id)!, () => _place(context, id))),
+            ),
           ),
     ]);
 

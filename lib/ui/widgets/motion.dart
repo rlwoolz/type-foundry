@@ -26,6 +26,9 @@ enum Entrance {
 
   /// Fades in.
   fade,
+
+  /// Falls from a little above, lands and settles with one small bounce.
+  drop,
 }
 
 /// Plays an entrance once, when first built. [order] staggers a row: the
@@ -49,7 +52,8 @@ class Appear extends StatefulWidget {
   final bool enabled;
 
   /// Theme duration key; defaults to `deal` for [Entrance.flip], `curtain`
-  /// for [Entrance.fade] and `appear` otherwise.
+  /// for [Entrance.fade], `drop` for [Entrance.drop] and `appear`
+  /// otherwise.
   final String? durationKey;
 
   @override
@@ -75,6 +79,7 @@ class _AppearState extends State<Appear> with SingleTickerProviderStateMixin {
         switch (widget.entrance) {
           Entrance.flip => 'deal',
           Entrance.fade => 'curtain',
+          Entrance.drop => 'drop',
           Entrance.pop => 'appear',
         };
     final run = theme.duration(key);
@@ -85,7 +90,11 @@ class _AppearState extends State<Appear> with SingleTickerProviderStateMixin {
     final start = total == Duration.zero
         ? 0.0
         : wait.inMicroseconds / total.inMicroseconds;
-    _curve = Interval(start, 1.0, curve: Curves.easeOut);
+    // A drop has its own shape (a fall, then a bounce): see build.
+    _curve = Interval(start, 1.0,
+        curve: widget.entrance == Entrance.drop
+            ? Curves.linear
+            : Curves.easeOut);
     _c = AnimationController(vsync: this, duration: total)..forward();
   }
 
@@ -123,6 +132,22 @@ class _AppearState extends State<Appear> with SingleTickerProviderStateMixin {
             );
           case Entrance.fade:
             return Opacity(opacity: t, child: child);
+          case Entrance.drop:
+            final height = GameLayout.of(context).px('dropHeight');
+            final landAt = theme.size('dropLandAt');
+            // Falls faster and faster until it lands, then rises once by
+            // a part of the height and comes to rest.
+            final up = t >= 1.0
+                ? 0.0
+                : t < landAt
+                    ? 1.0 - (t / landAt) * (t / landAt)
+                    : theme.size('dropBounce') *
+                        math.sin(math.pi * (t - landAt) / (1.0 - landAt));
+            return Opacity(
+              opacity: (t / landAt).clamp(0.0, 1.0),
+              child: Transform.translate(
+                  offset: Offset(0, -height * up), child: child),
+            );
         }
       },
     );

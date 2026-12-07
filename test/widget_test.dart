@@ -34,11 +34,14 @@ import 'package:type_foundry/ui/tutorial/tutorial.dart';
 import 'package:type_foundry/ui/tutorial/tutorial_layer.dart';
 import 'package:type_foundry/ui/widgets/coin_badge.dart';
 import 'package:type_foundry/ui/widgets/confirm_dialog.dart';
+import 'package:type_foundry/ui/widgets/effects.dart';
 import 'package:type_foundry/ui/widgets/game_button.dart';
 import 'package:type_foundry/ui/widgets/help_tables.dart';
 import 'package:type_foundry/ui/widgets/hp_bar.dart';
 import 'package:type_foundry/ui/widgets/item_tile.dart';
 import 'package:type_foundry/ui/widgets/labelled_row.dart';
+import 'package:type_foundry/ui/widgets/motion.dart';
+import 'package:type_foundry/ui/widgets/table_background.dart';
 import 'package:type_foundry/ui/widgets/tile_view.dart';
 import 'package:type_foundry/ui/widgets/top_bar.dart';
 import 'package:type_foundry/ui/widgets/turn_countdown.dart';
@@ -2426,6 +2429,193 @@ void main() {
         }, basePath: 'assets/themes/plain/')
             .fontFor('tileLetter'),
         'Text font');
+  });
+
+  testWidgets('a hit leaves the lost HP pale for a moment, then it drains',
+      (tester) async {
+    final assets = _testAssets();
+    final theme = assets.theme;
+    Widget bar(int hp) => MaterialApp(
+          theme: ThemeData(extensions: [theme]),
+          home: Center(child: HpBar(name: 'Ann', hp: hp, maxHp: 100)),
+        );
+    double width(String key) =>
+        tester.getSize(find.byKey(ValueKey(key))).width;
+    Color? pale() => (tester
+            .widget<DecoratedBox>(find.byKey(const ValueKey('hp-lost')))
+            .decoration as BoxDecoration)
+        .color;
+
+    await tester.pumpWidget(bar(100));
+    await tester.pumpAndSettle();
+    final full = width('hp-fill');
+    expect(pale(), isNull);
+
+    // The number and the fill drop at once; the lost part stays, pale.
+    await tester.pumpWidget(bar(60));
+    await tester.pump();
+    expect(find.text('${Strings.hp} 60'), findsOneWidget);
+    expect(width('hp-fill'), closeTo(full * 0.6, 0.01));
+    expect(width('hp-lost'), closeTo(full, 0.01));
+    expect(pale(), theme.color('hpLost'));
+    // It holds still at first...
+    await tester.pump(theme.duration('hpLostHold') ~/ 2);
+    expect(width('hp-lost'), closeTo(full, 0.01));
+    // ...then drains down to the fill.
+    await tester.pump(theme.duration('hpLostHold'));
+    expect(width('hp-lost'), lessThan(full));
+    expect(width('hp-lost'), greaterThan(full * 0.6));
+    await tester.pumpAndSettle();
+    expect(width('hp-lost'), closeTo(full * 0.6, 0.01));
+    expect(pale(), isNull);
+
+    // A second hit before the first has drained: one pale part for both.
+    await tester.pumpWidget(bar(50));
+    await tester.pump();
+    await tester.pumpWidget(bar(30));
+    await tester.pump();
+    expect(width('hp-fill'), closeTo(full * 0.3, 0.01));
+    expect(width('hp-lost'), closeTo(full * 0.6, 0.01));
+    await tester.pumpAndSettle();
+    // HP won back shows at once, with nothing pale.
+    await tester.pumpWidget(bar(100));
+    await tester.pump();
+    expect(width('hp-fill'), closeTo(full, 0.01));
+    expect(pale(), isNull);
+  });
+
+  testWidgets('a glint crosses its child once, when asked, and ends',
+      (tester) async {
+    final assets = _testAssets();
+    final theme = assets.theme;
+    Widget glint(bool play) => MaterialApp(
+          theme: ThemeData(extensions: [theme]),
+          home: Center(
+            child: Glint(
+              play: play,
+              order: 1,
+              radius: 4,
+              child: const TileView(letter: 'K', value: 5),
+            ),
+          ),
+        );
+    Gradient? band() => (tester
+            .widget<DecoratedBox>(find
+                .descendant(
+                    of: find.byType(Glint),
+                    matching: find.byType(DecoratedBox))
+                .first)
+            .decoration as BoxDecoration)
+        .gradient;
+
+    // Not asked: nothing is drawn over the child.
+    await tester.pumpWidget(glint(false));
+    await tester.pump();
+    expect(band(), isNull);
+    await tester.pumpAndSettle();
+    // Asked: it waits its turn in the row, crosses and is gone.
+    await tester.pumpWidget(glint(true));
+    await tester.pump();
+    await tester.pump(theme.duration('glintStagger') ~/ 2);
+    expect(band(), isNull);
+    await tester.pump(theme.duration('glintStagger'));
+    expect(band(), isNotNull);
+    expect((band()! as LinearGradient).colors[1], theme.color('glint'));
+    await tester.pumpAndSettle();
+    expect(band(), isNull);
+    // The same size with or without it.
+    expect(tester.getSize(find.byType(Glint)),
+        tester.getSize(find.byType(TileView)));
+  });
+
+  testWidgets('a Silver tile glints when the hand is dealt, not when it '
+      'comes back from the word', (tester) async {
+    _landscape(tester);
+    final assets = _testAssets();
+    final t = assets.tuning;
+    final e = _engine(assets);
+    e.beginTurn();
+    e.endShop();
+    final p = e.state.activePlayer;
+    final silver = Tile(
+        id: e.state.nextTileId++,
+        letter: 'T',
+        kind: TileKind.shop,
+        rarity: t.rarityIndexOf('T'),
+        star: 1);
+    p.hand.add(silver);
+    await SaveStore().saveGame(e.state);
+
+    await tester.pumpWidget(ForgewordApp(assets: assets, store: SaveStore()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(Strings.continueGame));
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining("I'm "));
+    await tester.pump();
+
+    Glint glintOf(int id) => tester.widget<Glint>(find.ancestor(
+        of: find.byKey(ValueKey('hand-$id')), matching: find.byType(Glint)));
+    expect(glintOf(silver.id).play, isTrue);
+    expect(glintOf(p.hand.first.id).play, isFalse);
+    await tester.pumpAndSettle();
+
+    // Into the word and back: the tile is dealt no second time.
+    await tester.tap(find.byKey(ValueKey('hand-${silver.id}')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(ValueKey('word-${silver.id}')));
+    await tester.pump();
+    expect(glintOf(silver.id).play, isFalse);
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('the title tiles drop in one by one over a warm glow',
+      (tester) async {
+    _landscape(tester);
+    final assets = _testAssets();
+    await tester.pumpWidget(ForgewordApp(assets: assets, store: SaveStore()));
+    await tester.pump();
+    await tester.pump();
+    expect(find.byType(ForgeGlow), findsOneWidget);
+    final first = find.byType(TileView).first;
+    final last = find.byType(TileView).last;
+    // Each tile's place, which the drop is drawn above.
+    Finder placeOf(Finder tile) =>
+        find.ancestor(of: tile, matching: find.byType(Appear)).first;
+    final rest = tester.getTopLeft(placeOf(first)).dy;
+    // Laid out in their places from the start (nothing moves the screen)...
+    expect(tester.getTopLeft(placeOf(last)).dy, rest);
+    double lift(Finder tile) => tester
+        .widget<Transform>(
+            find.ancestor(of: tile, matching: find.byType(Transform)).first)
+        .transform
+        .getTranslation()
+        .y;
+    // ...but drawn above them: the first tile is already falling while the
+    // last one still waits at the top.
+    await tester.pump(assets.theme.duration('drop') ~/ 2);
+    expect(lift(first), lessThan(0));
+    expect(lift(last), lessThan(lift(first)));
+    await tester.pumpAndSettle();
+    expect(lift(first), 0);
+    expect(lift(last), 0);
+    expect(tester.getTopLeft(placeOf(first)).dy, rest);
+    expect(tester.getTopLeft(first).dy, rest);
+  });
+
+  testWidgets('sparks fly once behind the winner\'s name', (tester) async {
+    final assets = _testAssets();
+    await tester.pumpWidget(MaterialApp(
+      theme: ThemeData(extensions: [assets.theme]),
+      home: const Center(child: Sparks(child: Text('Ann wins'))),
+    ));
+    await tester.pump();
+    await tester.pump(assets.theme.duration('sparks') ~/ 2);
+    expect(tester.hasRunningAnimations, isTrue);
+    // No layout of their own, and they end.
+    expect(tester.getSize(find.byType(Sparks)),
+        tester.getSize(find.text('Ann wins')));
+    await tester.pumpAndSettle();
+    expect(tester.hasRunningAnimations, isFalse);
   });
 
   testWidgets('the computer drafts, resumes without a curtain and rematches',

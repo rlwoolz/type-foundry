@@ -4,6 +4,7 @@ import '../game_controller.dart';
 import '../strings.dart';
 import '../theme/game_layout.dart';
 import '../theme/game_theme.dart';
+import '../widgets/effects.dart';
 import '../widgets/game_button.dart';
 import '../widgets/motion.dart';
 
@@ -42,14 +43,16 @@ class GameOverScreen extends StatelessWidget {
         child: Column(
           children: [
             SizedBox(height: layout.px('sectionGap')),
-            Appear(
-              child: Text(
-                  winners.length == 1
-                      ? Strings.winsGame(winners.single)
-                      : Strings.shareWin(winners),
-                  textAlign: TextAlign.center,
-                  style: layout.textStyle('titleText', theme.highlight,
-                      weight: FontWeight.bold)),
+            Sparks(
+              child: Appear(
+                child: Text(
+                    winners.length == 1
+                        ? Strings.winsGame(winners.single)
+                        : Strings.shareWin(winners),
+                    textAlign: TextAlign.center,
+                    style: layout.textStyle('titleText', theme.highlight,
+                        weight: FontWeight.bold)),
+              ),
             ),
             Text(Strings.afterRounds(state.history.length),
                 style: layout.textStyle('bodyText', theme.textMuted)),

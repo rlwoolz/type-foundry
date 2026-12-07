@@ -16,6 +16,7 @@ import '../theme/game_layout.dart';
 import '../theme/game_theme.dart';
 import '../tutorial/tutorial_director.dart';
 import '../tutorial/tutorial_layer.dart';
+import '../widgets/effects.dart';
 import '../widgets/game_button.dart';
 import '../widgets/hp_bar.dart';
 import '../widgets/keys.dart';
@@ -668,21 +669,27 @@ class _WordRow extends StatelessWidget {
         children: [
           Bump(
             trigger: (lit, picked == i),
-            child: TileView.forTile(b.tiles[i], tuning,
-                key: ValueKey('showdown-tile-${b.tiles[i].id}'),
-                size: tileSize,
-                // The letter as played (Chameleon) and, once lit, the
-                // value it scored with its items.
-                letter: b.word.length == b.tiles.length ? b.word[i] : null,
-                value: lit ? b.tileValues[i] : null,
-                // Once a tile is picked, only it stays highlighted.
-                highlighted: lit && (picked == null || picked == i),
-                // Every scored tile is lit: no ring, or the rings of
-                // neighbours would run together.
-                ring: false,
-                dimmed: !lit,
-                showSlots: false,
-                onTap: pick == null ? null : () => pick(i)),
+            // When the result shows, a shine runs along the winning word.
+            child: Glint(
+              play: isWinner,
+              order: i,
+              radius: theme.size('tileRadius') * tileSize,
+              child: TileView.forTile(b.tiles[i], tuning,
+                  key: ValueKey('showdown-tile-${b.tiles[i].id}'),
+                  size: tileSize,
+                  // The letter as played (Chameleon) and, once lit, the
+                  // value it scored with its items.
+                  letter: b.word.length == b.tiles.length ? b.word[i] : null,
+                  value: lit ? b.tileValues[i] : null,
+                  // Once a tile is picked, only it stays highlighted.
+                  highlighted: lit && (picked == null || picked == i),
+                  // Every scored tile is lit: no ring, or the rings of
+                  // neighbours would run together.
+                  ring: false,
+                  dimmed: !lit,
+                  showSlots: false,
+                  onTap: pick == null ? null : () => pick(i)),
+            ),
           ),
           if (lit)
             Positioned(

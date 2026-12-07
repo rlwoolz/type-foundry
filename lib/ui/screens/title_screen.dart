@@ -134,8 +134,8 @@ class _TitleScreenState extends State<TitleScreen> with RouteAware {
     final buttonWidth = layout.px('menuButtonWidth');
     final gap = SizedBox(height: layout.px('padding'));
 
-    // The title spelled in tiles, each with its real letter value, dealt
-    // one after another. Some are starting tiles, for variety.
+    // The title spelled in tiles, each with its real letter value, dropped
+    // onto the table one after another. Some are starting tiles, for variety.
     final words = Strings.gameTitle.toUpperCase().split(' ');
     var dealt = 0;
     Widget titleWord(String w) => TileRow(
@@ -143,7 +143,7 @@ class _TitleScreenState extends State<TitleScreen> with RouteAware {
           children: [
             for (final ch in w.split(''))
               Appear(
-                entrance: Entrance.flip,
+                entrance: Entrance.drop,
                 order: dealt++,
                 child: _titleTile(
                     ch,
@@ -157,7 +157,7 @@ class _TitleScreenState extends State<TitleScreen> with RouteAware {
 
     return Scaffold(
       backgroundColor: theme.table,
-      body: TableBackground(child: Center(
+      body: TableBackground(child: ForgeGlow(child: Center(
         child: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -209,7 +209,7 @@ class _TitleScreenState extends State<TitleScreen> with RouteAware {
             ],
           ),
         ),
-      )),
+      ))),
     );
   }
 

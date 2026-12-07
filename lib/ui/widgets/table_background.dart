@@ -28,6 +28,32 @@ class TableBackground extends StatelessWidget {
   }
 }
 
+/// A warm glow that rises from below the screen, as from a forge, over the
+/// table and under [child] (theme colour `forgeGlow`, sizes
+/// `forgeGlowRadius` and `forgeGlowY`). It does not move.
+class ForgeGlow extends StatelessWidget {
+  const ForgeGlow({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = context.gameTheme;
+    final glow = theme.color('forgeGlow');
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: RadialGradient(
+          center: Alignment(0, theme.size('forgeGlowY')),
+          radius: theme.size('forgeGlowRadius'),
+          colors: [glow, glow.withValues(alpha: 0)],
+          transform: const _AsWideAsTheBox(),
+        ),
+      ),
+      child: child,
+    );
+  }
+}
+
 /// Stretches a round gradient sideways about the box's centre until it is
 /// as wide as the box is, in proportion (a gradient's radius is measured on
 /// the box's shorter side).
