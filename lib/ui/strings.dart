@@ -126,11 +126,13 @@ abstract final class Strings {
 
   /// The computer opponent's name: "Bot " and one of [aiNames], at random.
   /// (It was "AI Finn" until testers read the AI as the name Al.)
+  /// The names are common American first names, short and of at most two
+  /// syllables, each with its own first letter (Robert, December 2026).
   static String aiName(String name) => 'Bot $name';
   static const aiNames = [
-    'Ada', 'Bob', 'Cleo', 'Dev', 'Eve', 'Finn', 'Gus', 'Hana', 'Ivy',
-    'Jack', 'Kai', 'Lisa', 'Max', 'Nina', 'Otto', 'Pia', 'Ravi', 'Sam',
-    'Tess', 'Uma', 'Vic', 'Wren', 'Yuri', 'Zoe',
+    'Amy', 'Ben', 'Chris', 'Dan', 'Emma', 'Frank', 'Grace', 'Hank', 'Ivy',
+    'Jack', 'Kate', 'Luke', 'Max', 'Nora', 'Owen', 'Pam', 'Quinn', 'Rose',
+    'Sam', 'Tom', 'Vince', 'Will', 'Zoe',
   ];
 
   // ------------------------------------------------------ computer's turn
