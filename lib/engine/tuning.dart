@@ -137,6 +137,7 @@ class Tuning {
     required this.damageGrowthAfterSchedule,
     required this.marginBonuses,
     required this.marginMinDifference,
+    required this.marginPassScore,
     required this.lengthMultipliers,
     required this.maxExtraDraw,
     required this.maxDraw,
@@ -237,6 +238,14 @@ class Tuning {
   /// points, so a 6 against a 3 in round 1 is not "a wide margin" (0 = the
   /// ratio alone decides).
   final int marginMinDifference;
+
+  /// What a pass counts as when the margin bonus is worked out: a loser's
+  /// score below this counts as this many points, for the ratio and for
+  /// [marginMinDifference] (0 = a pass counts as the 0 points it scores).
+  /// 3 is the lowest score a word can have (Robert, December 2026: a pass in
+  /// the first rounds, when there is often no word to spell, was a crushing
+  /// win for any word of 5 points).
+  final int marginPassScore;
 
   final List<LengthMultiplier> lengthMultipliers;
 
@@ -341,6 +350,7 @@ class Tuning {
       {'ratio': 5.0, 'bonus': 9},
     ],
     'marginMinDifference': 5,
+    'marginPassScore': 3,
     'lengthMultipliers': [
       {'minLength': 3, 'multiplier': 1.0},
       {'minLength': 5, 'multiplier': 1.25},
@@ -445,6 +455,7 @@ class Tuning {
       marginBonuses: maps('marginBonuses').map(MarginBonus.fromJson).toList()
         ..sort((a, b) => a.ratio.compareTo(b.ratio)),
       marginMinDifference: i('marginMinDifference'),
+      marginPassScore: i('marginPassScore'),
       lengthMultipliers:
           maps('lengthMultipliers').map(LengthMultiplier.fromJson).toList()
             ..sort((a, b) => a.minLength.compareTo(b.minLength)),
@@ -505,6 +516,7 @@ class Tuning {
         'damageGrowthAfterSchedule': damageGrowthAfterSchedule,
         'marginBonuses': marginBonuses.map((e) => e.toJson()).toList(),
         'marginMinDifference': marginMinDifference,
+        'marginPassScore': marginPassScore,
         'lengthMultipliers': lengthMultipliers.map((e) => e.toJson()).toList(),
         'maxExtraDraw': maxExtraDraw,
         'maxDraw': maxDraw,
@@ -642,18 +654,27 @@ class Tuning {
       marginTierFor(winnerScore, loserScore)?.bonus ?? 0;
 
   /// The margin bonus that applies to these scores (the one with the most
-  /// extra damage among those met), or null if none does.
+  /// extra damage among those met), or null if none does. A loser's score
+  /// below [marginPassScore] (a pass) counts as that score.
   MarginBonus? marginTierFor(int winnerScore, int loserScore) {
-    if (winnerScore - loserScore < marginMinDifference) return null;
+    final loser = marginScoreOf(loserScore);
+    if (winnerScore - loser < marginMinDifference) return null;
     MarginBonus? best;
     for (final m in marginBonuses) {
-      final met = loserScore <= 0
-          ? winnerScore > 0
-          : winnerScore >= m.ratio * loserScore;
+      final met = loser <= 0 ? winnerScore > 0 : winnerScore >= m.ratio * loser;
       if (met && m.bonus > (best?.bonus ?? 0)) best = m;
     }
     return best;
   }
+
+  /// What a loser's score counts as when the margin bonus is worked out:
+  /// the score, or [marginPassScore] if that is more.
+  int marginScoreOf(int loserScore) =>
+      loserScore < marginPassScore ? marginPassScore : loserScore;
+
+  /// Whether a loser's score counts as more than it is for the margin bonus
+  /// (a pass, with [marginPassScore] above 0).
+  bool marginCountsPass(int loserScore) => loserScore < marginPassScore;
 
   /// How big a win these scores are: 0 if no margin bonus applies, 1 for
   /// the smallest bonus, 2 for the next, and so on.

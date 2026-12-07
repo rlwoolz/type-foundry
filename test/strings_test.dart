@@ -100,8 +100,7 @@ void main() {
               'score, and it costs 9 extra HP. '
               'The loser loses this extra HP only if the two scores are at '
               'least 5 points apart. '
-              'A pass scores 0 points, so a win of at least 5 points against '
-              'a pass is a crushing win.'));
+              'For these wins, a pass counts as 3 points.'));
       expect(text.contains('points apart'), t.marginMinDifference > 0);
       // The names, by how big the win is; a level past the last name keeps
       // the last name.
@@ -110,7 +109,15 @@ void main() {
       expect(Strings.bigWinDamage(9, 3), 'Crushing win −9');
       expect(Strings.bigWinLine('Kai', 5.0, 9, 3),
           'Crushing win: at least 5 times as many points. Kai loses 9 extra HP.');
-      final open = Tuning.fromJson({...t.toJson(), 'marginMinDifference': 0});
+      expect(Strings.bigWinOverPass('Kai', 3, 9, 3),
+          'Crushing win: a pass counts as 3 points. Kai loses 9 extra HP.');
+      // With a pass counting as the 0 points it scores.
+      final zero = {...t.toJson(), 'marginPassScore': 0};
+      expect(
+          Strings.bigWinRule(Tuning.fromJson(zero)),
+          contains('A pass scores 0 points, so a win of at least 5 points '
+              'against a pass is a crushing win.'));
+      final open = Tuning.fromJson({...zero, 'marginMinDifference': 0});
       expect(Strings.bigWinRule(open),
           contains('so any win against a pass is a crushing win.'));
 

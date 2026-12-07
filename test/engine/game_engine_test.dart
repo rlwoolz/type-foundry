@@ -342,12 +342,11 @@ void main() {
       final r = e.state.lastResult!;
       expect(r.order, [first, 1 - first]);
       expect(r.loser, 1 - first);
-      // A pass against a real word gets the biggest margin bonus, if the
-      // word scored at least the minimum lead.
+      // A pass counts as the lowest score a word can have, so a word of
+      // the starting tiles against a pass is no big win.
       final score = r.scores[first].total;
-      final maxBonus =
-          score >= e.t.marginMinDifference ? e.t.marginBonuses.last.bonus : 0;
-      expect(r.damage, e.t.damageForRound(1) + maxBonus);
+      expect(e.t.marginBonusFor(score, 0), 0);
+      expect(r.damage, e.t.damageForRound(1));
       expect(e.state.players[1 - first].hp, e.t.startingHp - r.damage);
       expect(e.state.players.every((p) => p.submission == null), isTrue);
     });
@@ -373,11 +372,15 @@ void main() {
       expect(e.damageFor(30, 10), base + 6);
       expect(e.damageFor(49, 10), base + 6);
       expect(e.damageFor(50, 10), base + 9);
-      // A pass scores 0: the biggest bonus.
-      expect(e.damageFor(5, 0), base + 9);
       // Twice the score, but less than the minimum lead apart.
       expect(e.damageFor(6, 3), base);
-      expect(e.damageFor(4, 0), base);
+      // A pass counts as 3 points: the same bonus as against a word of 3
+      // points.
+      expect(e.t.marginPassScore, 3);
+      for (final (score, bonus) in [(5, 0), (7, 0), (8, 3), (9, 6), (14, 6), (15, 9)]) {
+        expect(e.damageFor(score, 0), base + bonus, reason: '$score');
+        expect(e.damageFor(score, 0), e.damageFor(score, 3));
+      }
     });
 
     test('first player alternates each round', () {

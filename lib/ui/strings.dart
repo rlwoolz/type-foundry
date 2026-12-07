@@ -372,6 +372,13 @@ abstract final class Strings {
       '${winName(level)}: at least ${number(ratio)} times as many points. '
       '$loser loses $extra extra $hp.';
 
+  /// The same against a pass, which counts as [passScore] points for
+  /// this.
+  static String bigWinOverPass(
+          String loser, int passScore, int extra, int level) =>
+      '${winName(level)}: a pass counts as ${pointCount(passScore)}. '
+      '$loser loses $extra extra $hp.';
+
   /// The same in short, for a round with two such wins: "Huge win: Bob
   /// loses 6 extra HP."
   static String bigWinShort(String loser, int extra, int level) =>
@@ -902,12 +909,14 @@ abstract final class Strings {
     ].join();
     final gap = t.marginMinDifference;
     final top = winName(tiers.length).toLowerCase();
+    final pass = t.marginPassScore;
     return 'A win by many points costs the loser extra $hp.$margins'
         '${gap > 0 ? ' The loser loses this extra $hp only if the two '
             'scores are at least $gap points apart.' : ''}'
-        ' A pass scores 0 points, so '
-        '${gap > 0 ? 'a win of at least $gap points' : 'any win'} '
-        'against a pass is a $top.';
+        '${pass > 0 ? ' For these wins, a pass counts as '
+            '${pointCount(pass)}.' : ' A pass scores 0 points, so '
+            '${gap > 0 ? 'a win of at least $gap points' : 'any win'} '
+            'against a pass is a $top.'}';
   }
 
   // ------------------------------------------------------------------ items

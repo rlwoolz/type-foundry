@@ -48,9 +48,11 @@ void main() {
     // 6 against 2 is three times the score, but only 4 points apart.
     final base = t.damageForRound(1), most = t.marginBonuses.last.bonus;
     final some = t.marginBonuses.first.bonus;
-    final open = Tuning.fromJson({...t.toJson(), 'marginMinDifference': 0});
+    // (With a pass counting as the 0 points it scores.)
+    final json = {...t.toJson(), 'marginPassScore': 0};
+    final open = Tuning.fromJson({...json, 'marginMinDifference': 0});
     expect(open.damage(1, 6, 2), base + t.marginBonuses[1].bonus);
-    final gated = Tuning.fromJson({...t.toJson(), 'marginMinDifference': 5});
+    final gated = Tuning.fromJson({...json, 'marginMinDifference': 5});
     expect(gated.damage(1, 6, 2), base);
     expect(gated.damage(1, 10, 5), base + some);
     final middle = t.marginBonuses[1].bonus;
@@ -74,6 +76,36 @@ void main() {
     ], [0, 1, 2, 2, 3]);
     expect(gated.marginLevelFor(5, 0), 3);
     expect(gated.marginLevelFor(4, 0), 0);
+  });
+
+  test('for the margin bonus a pass counts as a number of points', () {
+    final base = t.damageForRound(1);
+    final bonuses = [for (final m in t.marginBonuses) m.bonus];
+    final ratios = [for (final m in t.marginBonuses) m.ratio];
+    final gap = t.marginMinDifference, pass = t.marginPassScore;
+    expect(pass, greaterThan(0));
+    expect(t.marginScoreOf(0), pass);
+    expect(t.marginScoreOf(pass + 1), pass + 1);
+    expect(t.marginCountsPass(0), isTrue);
+    expect(t.marginCountsPass(pass), isFalse);
+    // Against a pass every score gives what it gives against a word of
+    // that many points.
+    for (var score = 0; score <= ratios.last * pass + 1; score++) {
+      expect(t.damage(1, score, 0), t.damage(1, score, pass));
+    }
+    // The lead is counted from there too.
+    expect(t.damage(1, pass + gap - 1, 0), base);
+    // The biggest win needs its ratio of that score.
+    final most = (ratios.last * pass).ceil();
+    expect(t.damage(1, most, 0), base + bonuses.last);
+    expect(t.marginLevelFor(most, 0), bonuses.length);
+    expect(t.marginLevelFor(most - 1, 0), lessThan(bonuses.length));
+    // 0 switches it off: any word of the minimum lead against a pass is
+    // the biggest win.
+    final off = Tuning.fromJson({...t.toJson(), 'marginPassScore': 0});
+    expect(off.marginScoreOf(0), 0);
+    expect(off.marginCountsPass(0), isFalse);
+    expect(off.damage(1, gap, 0), base + bonuses.last);
   });
 
   test('a single key can be overridden', () {

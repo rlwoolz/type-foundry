@@ -179,15 +179,17 @@ void main() {
     test('a big win is measured against the best word, for each loser', () {
       expect(t.marginBonusAppliesTo, MarginScope.all);
       final e = newEngine(names: _three);
-      // KITE 9, RAT 3 (3 times, 6 apart), a pass.
+      // KITE 9, RAT 3 (3 times, 6 apart), a pass (which counts as 3 points
+      // for this).
       final r = _round(e, ['KITE', 'RAT', null]);
       expect(r.scores[0].total, k + 3);
       final huge = t.marginBonusFor(k + 3, 3);
-      final crushing = t.marginBonusFor(k + 3, 0);
+      final overPass = t.marginBonusFor(k + 3, 0);
       expect(huge, greaterThan(0));
-      expect(crushing, greaterThan(huge));
-      expect(r.bonuses, [0, huge, crushing]);
-      expect(r.losses, [0, second + huge, full + crushing]);
+      expect(t.marginPassScore, 3);
+      expect(overPass, huge);
+      expect(r.bonuses, [0, huge, overPass]);
+      expect(r.losses, [0, second + huge, full + overPass]);
     });
 
     test('with the bonus for last place only, second place loses no bonus',

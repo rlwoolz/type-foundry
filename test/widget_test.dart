@@ -1173,12 +1173,12 @@ void main() {
     final t = assets.tuning;
     final theme = assets.theme;
     final e = _engine(assets);
-    // The first player spells with the starting tiles, the second passes.
+    // The first player spells a word of 18 points, the second passes.
     e.beginTurn();
     e.endShop();
     final p = e.state.activePlayer;
     final word = [
-      for (final letter in ['T', 'E', 'A'])
+      for (final letter in ['F', 'O', 'X'])
         Tile(
             id: e.state.nextTileId++,
             letter: letter,
@@ -1200,7 +1200,9 @@ void main() {
     final tier = t.marginTierFor(r.scores[winner].total, r.scores[loser].total)!;
     expect(extra, tier.bonus);
     expect(extra, greaterThan(0));
-    // A word against a pass is the biggest kind of win.
+    // A pass counts as 3 points for this: 18 points is the biggest kind of
+    // win.
+    expect(t.marginCountsPass(r.scores[loser].total), isTrue);
     final level =
         t.marginLevelFor(r.scores[winner].total, r.scores[loser].total);
     expect(level, t.marginBonuses.length);
@@ -1262,8 +1264,10 @@ void main() {
         closeTo(theme.levelSize('bigWinLabelScale', level), 0.001));
     expect(theme.levelSize('bigWinLabelScale', level),
         greaterThan(theme.levelSize('bigWinLabelScale', 1)));
+    // The line says what a pass counts as.
     expect(
-        find.text(Strings.bigWinLine(names[loser], tier.ratio, extra, level)),
+        find.text(Strings.bigWinOverPass(
+            names[loser], t.marginPassScore, extra, level)),
         findsOneWidget);
     expect(bigWinLine().opacity, 1);
     expect(loserHp(), r.hpAfter[loser]);

@@ -33,6 +33,7 @@
     { "ratio": 5.0, "bonus": 9 }
   ],
   "marginMinDifference": 5,
+  "marginPassScore": 3,
 
   "lengthMultipliers": [
     { "minLength": 3, "multiplier": 1.0 },

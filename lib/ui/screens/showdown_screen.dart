@@ -281,8 +281,14 @@ class _ShowdownScreenState extends State<ShowdownScreen> {
             state.tuning.marginTierFor(r.bestScore, r.scores[p].total);
         final level = _levelOf(p);
         if (tier == null) return Strings.bigWinDamage(_bonuses[p], level);
-        return _bigLosers.length > 1
-            ? Strings.bigWinShort(names[p], _bonuses[p], level)
+        if (_bigLosers.length > 1) {
+          return Strings.bigWinShort(names[p], _bonuses[p], level);
+        }
+        // Against a pass the line says what a pass counts as.
+        final t = state.tuning;
+        return t.marginCountsPass(r.scores[p].total)
+            ? Strings.bigWinOverPass(
+                names[p], t.marginPassScore, _bonuses[p], level)
             : Strings.bigWinLine(names[p], tier.ratio, _bonuses[p], level);
       }
 
