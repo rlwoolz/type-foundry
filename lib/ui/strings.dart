@@ -54,7 +54,6 @@ abstract final class Strings {
       starNames[star.clamp(0, starNames.length - 1)];
 
   /// Drawn once per star above the first in a tile's corner.
-  static const starPip = '★';
 
   static const rotateDevice = 'Turn your device sideways to play.';
 
@@ -170,8 +169,7 @@ abstract final class Strings {
   static String bagLeft(int left, int total) =>
       '$left\u00A0of\u00A0$total tiles\u00A0left';
   static String tileCount(int n) => '$n ${n == 1 ? 'tile' : 'tiles'}';
-  static const ownedMark = '✓';
-  static const ownedHint = '$ownedMark marks letters you already own.';
+  static const ownedHint = 'A check mark shows a letter you already own.';
   static const coins = 'coins';
   static const rerollName = 'Reroll';
   static String reroll(int cost) => '$rerollName: ${coinCount(cost)}';
@@ -647,7 +645,7 @@ abstract final class Strings {
       ),
       HelpSection(
         heading: 'Letters you own',
-        body: 'Your shop marks letters you already own with $ownedMark, '
+        body: 'Your shop marks letters you already own with a check mark, '
             'and it highlights a letter that would forge a $silver tile. '
             '${t.favourFromNextTurn ? 'Once you own a letter, it appears '
                 'in your shop about $often times as often, starting on your '
@@ -1314,7 +1312,7 @@ abstract final class Strings {
           'tiles still in your bag: ${me.tilesLeft} of your '
           '${me.ownedTiles.length} tiles are left. When your bag runs out, '
           'the drawn tiles go back into it.',
-      'buySecond' => 'The $ownedMark on this L shows that you already own an '
+      'buySecond' => 'The check mark on this L shows that you already own an '
           'L. Collect $match copies of the same letter to forge a stronger '
           'tile. Tap this L to buy your second copy.',
       'draw' || 'draw2' || 'draw3' || 'draw4' => 'When you finish shopping, '

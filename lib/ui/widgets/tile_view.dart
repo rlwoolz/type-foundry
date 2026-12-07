@@ -5,6 +5,7 @@ import '../../engine/tuning.dart';
 import '../strings.dart';
 import '../theme/game_layout.dart';
 import '../theme/game_theme.dart';
+import '../theme/marks.dart';
 import 'item_tile.dart';
 import 'peek.dart';
 
@@ -191,8 +192,15 @@ class TileView extends StatelessWidget {
             Positioned(
               left: inset,
               top: inset,
-              child: Text(Strings.starPip * star,
-                  style: style('tilePip', theme.starPip(star))),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (var i = 0; i < star; i++)
+                    Icon(starPipIcon,
+                        size: theme.size('tilePip') * s,
+                        color: theme.starPip(star)),
+                ],
+              ),
             ),
           if (showSlots && slots > 0)
             Positioned(
