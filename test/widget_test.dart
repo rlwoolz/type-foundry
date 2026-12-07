@@ -2846,6 +2846,66 @@ void main() {
     TutorialStep? step() => layer.director.value?.step;
     final reached = <String>{};
 
+    // The texts that a ring's line runs through at step [id]: a line of
+    // text that the top or bottom of a ring crosses (the result under the
+    // words, the coins over a tile's score), or a single number that its
+    // left or right side crosses (the next letter's price coin). A text
+    // is inside a lit-up part or outside it, never across its edge. (A
+    // ring's side is not checked against a line of text: the test font is
+    // about twice as wide as the real one. A single number is taken at
+    // half the test font's width, about its real one.)
+    List<String> ringCrossings(String id) {
+      final rings = <Rect>[
+        for (final p in tester.widgetList<CustomPaint>(find.descendant(
+            of: find.byType(TutorialLayer),
+            matching: find.byType(CustomPaint))))
+          if (p.painter.runtimeType.toString() == '_ScrimPainter')
+            ...((p.painter as dynamic).holes as List<Rect>),
+      ];
+      final own = [
+        find.byKey(ValueKey('tutorial-$id')),
+        find.byKey(const ValueKey('end-tutorial')),
+      ];
+      bool between(double x, double a, double b) => x > a && x < b;
+      final out = <String>[];
+      for (final e in find.byType(RichText).evaluate()) {
+        final f = find.byElementPredicate((x) => identical(x, e));
+        if (own.any((o) =>
+            find.descendant(of: o, matching: f).evaluate().isNotEmpty)) {
+          continue;
+        }
+        // Not a text that has faded out (points that rose off a tile).
+        var seen = true;
+        e.visitAncestorElements((a) {
+          final w = a.widget;
+          if (w is Opacity && w.opacity == 0) seen = false;
+          return seen;
+        });
+        if (!seen) continue;
+        final text = (e.widget as RichText).text.toPlainText();
+        final box = tester.getRect(f);
+        // The letters themselves, without the room above and below them.
+        final narrow = text.length == 1 ? box.width / 4 : 0.0;
+        final t = Rect.fromLTRB(box.left + narrow, box.top + box.height / 5,
+            box.right - narrow, box.bottom - box.height / 5);
+        for (final r in rings) {
+          final acrossLine = t.right > r.left &&
+              t.left < r.right &&
+              (between(r.top, t.top, t.bottom) ||
+                  between(r.bottom, t.top, t.bottom));
+          final acrossNumber = text.length == 1 &&
+              t.bottom > r.top &&
+              t.top < r.bottom &&
+              (between(r.left, t.left, t.right) ||
+                  between(r.right, t.left, t.right));
+          if (acrossLine || acrossNumber) {
+            out.add('$id: the ring $r runs through "$text" at $t');
+          }
+        }
+      }
+      return out;
+    }
+
     // Waits for step [id] (the game and the computer play on meanwhile),
     // then checks it has text and that what it points at is on screen.
     Future<void> reach(String id) async {
@@ -2863,6 +2923,7 @@ void main() {
         expect(targets.any((t) => layer.rectOf(t) != null), isTrue,
             reason: '$id points at $targets');
       }
+      expect(ringCrossings(id), isEmpty);
       // The text box keeps off End tutorial and, in the draft, off what
       // the chosen item does.
       final box = find.byKey(ValueKey('tutorial-$id'));

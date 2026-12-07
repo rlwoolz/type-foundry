@@ -30,8 +30,14 @@ class TutorialOverlay extends StatefulWidget {
 }
 
 class _TutorialOverlayState extends State<TutorialOverlay> {
-  /// The lit-up parts of the screen, in the layer's coordinates.
+  /// The lit-up parts of the screen with the room round them, in the
+  /// layer's coordinates.
   List<Rect> _holes = const [];
+
+  /// The same parts as they are, without the room: the text box keeps the
+  /// general room off each of them on every side, so it stays clear of
+  /// what stands close to a part too.
+  List<Rect> _parts = const [];
 
   /// Where the open dialog is, if one is. It dims the screen itself, so the
   /// overlay only rings the parts of it the step points at, every part of
@@ -69,8 +75,9 @@ class _TutorialOverlayState extends State<TutorialOverlay> {
 
   void _changed() {
     if (!mounted) return;
-    final (holes, dialog) = _measure();
+    final (parts, holes, dialog) = _measure();
     setState(() {
+      _parts = parts;
       _holes = holes;
       _dialog = dialog;
     });
@@ -78,34 +85,55 @@ class _TutorialOverlayState extends State<TutorialOverlay> {
 
   void _follow() {
     if (!mounted) return;
-    final (holes, dialog) = _measure();
-    if (listEquals(holes, _holes) && dialog == _dialog) return;
+    final (parts, holes, dialog) = _measure();
+    if (listEquals(parts, _parts) &&
+        listEquals(holes, _holes) &&
+        dialog == _dialog) {
+      return;
+    }
     setState(() {
+      _parts = parts;
       _holes = holes;
       _dialog = dialog;
     });
   }
 
   /// Where the step's targets are, and the open dialog if they are in one.
-  (List<Rect>, Rect?) _measure() {
+  (List<Rect>, List<Rect>, Rect?) _measure() {
     final step = widget.director.step;
-    if (step == null || step.hidden) return (const [], null);
+    if (step == null || step.hidden) return (const [], const [], null);
     final found = <String, Rect>{
       for (final id in step.targets)
         if (widget.layer.rectOf(id) case final Rect r) id: r,
     };
+    // Each part with its room round it: the general amount, or a side's
+    // own where something stands close to it.
+    final layout = GameLayout.of(context);
+    Rect lit(String id) {
+      final room = widget.layer.roomOf(id);
+      double side(AxisDirection d) =>
+          layout.px(room[d] ?? 'tutorialHolePad');
+      final r = found[id]!;
+      return Rect.fromLTRB(
+          r.left - side(AxisDirection.left),
+          r.top - side(AxisDirection.up),
+          r.right + side(AxisDirection.right),
+          r.bottom + side(AxisDirection.down));
+    }
     // An open dialog is all the player can use.
     final dialog = found.keys
         .where((id) => id.startsWith(TutorialIds.dialogPrefix))
         .toList();
-    if (dialog.isEmpty) return ([for (final r in found.values) r], null);
-    final holes = [for (final id in dialog) found[id]!];
+    final shown = dialog.isEmpty ? found.keys.toList() : dialog;
+    final parts = [for (final id in shown) found[id]!];
+    final holes = [for (final id in shown) lit(id)];
+    if (dialog.isEmpty) return (parts, holes, null);
     final area = [
-      ...holes,
+      ...parts,
       for (final id in [TutorialIds.dialogTitle, TutorialIds.dialogBody])
         ?widget.layer.rectOf(id),
     ].reduce((a, b) => a.expandToInclude(b));
-    return (holes, area);
+    return (parts, holes, area);
   }
 
   @override
@@ -125,7 +153,7 @@ class _TutorialOverlayState extends State<TutorialOverlay> {
     final theme = context.gameTheme;
     final pad = layout.px('tutorialHolePad');
     final radius = layout.px('tutorialRadius');
-    final holes = showBox ? [for (final h in _holes) h.inflate(pad)] : <Rect>[];
+    final holes = showBox ? _holes : const <Rect>[];
 
     return Stack(
       children: [
@@ -145,7 +173,9 @@ class _TutorialOverlayState extends State<TutorialOverlay> {
         Positioned.fill(
           child: CustomMultiChildLayout(
             delegate: _BubbleLayout(
-              holes: holes,
+              holes: showBox
+                  ? [for (final p in _parts) p.inflate(pad)]
+                  : const <Rect>[],
               avoid: _dialog?.inflate(pad),
               gap: layout.px('tutorialGap'),
               margin: layout.px('tutorialMargin'),
@@ -297,8 +327,10 @@ class _ScrimPainter extends CustomPainter {
       ..color = ring
       ..style = PaintingStyle.stroke
       ..strokeWidth = ringWidth;
+    // The ring's whole width is inside the lit part, so it never reaches
+    // over what lies outside.
     for (final h in holes) {
-      canvas.drawRRect(_round(h), stroke);
+      canvas.drawRRect(_round(h.deflate(ringWidth / 2)), stroke);
     }
   }
 

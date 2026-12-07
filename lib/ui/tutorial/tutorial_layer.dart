@@ -128,18 +128,31 @@ class TutorialLayerState extends State<TutorialLayer> {
     if (list != null && list.isEmpty) _targets.remove(id);
   }
 
+  /// The target [id] that is showing (the newest, if several are), or null.
+  BuildContext? _showing(String id) {
+    for (final c in (_targets[id] ?? const <BuildContext>[]).reversed) {
+      final box = c.findRenderObject();
+      if (box is RenderBox && box.attached && box.hasSize) return c;
+    }
+    return null;
+  }
+
   /// Where target [id] is on screen, in this layer's coordinates, or null
   /// if it is not showing.
   Rect? rectOf(String id) {
     final layer = context.findRenderObject();
     if (layer is! RenderBox || !layer.hasSize) return null;
-    for (final c in (_targets[id] ?? const <BuildContext>[]).reversed) {
-      final box = c.findRenderObject();
-      if (box is! RenderBox || !box.attached || !box.hasSize) continue;
-      final topLeft = layer.globalToLocal(box.localToGlobal(Offset.zero));
-      return topLeft & box.size;
-    }
-    return null;
+    final box = _showing(id)?.findRenderObject();
+    if (box is! RenderBox) return null;
+    final topLeft = layer.globalToLocal(box.localToGlobal(Offset.zero));
+    return topLeft & box.size;
+  }
+
+  /// The sides of target [id] that have their own room to the ring (see
+  /// [TutorialTarget.room]).
+  Map<AxisDirection, String> roomOf(String id) {
+    final target = _showing(id)?.widget;
+    return target is TutorialTarget ? target.room : const {};
   }
 
   @override
@@ -179,10 +192,29 @@ class _LayerScope extends InheritedWidget {
 /// A part of the screen a tutorial step can point at. Shows [child] as it
 /// is; while it is on screen the tutorial knows where it is.
 class TutorialTarget extends StatefulWidget {
-  const TutorialTarget({super.key, required this.id, required this.child});
+  const TutorialTarget({
+    super.key,
+    required this.id,
+    required this.child,
+    this.room = const {},
+  });
 
   final String id;
   final Widget child;
+
+  /// The tutorial lights this part up with some room round it
+  /// (`tutorialHolePad`) and a ring at the edge of that room. Where
+  /// something else stands close on a side, the ring would run through it:
+  /// name the side here with the theme size for the room it gets instead,
+  /// [tight] or [close].
+  final Map<AxisDirection, String> room;
+
+  /// No room: the ring keeps to the part's own edge (a text right against
+  /// it).
+  static const tight = 'tutorialHolePadTight';
+
+  /// Room for the ring only (the next tile, with its price coin).
+  static const close = 'tutorialHolePadClose';
 
   @override
   State<TutorialTarget> createState() => _TutorialTargetState();

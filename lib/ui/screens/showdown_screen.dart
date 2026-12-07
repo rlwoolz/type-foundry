@@ -379,6 +379,8 @@ class _ShowdownScreenState extends State<ShowdownScreen> {
               SizedBox(height: layout.px('sectionGap')),
               TutorialTarget(
                 id: TutorialIds.showdownWords,
+                // The result's line is right under the words.
+                room: const {AxisDirection.down: TutorialTarget.tight},
                 child: Column(mainAxisSize: MainAxisSize.min, children: rows),
               ),
               TutorialTarget(
@@ -415,6 +417,9 @@ class _ShowdownScreenState extends State<ShowdownScreen> {
                     // How the tapped tile scored (or how to see it).
                     TutorialTarget(
                       id: TutorialIds.showdownTile,
+                      // The coins' line is right above (this part has a
+                      // gap of its own at the top).
+                      room: const {AxisDirection.up: TutorialTarget.tight},
                       child: Padding(
                       key: const ValueKey('tile-detail'),
                       padding: EdgeInsets.only(top: layout.px('tileGap')),

@@ -56,12 +56,17 @@ class ShopScreen extends StatelessWidget {
     final badge = layout.px('coinBadge');
     final ownedInset = layout.px('ownedBadgeInset');
     final ownedLetters = p.ownedShopLetters;
+    // For the tutorial's ring: something stands close on the right.
+    const nextIsClose = {AxisDirection.right: TutorialTarget.close};
+    final sellsItem = t.sellsItemsIn(c.state.round);
     // Each new offer turns over, left to right: the shop rolling.
     Widget offer(int slot) {
       final x = p.shop[slot];
       if (x == null) return const TileSlot();
       return TutorialTarget(
         id: TutorialIds.shopSlot(slot),
+        // The price coin of what comes next sticks out towards this one.
+        room: slot + 1 < t.shopSize || sellsItem ? nextIsClose : const {},
         child: Travel(
         key: ValueKey('roll-${x.id}'),
         id: x.id,
@@ -170,6 +175,8 @@ class ShopScreen extends StatelessWidget {
 
     final letterRow = TutorialTarget(
       id: TutorialIds.shopLetters,
+      // The item for sale, with its price coin, comes right after.
+      room: sellsItem ? nextIsClose : const {},
       child: TileRow(children: [
         for (var i = 0; i < t.shopSize; i++)
           if (i < p.shop.length) offer(i) else const TileSlot(),

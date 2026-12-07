@@ -235,6 +235,8 @@
     "tutorialBubbleWidth": 5.0,
     "tutorialText": 0.23,
     "tutorialHolePad": 0.16,
+    "tutorialHolePadTight": 0.0,
+    "tutorialHolePadClose": 0.04,
     "tutorialRing": 0.04,
     "tutorialRadius": 0.14,
     "tutorialGap": 0.2,
