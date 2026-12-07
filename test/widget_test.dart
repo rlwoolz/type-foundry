@@ -25,6 +25,7 @@ import 'package:type_foundry/ui/save_store.dart';
 import 'package:type_foundry/ui/screens/settings_screen.dart';
 import 'package:type_foundry/ui/screens/shop_screen.dart';
 import 'package:type_foundry/ui/screens/showdown_screen.dart';
+import 'package:type_foundry/ui/screens/turn_screen.dart';
 import 'package:type_foundry/ui/settings.dart';
 import 'package:type_foundry/ui/sound/sounds.dart';
 import 'package:type_foundry/ui/strings.dart';
@@ -2616,6 +2617,134 @@ void main() {
         tester.getSize(find.text('Ann wins')));
     await tester.pumpAndSettle();
     expect(tester.hasRunningAnimations, isFalse);
+  });
+
+  testWidgets('tiles fly between the hand and the word, and never hold up '
+      'fast typing or tapping', (tester) async {
+    _landscape(tester);
+    final assets = _testAssets();
+    final t = assets.tuning;
+    final e = _engine(assets);
+    e.beginTurn();
+    e.endShop();
+    final p = e.state.activePlayer;
+    Tile tile(String letter) => Tile(
+        id: e.state.nextTileId++,
+        letter: letter,
+        kind: TileKind.shop,
+        rarity: t.rarityIndexOf(letter));
+    final t1 = tile('T'), ee = tile('E'), a = tile('A');
+    p.discard.addAll(p.hand);
+    p.hand
+      ..clear()
+      ..addAll([t1, ee, a]);
+    await SaveStore().saveGame(e.state);
+
+    await tester.pumpWidget(ForgewordApp(assets: assets, store: SaveStore()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(Strings.continueGame));
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining("I'm "));
+    await tester.pumpAndSettle();
+
+    Finder word(Tile x) => find.byKey(ValueKey('word-${x.id}'));
+    Finder hand(Tile x) => find.byKey(ValueKey('hand-${x.id}'));
+    int pictures() => find.byType(TileView).evaluate().length - p.hand.length;
+    double seen(Finder tile) => tester
+        .widget<Opacity>(
+            find.ancestor(of: tile, matching: find.byType(Opacity)).first)
+        .opacity;
+    expect(pictures(), 0);
+
+    // One tap. In the same frame the tile is in the word row, unseen for
+    // now, while a picture of it flies there from the hand.
+    final from = tester.getTopLeft(hand(t1));
+    await tester.tap(hand(t1));
+    await tester.pump();
+    expect(word(t1), findsOneWidget);
+    expect(hand(t1), findsNothing);
+    final to = tester.getTopLeft(word(t1));
+    await tester.pump();
+    expect(seen(word(t1)), 0);
+    expect(pictures(), 1);
+    // The picture: a tile with no key of its own.
+    final flying =
+        find.byWidgetPredicate((w) => w is TileView && w.key == null);
+    expect(tester.getTopLeft(flying), from);
+    await tester.pump(assets.theme.duration('travel') ~/ 2);
+    expect(tester.getTopLeft(flying).dy, lessThan(from.dy));
+    expect(tester.getTopLeft(flying).dy, greaterThan(to.dy));
+    // A tap on its place takes it back at once, picture or no picture.
+    await tester.tap(word(t1));
+    await tester.pump();
+    expect(word(t1), findsNothing);
+    expect(hand(t1), findsOneWidget);
+    await tester.pumpAndSettle();
+    expect(pictures(), 0);
+    expect(seen(hand(t1)), 1);
+    expect(tester.getTopLeft(hand(t1)), from);
+
+    // Three keys before the screen is drawn even once: all three count.
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyT, character: 't');
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyE, character: 'e');
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyA, character: 'a');
+    await tester.pump();
+    expect(_keyed('word-'), findsNWidgets(3));
+    expect(find.textContaining('TEA scores'), findsOneWidget);
+    // Backspace a frame later, then the letter again a frame after that.
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.backspace);
+    await tester.pump();
+    expect(word(a), findsNothing);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyA, character: 'a');
+    await tester.pump();
+    expect(word(a), findsOneWidget);
+    // Enter while the pictures are still in the air plays the word.
+    expect(tester.hasRunningAnimations, isTrue);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(find.byType(TurnScreen), findsNothing);
+  });
+
+  testWidgets('a bought letter flies from the shop to the Bag row',
+      (tester) async {
+    _landscape(tester);
+    final assets = _testAssets();
+    await tester.pumpWidget(ForgewordApp(assets: assets, store: SaveStore()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(Strings.newGame));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(Strings.start));
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining("I'm "));
+    await tester.pumpAndSettle();
+
+    // The cheapest letter for sale.
+    final offers = tester.widgetList<TileView>(_keyed('shop-')).toList()
+      ..sort((a, b) => a.value.compareTo(b.value));
+    final key = (offers.first.key! as ValueKey<String>).value;
+    final id = int.parse(key.substring('shop-'.length));
+    final from = tester.getTopLeft(find.byKey(ValueKey(key)));
+    final tiles = find.byType(TileView).evaluate().length;
+
+    await tester.tap(find.byKey(ValueKey(key)));
+    await tester.pump();
+    // Owned at once: it is in the Bag row and can be tapped there.
+    final bought = find.byKey(ValueKey('bag-$id'));
+    expect(bought, findsOneWidget);
+    expect(find.byKey(ValueKey(key)), findsNothing);
+    await tester.pump();
+    // The picture: a tile with no key of its own.
+    final flying =
+        find.byWidgetPredicate((w) => w is TileView && w.key == null);
+    expect(flying, findsOneWidget);
+    expect(tester.getTopLeft(flying), from);
+    await tester.tap(bought);
+    await tester.pump();
+    expect(tester.widget<TileView>(bought).highlighted, isTrue);
+    await tester.pumpAndSettle();
+    expect(flying, findsNothing);
+    expect(find.byType(TileView).evaluate().length, tiles);
   });
 
   testWidgets('the computer drafts, resumes without a curtain and rematches',

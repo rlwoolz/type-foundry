@@ -18,6 +18,7 @@ import '../widgets/starter_picker.dart';
 import '../widgets/tile_view.dart';
 import '../widgets/tiles_panel.dart';
 import '../widgets/top_bar.dart';
+import '../widgets/travel.dart';
 import '../widgets/upgrade_reveal.dart';
 
 /// The first part of a player's private turn: buy letters, forge, sell,
@@ -33,10 +34,13 @@ class ShopScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) =>
-      AfterFirstFrame(builder: (context, started) => _build(context, started));
+      AfterFirstFrame(
+          builder: (context, started) =>
+              TravelScope(child: _build(context, started)));
 
   /// [started] is false on the screen's first frame: tiles already owned
-  /// then are shown as they are; tiles that arrive later pop in.
+  /// then are shown as they are; a bought letter flies from the shop to
+  /// the Bag row, and any other tile that arrives later pops in.
   Widget _build(BuildContext context, bool started) {
     final layout = GameLayout.of(context);
     final theme = context.gameTheme;
@@ -58,10 +62,13 @@ class ShopScreen extends StatelessWidget {
       if (x == null) return const TileSlot();
       return TutorialTarget(
         id: TutorialIds.shopSlot(slot),
-        child: Appear(
+        child: Travel(
         key: ValueKey('roll-${x.id}'),
+        id: x.id,
+        zone: 'shop',
         entrance: Entrance.flip,
         order: slot,
+        ghost: (size) => TileView.forTile(x, t, size: size),
         child: Stack(
         clipBehavior: Clip.none,
         children: [
@@ -115,7 +122,14 @@ class ShopScreen extends StatelessWidget {
             radius: theme.size('tileRadius') * (size ?? layout.unit),
             child: tile);
       }
-      return Appear(key: ValueKey('in-$zone-${x.id}'), enabled: started, child: tile);
+      return Travel(
+          key: ValueKey('in-$zone-${x.id}'),
+          id: x.id,
+          zone: zone,
+          enabled: started,
+          appear: started,
+          ghost: (size) => TileView.forTile(x, t, size: size),
+          child: tile);
     }
 
     // The item for sale, after the letters: tap to buy, once a dialog has

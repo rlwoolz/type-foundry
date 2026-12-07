@@ -20,6 +20,7 @@ import '../widgets/keys.dart';
 import '../widgets/motion.dart';
 import '../widgets/tile_view.dart';
 import '../widgets/top_bar.dart';
+import '../widgets/travel.dart';
 import '../widgets/turn_countdown.dart';
 
 /// A player's private turn: build a word from the hand and lock it in.
@@ -35,7 +36,9 @@ class TurnScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) =>
-      AfterFirstFrame(builder: (context, started) => _build(context, started));
+      AfterFirstFrame(
+          builder: (context, started) =>
+              TravelScope(child: _build(context, started)));
 
   /// [started] is false on the screen's first frame, when the hand is dealt
   /// in one tile after another; later arrivals just pop in.
@@ -58,14 +61,21 @@ class TurnScreen extends StatelessWidget {
     VoidCallback tapFor(Tile x, VoidCallback normal) =>
         pickedItem != null ? () => attachPickedItemTo(context, c, x) : normal;
 
-    // One place for each tile in the hand: a word can use them all.
+    // One place for each tile in the hand: a word can use them all. A tile
+    // flies between the hand and the word; it is in its new place, and can
+    // be tapped there, from the start.
     final maxWord = p.hand.length;
     final wordRow = TileRow(children: [
       for (var i = 0; i < maxWord; i++)
         if ((i < c.word.length ? c.handTile(c.word[i]) : null)
             case final Tile x)
-          Appear(
+          Travel(
             key: ValueKey('place-${x.id}'),
+            id: x.id,
+            zone: 'word',
+            place: const TileSlot(),
+            ghost: (size) => TileView.forTile(x, tuning,
+                letter: c.playAs[x.id], size: size),
             child: TileView.forTile(x, tuning,
                 key: ValueKey('word-${x.id}'),
                 letter: c.playAs[x.id],
@@ -79,27 +89,31 @@ class TurnScreen extends StatelessWidget {
     // Keyed by the shuffle count too, so Shuffle deals the hand again.
     final handRow = TileRow(children: [
       for (final (i, id) in c.handOrder.indexed)
-        if (c.word.contains(id) || c.handTile(id) == null)
-          const TileSlot()
-        else
-          Appear(
+        if ((c.word.contains(id) ? null : c.handTile(id)) case final Tile x)
+          Travel(
             key: ValueKey('deal-$id-${c.shuffles}'),
+            id: id,
+            zone: 'hand',
+            place: const TileSlot(),
+            enabled: started,
             entrance: started ? Entrance.pop : Entrance.flip,
             order: started ? 0 : i,
+            ghost: (size) => TileView.forTile(x, tuning, size: size),
             // A Silver or Gold tile glints once as it is dealt, not when
             // it comes back from the word or is shuffled.
             child: Glint(
-              play: !started && c.handTile(id)!.star > 0,
+              play: !started && x.star > 0,
               order: i,
               wait: theme.duration('deal'),
               radius: layout.px('tileRadius'),
-              child: TileView.forTile(c.handTile(id)!, tuning,
+              child: TileView.forTile(x, tuning,
                   key: ValueKey('hand-$id'),
-                  highlighted:
-                      pickedItem != null && c.canAttachTo(c.handTile(id)!),
-                  onTap: tapFor(c.handTile(id)!, () => _place(context, id))),
+                  highlighted: pickedItem != null && c.canAttachTo(x),
+                  onTap: tapFor(x, () => _place(context, id))),
             ),
-          ),
+          )
+        else
+          const TileSlot(),
     ]);
 
     final lucky = check.isOk &&

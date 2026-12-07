@@ -262,6 +262,7 @@
     "glint": 450,
     "glintStagger": 70,
     "sparks": 900,
+    "travel": 150,
     "fuse": 650,
     "curtain": 220,
     "peekHold": 350,
