@@ -1,0 +1,87 @@
+{
+  "handSize": 5,
+  "handSizePerUpgradedLetter": 1,
+  "maxHandSize": 10,
+  "shopSize": 5,
+  "minWordLength": 3,
+  "noRepeatWords": false,
+
+  "starters": ["A", "E", "I", "O"],
+  "randomStarters": 4,
+  "starterValue": 1,
+
+  "startingCoins": 6,
+  "rerollCost": 2,
+  "stipendByRound": [4, 4, 4, 5, 5, 5, 6, 6, 6, 7, 7, 7, 8],
+  "interestStep": 5,
+  "interestCap": 5,
+  "interestPerStep": 1,
+  "loserBonus": 2,
+
+  "maxPlayers": 3,
+  "startingHp": 100,
+  "startingHpByPlayers": {"3": 100},
+  "poolScaleByPlayers": {"3": 1},
+  "secondPlaceDamageShare": 0.3333,
+  "damageShareRounding": "nearest",
+  "marginBonusAppliesTo": "all",
+  "damageByRound": [5],
+  "damageGrowthAfterSchedule": 1,
+  "marginBonuses": [
+    { "ratio": 2.0, "bonus": 3 },
+    { "ratio": 3.0, "bonus": 6 },
+    { "ratio": 5.0, "bonus": 9 }
+  ],
+  "marginMinDifference": 5,
+  "marginPassScore": 3,
+
+  "lengthMultipliers": [
+    { "minLength": 3, "multiplier": 1.0 },
+    { "minLength": 5, "multiplier": 1.25 },
+    { "minLength": 6, "multiplier": 1.5 },
+    { "minLength": 7, "multiplier": 1.75 },
+    { "minLength": 8, "multiplier": 2.0 },
+    { "minLength": 9, "multiplier": 2.5 },
+    { "minLength": 10, "multiplier": 3.0 }
+  ],
+  "maxExtraDraw": 5,
+  "maxDraw": 10,
+
+  "sellRefundSameTurn": 1.0,
+  "sellRefund": 0.5,
+
+  "draftRounds": [3, 6, 9, 12],
+  "draftSize": 4,
+  "oneOfEachItemPerTile": true,
+  "shopItemFromRound": 3,
+  "shopItemCost": 7,
+  "vowels": "AEIOU",
+
+  "copiesToFuse": [3, 2],
+  "ownedLetterWeight": 1.5,
+  "favourFromNextTurn": true,
+  "topStarLeavesShop": true,
+  "topStarRemovesStarter": true,
+  "flatItemsScaleWithStar": true,
+  "stars": [
+    { "valueMultiplier": 1, "itemSlots": 1 },
+    { "valueMultiplier": 3, "itemSlots": 2 },
+    { "valueMultiplier": 6, "itemSlots": 3 }
+  ],
+
+  "rarities": [
+    { "id": "common",   "cost": 2, "baseValue": 2, "poolCopies": 11, "letters": "EAIODNRTLS" },
+    { "id": "uncommon", "cost": 3, "baseValue": 3, "poolCopies": 10, "letters": "UGBCMPH" },
+    { "id": "rare",     "cost": 4, "baseValue": 6, "poolCopies": 9,  "letters": "FWYVK" },
+    { "id": "epic",     "cost": 5, "baseValue": 10, "poolCopies": 8, "letters": "JXZ" }
+  ],
+
+  "shopOdds": [
+    { "fromRound": 1,  "weights": [73, 25, 2, 0] },
+    { "fromRound": 3,  "weights": [55, 31, 12, 2] },
+    { "fromRound": 5,  "weights": [41, 33, 18, 8] },
+    { "fromRound": 7,  "weights": [31, 33, 23, 13] },
+    { "fromRound": 9,  "weights": [24, 32, 27, 17] },
+    { "fromRound": 11, "weights": [20, 30, 30, 20] }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "volume": 0.8,
+
+  "effects": {
+    "tilePick":  { "file": "chip-lay-1.wav" },
+    "tileDrop":  { "file": "chip-lay-3.wav" },
+    "shuffle":   { "file": "card-fan-1.wav", "volume": 0.8 },
+    "draw":      { "file": "card-fan-1.wav", "volume": 0.8 },
+    "turnStart": { "file": "card-slide-1.wav" },
+    "buy":       { "file": "chips-collide-1.wav" },
+    "sell":      { "file": "chips-stack-2.wav" },
+    "reroll":    { "file": "dice-throw-1.wav" },
+    "lock":      { "file": "switch_002.wav" },
+    "fuse":      { "file": "forge-hammer.wav" },
+    "attach":    { "file": "drop_002.wav" },
+    "refuse":    { "file": "error_004.wav", "volume": 0.6 },
+    "submit":    { "file": "confirmation_001.wav" },
+    "pass":      { "file": "back_002.wav" },
+    "scoreTile": { "file": "tick_001.wav" },
+    "scoreWord": { "file": "glass_002.wav" },
+    "damage":    { "file": "bong_001.wav" },
+    "draft":     { "file": "maximize_003.wav" },
+    "gameOver":  { "file": "confirmation_004.wav" }
+  }
+}
