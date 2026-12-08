@@ -50,7 +50,10 @@ const _bonusWait = 'bonusDamagePause';
 /// the words and the result. Each loser's HP bar shakes as it drops by
 /// the round's damage (with three players two bars can drop, by different
 /// amounts). After a big win a bar shakes and drops a second time,
-/// by the extra damage, with a "Big win" label and a line that says why.
+/// by the extra damage, with a "Big win" label, and the result's line
+/// changes to name the win and give the HP as a sum ("Crushing win for
+/// Ann. Bob loses 7 + 9 HP."). The sum is underlined: a tap on the line
+/// says what makes such a win, where a tapped tile's score shows.
 /// The bigger the win (big, huge, crushing: [Tuning.marginLevelFor]), the
 /// longer the pause before it, the larger the label and the harder the
 /// shake (the theme's `bonusDamagePause`, `bigWinLabelScale`, `bigWinForce`,
@@ -74,6 +77,10 @@ class _ShowdownScreenState extends State<ShowdownScreen> {
   /// After the reveal: the tile tapped to see how it scored, as (player
   /// index, position in the word).
   (int, int)? _picked;
+
+  /// After the reveal: the result was tapped to see why a big win costs
+  /// extra HP (shown in place of a tile's score).
+  bool _winPicked = false;
 
   RoundResult get _result => widget.controller.state.lastResult!;
 
@@ -241,7 +248,10 @@ class _ShowdownScreenState extends State<ShowdownScreen> {
           picked: _picked == null ? null : (_picked!.$1 == p ? _picked!.$2 : -1),
           onPick: _done
               ? (i) {
-                  setState(() => _picked = (p, i));
+                  setState(() {
+                    _picked = (p, i);
+                    _winPicked = false;
+                  });
                   _tellTutorial(TutorialEvents.tileExplained);
                 }
               : null,
@@ -249,13 +259,18 @@ class _ShowdownScreenState extends State<ShowdownScreen> {
         ..add(rowGap);
     }
     final picked = _picked;
-    final detail = picked == null
-        ? [Strings.tapTileHint]
-        : _tileDetail(r.scores[picked.$1], picked.$2, state.tuning,
-            ItemBook.of(context));
+    final explained = picked != null || _winPicked;
+    final detail = _winPicked
+        ? _winDetail(names)
+        : picked == null
+            ? [Strings.tapTileHint]
+            : _tileDetail(r.scores[picked.$1], picked.$2, state.tuning,
+                ItemBook.of(context));
 
-    // The result names the round's own damage; a big win's extra damage
-    // has its own line below, and its own drop of the HP bar.
+    // The result names the round's own damage. After a big win the line
+    // changes with the HP bar's second drop: it names the win (or keeps to
+    // who has the best word) and gives each such loser's HP as a sum, the
+    // round's damage and the extra damage ("7 + 9 HP").
     int baseDamage(int p) => r.losses[p] - _bonuses[p];
     final stage = _damageStage;
     final String resultText;
@@ -267,35 +282,66 @@ class _ShowdownScreenState extends State<ShowdownScreen> {
       // the game has always had. Else who has the best word, and what each
       // of the others loses.
       final winner = r.winner, loser = r.loser;
-      resultText = winner != null && loser != null
+      final single = winner != null && loser != null;
+      final best = [for (final p in r.best) names[p]];
+      final losses = [for (final p in r.losers) (names[p], baseDamage(p))];
+      resultText = single
           ? Strings.roundWinner(names[winner], names[loser], baseDamage(loser))
-          : Strings.roundResult([
-              for (final p in r.best) names[p]
-            ], [
-              for (final p in r.losers) (names[p], baseDamage(p)),
-            ]);
-      // One big win has the line that says why; two have a short sentence
-      // each, so that they stay on one line.
-      String bigWin(int p) {
-        final tier =
-            state.tuning.marginTierFor(r.bestScore, r.scores[p].total);
-        final level = _levelOf(p);
-        if (tier == null) return Strings.bigWinDamage(_bonuses[p], level);
-        if (_bigLosers.length > 1) {
-          return Strings.bigWinShort(names[p], _bonuses[p], level);
-        }
-        // Against a pass the line says what a pass counts as.
-        final t = state.tuning;
-        return t.marginCountsPass(r.scores[p].total)
-            ? Strings.bigWinOverPass(
-                names[p], t.marginPassScore, _bonuses[p], level)
-            : Strings.bigWinLine(names[p], tier.ratio, _bonuses[p], level);
+          : Strings.roundResult(best, losses);
+      if (_hasBonus) {
+        bigWinText = single
+            ? Strings.roundBigWin(names[winner], names[loser],
+                baseDamage(loser), _bonuses[loser], _levelOf(loser))
+            : Strings.roundResult(best, losses,
+                extras: [for (final p in r.losers) _bonuses[p]]);
       }
-
-      if (_hasBonus) bigWinText = _bigLosers.map(bigWin).join(' ');
     }
-
-    final force = theme.levelSize('bigWinForce', math.max(1, _level));
+    // The sums in that line, in its order: underlined, as a link is.
+    final sums = [
+      for (final p in r.losers)
+        if (_bonuses[p] > 0) Strings.hpSum(baseDamage(p), _bonuses[p]),
+    ];
+    final resultStyle =
+        layout.textStyle('bodyText', theme.highlight, weight: FontWeight.bold);
+    Widget resultLine = Text(resultText,
+        textAlign: TextAlign.center, style: resultStyle);
+    if (bigWinText != null) {
+      // Both lines keep their room, so nothing moves when one takes the
+      // other's place (a line with long names may need a second row).
+      resultLine = Stack(
+        alignment: Alignment.center,
+        children: [
+          Opacity(opacity: stage >= 2 ? 0 : 1, child: resultLine),
+          Opacity(
+            opacity: stage >= 2 ? 1 : 0,
+            child: Bump(
+              trigger: stage >= 2,
+              strength: theme.levelSize('bigWinForce', math.max(1, _level)),
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: stage >= 2
+                    ? () => setState(() {
+                          _picked = null;
+                          _winPicked = true;
+                        })
+                    : null,
+                child: Text.rich(
+                    TextSpan(
+                        children: _withLinks(
+                            bigWinText,
+                            sums,
+                            TextStyle(
+                                decoration: TextDecoration.underline,
+                                decorationColor: theme.highlight))),
+                    key: const ValueKey('big-win'),
+                    textAlign: TextAlign.center,
+                    style: resultStyle),
+              ),
+            ),
+          ),
+        ],
+      );
+    }
 
     Widget hpBar(int i) {
       final bonus = _bonuses[i], level = _levelOf(i);
@@ -395,32 +441,15 @@ class _ShowdownScreenState extends State<ShowdownScreen> {
                 opacity: _resultShown ? 1 : 0,
                 child: Column(
                   children: [
-                    Text(resultText,
-                        textAlign: TextAlign.center,
-                        style: layout.textStyle('bodyText', theme.highlight,
-                            weight: FontWeight.bold)),
-                    // The extra damage of a big win, shown with the bar's
-                    // second drop (its room is kept, so nothing moves).
-                    if (bigWinText != null)
-                      Opacity(
-                        opacity: stage >= 2 ? 1 : 0,
-                        child: Bump(
-                          trigger: stage >= 2,
-                          strength: force,
-                          child: Text(bigWinText,
-                              key: const ValueKey('big-win'),
-                              textAlign: TextAlign.center,
-                              style: layout.textStyle('bodyText', theme.danger,
-                                  weight: FontWeight.bold)),
-                        ),
-                      ),
+                    resultLine,
                     Text(
                         Strings.income([
                           for (final p in r.order)
                             (state.players[p].name, r.income[p]),
                         ]),
                         style: layout.textStyle('smallText', theme.textMuted)),
-                    // How the tapped tile scored (or how to see it).
+                    // How the tapped tile scored (or how to see it), or
+                    // what makes the round's big win.
                     TutorialTarget(
                       id: TutorialIds.showdownTile,
                       // The coins' line is right above (this part has a
@@ -436,10 +465,10 @@ class _ShowdownScreenState extends State<ShowdownScreen> {
                                 textAlign: TextAlign.center,
                                 style: layout.textStyle(
                                     'smallText',
-                                    picked == null
+                                    !explained
                                         ? theme.textMuted
                                         : (i == 0 ? theme.highlight : theme.text),
-                                    weight: i == 0 && picked != null
+                                    weight: i == 0 && explained
                                         ? FontWeight.bold
                                         : null)),
                         ],
@@ -490,6 +519,38 @@ class _ShowdownScreenState extends State<ShowdownScreen> {
     );
   }
 
+  /// What a tap on the result shows after a big win: each loser's extra
+  /// HP, then a line for what makes each kind of win (two kinds in one
+  /// line would not fit), with what a pass counts as if one of them
+  /// passed.
+  List<String> _winDetail(List<String> names) {
+    final r = _result, t = widget.controller.state.tuning;
+    final big = [
+      for (final p in r.losers)
+        if (_bonuses[p] > 0) p,
+    ];
+    final reasons = <String>[];
+    for (final p in big) {
+      final tier = t.marginTierFor(r.bestScore, r.scores[p].total);
+      if (tier == null) continue;
+      final reason = Strings.bigWinReason(tier.ratio, _levelOf(p));
+      if (!reasons.contains(reason)) reasons.add(reason);
+    }
+    if (big.any((p) => t.marginCountsPass(r.scores[p].total))) {
+      final pass = Strings.passCounts(t.marginPassScore);
+      reasons.isEmpty
+          ? reasons.add(pass)
+          : reasons.last = [reasons.last, pass].join(Strings.sentenceGap);
+    }
+    return [
+      [
+        for (final p in big)
+          Strings.bigWinShort(names[p], _bonuses[p], _levelOf(p)),
+      ].join(Strings.sentenceGap),
+      ...reasons,
+    ];
+  }
+
   /// Enter leaves the showdown, as Next round (or See result) does. It
   /// does nothing while the words are still being scored, so the Enter
   /// that played a word cannot skip the reveal. In the tutorial, only when
@@ -503,6 +564,23 @@ class _ShowdownScreenState extends State<ShowdownScreen> {
     widget.controller.continueFromShowdown();
     return KeyEventResult.handled;
   }
+}
+
+/// [text] as spans, with each of [links] (in the order they stand in the
+/// text) in [linkStyle].
+List<InlineSpan> _withLinks(
+    String text, List<String> links, TextStyle linkStyle) {
+  final spans = <InlineSpan>[];
+  var at = 0;
+  for (final link in links) {
+    final i = text.indexOf(link, at);
+    if (i < 0) continue;
+    if (i > at) spans.add(TextSpan(text: text.substring(at, i)));
+    spans.add(TextSpan(text: link, style: linkStyle));
+    at = i + link.length;
+  }
+  if (at < text.length) spans.add(TextSpan(text: text.substring(at)));
+  return spans;
 }
 
 /// How tile [i] of word [b] scored, as lines: a heading ("Gold E scored

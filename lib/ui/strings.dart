@@ -365,11 +365,28 @@ abstract final class Strings {
   /// The result with three players: who has the best word, and what each
   /// of the others loses. "Ann has the best word. Bob loses 1 HP and Kai
   /// loses 5 HP."
-  static String roundResult(List<String> best, List<(String, int)> losses) =>
+  ///
+  /// After a big win, a loser's extra HP ([extras], in the order of
+  /// [losses]) is added as a sum: "Bob loses 2 + 6 HP and Kai loses 5 HP."
+  static String roundResult(List<String> best, List<(String, int)> losses,
+          {List<int>? extras}) =>
       '${listAnd(best)} ${best.length == 1 ? 'has' : 'have'} the best word. '
       '${listAnd([
-            for (final (name, n) in losses) '$name loses $n $hp',
+            for (final (i, (name, n)) in losses.indexed)
+              '$name loses '
+                  '${(extras?[i] ?? 0) > 0 ? hpSum(n, extras![i]) : '$n $hp'}',
           ])}.';
+
+  /// What a loser loses in a round with a big win: the round's own damage
+  /// and the extra damage, as a sum ("7 + 9 HP"). The showdown underlines
+  /// it in its result: a tap there says why.
+  static String hpSum(int base, int extra) => '$base + $extra $hp';
+
+  /// The result of a round with one winner and one loser once a big win's
+  /// extra damage has shown: "Crushing win for Ann. Bob loses 7 + 9 HP."
+  static String roundBigWin(
+          String winner, String loser, int base, int extra, int level) =>
+      '${winName(level)} for $winner. $loser loses ${hpSum(base, extra)}.';
 
   /// The names of a win by a wide margin, which costs the loser extra HP,
   /// from the smallest margin bonus to the largest
@@ -381,23 +398,22 @@ abstract final class Strings {
   static String winName(int level) =>
       winNames[(level - 1).clamp(0, winNames.length - 1)];
 
-  /// Under the showdown's result: why the loser loses extra HP, and how
-  /// much.
-  static String bigWinLine(String loser, num ratio, int extra, int level) =>
-      '${winName(level)}: at least ${number(ratio)} times as many points. '
-      '$loser loses $extra extra $hp.';
+  // What a tap on the showdown's result shows after a big win, where a
+  // tapped tile's score shows: a sentence for each loser of extra HP, then
+  // what makes such a win.
 
-  /// The same against a pass, which counts as [passScore] points for
-  /// this.
-  static String bigWinOverPass(
-          String loser, int passScore, int extra, int level) =>
-      '${winName(level)}: a pass counts as ${pointCount(passScore)}. '
-      '$loser loses $extra extra $hp.';
-
-  /// The same in short, for a round with two such wins: "Huge win: Bob
-  /// loses 6 extra HP."
+  /// "Huge win: Bob loses 6 extra HP."
   static String bigWinShort(String loser, int extra, int level) =>
       '${winName(level)}: $loser loses $extra extra $hp.';
+
+  /// "A huge win is a score at least 3 times the loser's score."
+  static String bigWinReason(num ratio, int level) =>
+      'A ${winName(level).toLowerCase()} is a score at least '
+      '${number(ratio)} times the loser\'s score.';
+
+  /// Against a pass, which counts as [passScore] points for these wins.
+  static String passCounts(int passScore) =>
+      'A pass counts as ${pointCount(passScore)}.';
 
   /// The label that rises off the loser's HP bar with the extra damage.
   static String bigWinDamage(int extra, int level) =>
@@ -424,6 +440,9 @@ abstract final class Strings {
   static String wordBy(String change, String itemId) =>
       '${itemName(itemId)}: word $change';
   static const detailSeparator = ',  ';
+
+  /// Between two sentences on one line.
+  static const sentenceGap = ' ';
 
   // ------------------------------------------------------------- game over
   static String winsGame(String name) => '$name wins!';
@@ -946,7 +965,8 @@ abstract final class Strings {
         '${pass > 0 ? ' For these wins, a pass counts as '
             '${pointCount(pass)}.' : ' A pass scores 0 points, so '
             '${gap > 0 ? 'a win of at least $gap points' : 'any win'} '
-            'against a pass is a $top.'}';
+            'against a pass is a $top.'}'
+        ' After the showdown, tap the result of such a win to see why.';
   }
 
   // ------------------------------------------------------------------ items

@@ -107,10 +107,14 @@ void main() {
       expect([for (var l = 1; l <= 4; l++) Strings.winName(l)],
           ['Big win', 'Huge win', 'Crushing win', 'Crushing win']);
       expect(Strings.bigWinDamage(9, 3), 'Crushing win −9');
-      expect(Strings.bigWinLine('Kai', 5.0, 9, 3),
-          'Crushing win: at least 5 times as many points. Kai loses 9 extra HP.');
-      expect(Strings.bigWinOverPass('Kai', 3, 9, 3),
-          'Crushing win: a pass counts as 3 points. Kai loses 9 extra HP.');
+      // The showdown's line after a big win, and what a tap on it says.
+      expect(Strings.roundBigWin('Ann', 'Kai', 7, 9, 3),
+          'Crushing win for Ann. Kai loses 7 + 9 HP.');
+      expect(Strings.bigWinShort('Kai', 9, 3),
+          'Crushing win: Kai loses 9 extra HP.');
+      expect(Strings.bigWinReason(5.0, 3),
+          "A crushing win is a score at least 5 times the loser's score.");
+      expect(Strings.passCounts(3), 'A pass counts as 3 points.');
       // With a pass counting as the 0 points it scores.
       final zero = {...t.toJson(), 'marginPassScore': 0};
       expect(
@@ -289,6 +293,11 @@ void main() {
           'Ann has the best word. Bob loses 1 HP and Kai loses 5 HP.');
       expect(Strings.roundResult(['Ann', 'Bob'], [('Kai', 5)]),
           'Ann and Bob have the best word. Kai loses 5 HP.');
+      // After a big win, that loser's HP is a sum.
+      expect(
+          Strings.roundResult(['Ann'], [('Bob', 2), ('Kai', 5)],
+              extras: [6, 0]),
+          'Ann has the best word. Bob loses 2 + 6 HP and Kai loses 5 HP.');
       expect(Strings.bigWinShort('Bob', 6, 2),
           'Huge win: Bob loses 6 extra HP.');
       expect(Strings.shareWin(['Ann', 'Bob']), 'Ann and Bob share the win!');

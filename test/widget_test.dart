@@ -1342,17 +1342,47 @@ void main() {
         closeTo(theme.levelSize('bigWinLabelScale', level), 0.001));
     expect(theme.levelSize('bigWinLabelScale', level),
         greaterThan(theme.levelSize('bigWinLabelScale', 1)));
-    // The line says what a pass counts as.
-    expect(
-        find.text(Strings.bigWinOverPass(
-            names[loser], t.marginPassScore, extra, level)),
-        findsOneWidget);
+    // The result's line now names the win and gives the HP as a sum,
+    // which is underlined.
+    final line = find.text(
+        Strings.roundBigWin(names[winner], names[loser], base, extra, level));
+    expect(line, findsOneWidget);
     expect(bigWinLine().opacity, 1);
+    expect([
+      for (final s in (tester.widget<Text>(line).textSpan! as TextSpan).children!)
+        if (s.style?.decoration == TextDecoration.underline)
+          (s as TextSpan).text,
+    ], [
+      Strings.hpSum(base, extra)
+    ]);
     expect(loserHp(), r.hpAfter[loser]);
     expect(hits(), 2);
     expect(find.text(Strings.nextRound), findsOneWidget);
     await tester.pumpAndSettle();
     expect(find.text('${Strings.hp} ${r.hpAfter[loser]}'), findsOneWidget);
+
+    // A tap on that line says what makes such a win and what a pass counts
+    // as, where a tile's score shows.
+    final what = find.text(Strings.bigWinShort(names[loser], extra, level));
+    expect(find.text(Strings.tapTileHint), findsOneWidget);
+    expect(what, findsNothing);
+    await tester.tap(line);
+    await tester.pump();
+    expect(find.text(Strings.tapTileHint), findsNothing);
+    expect(what, findsOneWidget);
+    expect(
+        find.text('${Strings.bigWinReason(tier.ratio, level)}'
+            '${Strings.sentenceGap}'
+            '${Strings.passCounts(t.marginPassScore)}'),
+        findsOneWidget);
+    // A tap on a tile shows that tile's score in its place.
+    await tester.tap(find
+        .descendant(
+            of: find.byType(ShowdownScreen), matching: find.byType(TileView))
+        .first);
+    await tester.pump();
+    expect(what, findsNothing);
+    expect(find.text(Strings.tapTileHint), findsNothing);
   });
 
   testWidgets(
@@ -2274,17 +2304,41 @@ void main() {
                   .fontSize!,
           closeTo(theme.levelSize('bigWinLabelScale', 1), 0.001));
     }
-    expect(
-        find.text([
-          for (final p in r.losers)
-            Strings.bigWinShort(names[p], r.bonuses[p], level(p)),
-        ].join(' ')),
-        findsOneWidget);
+    final line = find.text(Strings.roundResult([
+      names[best]
+    ], [
+      for (final p in r.losers) (names[p], base(p)),
+    ], extras: [
+      for (final p in r.losers) r.bonuses[p],
+    ]));
+    expect(line, findsOneWidget);
     expect(hpOf(second), r.hpAfter[second]);
     expect(hpOf(last), r.hpAfter[last]);
     expect(hits(), 2);
     expect(find.text(Strings.nextRound), findsOneWidget);
     await tester.pumpAndSettle();
+
+    // A tap on the line: each loser's extra HP, then what makes each win
+    // and what a pass counts as.
+    await tester.tap(line);
+    await tester.pump();
+    expect(
+        find.text([
+          for (final p in r.losers)
+            Strings.bigWinShort(names[p], r.bonuses[p], level(p)),
+        ].join(Strings.sentenceGap)),
+        findsOneWidget);
+    final reasons = [
+      for (final p in r.losers)
+        Strings.bigWinReason(
+            t.marginTierFor(r.bestScore, r.scores[p].total)!.ratio, level(p)),
+    ];
+    expect(reasons.toSet(), hasLength(2));
+    expect(find.text(reasons.first), findsOneWidget);
+    expect(
+        find.text([reasons.last, Strings.passCounts(t.marginPassScore)]
+            .join(Strings.sentenceGap)),
+        findsOneWidget);
   });
 
   testWidgets('draft for three: lowest HP first, the last picker has two left',
@@ -3401,8 +3455,12 @@ void main() {
             contains('That includes ${big.bonus} extra HP for a '
                 '${Strings.winName(level).toLowerCase()}.')));
     expect(
-        find.text(Strings.bigWinLine(
-            c.state.players[1].name, big.ratio, big.bonus, level)),
+        find.text(Strings.roundBigWin(
+            c.state.players[0].name,
+            c.state.players[1].name,
+            rules.damageForRound(2),
+            big.bonus,
+            level)),
         findsOneWidget);
     await next('result2');
     await tapStep('nextRound2', TutorialIds.showdownNext);
