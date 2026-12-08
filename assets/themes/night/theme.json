@@ -228,6 +228,7 @@
     "fuseScale": 0.3,
     "fuseGlow": 0.6,
     "floatRise": 0.6,
+    "scoreCheerGap": 0.15,
     "upgradeTile": 2.4,
     "upgradeGlow": 1.4,
     "overlayPanelWidth": 9.2,

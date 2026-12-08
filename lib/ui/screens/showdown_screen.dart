@@ -20,7 +20,7 @@ import '../widgets/effects.dart';
 import '../widgets/game_button.dart';
 import '../widgets/hp_bar.dart';
 import '../widgets/keys.dart';
-import '../widgets/labelled_row.dart' show lineHeightOf;
+import '../widgets/labelled_row.dart' show lineHeightOf, textWidthOf;
 import '../widgets/motion.dart';
 import '../widgets/tile_view.dart';
 
@@ -813,6 +813,8 @@ class _WordRow extends StatelessWidget {
     final scoreStyle = layout.textStyle(
         scoreSizeKey, finished && isWinner ? theme.highlight : theme.text,
         weight: finished ? FontWeight.bold : null);
+    // A score with a word of its own ("Nice"), once the word has it.
+    final cheer = finished ? Strings.scoreCheers[b.total] : null;
 
     final row = Row(
       mainAxisSize: MainAxisSize.min,
@@ -846,23 +848,49 @@ class _WordRow extends StatelessWidget {
         // The score keeps to one line of its own height: a long one (a half
         // point while counting, or a big total) shrinks to fit the column
         // instead of wrapping, which would push everything below it down.
-        SizedBox(
-          width: layout.px('scoreColumn'),
-          height: lineHeightOf(context, scoreText, scoreStyle),
-          child: Align(
-            alignment: Alignment.centerRight,
-            child: Bump(
-              trigger: (running, isWinner),
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(scoreText,
-                    maxLines: 1,
-                    softWrap: false,
-                    textAlign: TextAlign.right,
-                    style: scoreStyle),
+        Stack(
+          clipBehavior: Clip.none,
+          children: [
+            SizedBox(
+              width: layout.px('scoreColumn'),
+              height: lineHeightOf(context, scoreText, scoreStyle),
+              child: Align(
+                alignment: Alignment.centerRight,
+                child: Bump(
+                  trigger: (running, isWinner),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(scoreText,
+                        maxLines: 1,
+                        softWrap: false,
+                        textAlign: TextAlign.right,
+                        style: scoreStyle),
+                  ),
+                ),
               ),
             ),
-          ),
+            // The score's word rises and fades, once, as the extra damage
+            // of a big win does off an HP bar. It starts beside the score,
+            // on its left, where the column is empty: above the score it
+            // would rise through the score of the row above.
+            if (cheer != null)
+              Positioned(
+                key: const ValueKey('score-cheer'),
+                top: 0,
+                bottom: 0,
+                right: textWidthOf(context, scoreText, scoreStyle) +
+                    layout.px('scoreCheerGap'),
+                child: Center(
+                  child: FloatUp(
+                    child: Text(cheer,
+                        maxLines: 1,
+                        softWrap: false,
+                        style: layout.textStyle('bodyText', theme.highlight,
+                            weight: FontWeight.bold)),
+                  ),
+                ),
+              ),
+          ],
         ),
       ],
     );

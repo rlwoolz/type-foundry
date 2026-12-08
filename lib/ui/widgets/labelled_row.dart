@@ -19,6 +19,20 @@ double lineHeightOf(BuildContext context, String text, TextStyle style) {
   return height;
 }
 
+/// Width of [text] in [style] on one line, as a `Text` in [context] draws
+/// it.
+double textWidthOf(BuildContext context, String text, TextStyle style) {
+  final painter = TextPainter(
+    text: TextSpan(text: text, style: DefaultTextStyle.of(context).style.merge(style)),
+    textDirection: Directionality.of(context),
+    textScaler: MediaQuery.textScalerOf(context),
+    maxLines: 1,
+  )..layout();
+  final width = painter.width;
+  painter.dispose();
+  return width;
+}
+
 /// Height of [text] in [style] when it wraps at [maxWidth], as a `Text`
 /// in [context] draws it.
 double textHeightOf(

@@ -355,6 +355,10 @@ abstract final class Strings {
   // -------------------------------------------------------------- showdown
   static String showdownHeading(int round) => 'Round $round Showdown';
   static const passed = 'Passed';
+
+  /// A word for a score: it rises off a word's score in the showdown when
+  /// the word ends on exactly that many points (Robert, 7 December 2026).
+  static const scoreCheers = <int, String>{69: 'Nice'};
   static String multiplier(num m) => '×${_trim(m)}';
   static String plus(num n) => '+${_trim(n)}';
   static String minus(num n) => '−${_trim(n)}';

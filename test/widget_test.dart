@@ -3098,6 +3098,70 @@ void main() {
     });
   });
 
+  testWidgets('showdown: "Nice" rises off a score of exactly 69 points',
+      (tester) async {
+    _landscape(tester);
+    final assets = _testAssets();
+    final t = assets.tuning;
+    final e = _engine(assets);
+    // H (3 points), a Silver E and a Gold X: 69 points. The other player
+    // passes.
+    e.beginTurn();
+    e.endShop();
+    final p = e.state.activePlayer;
+    Tile tile(String letter, int star) => Tile(
+        id: e.state.nextTileId++,
+        letter: letter,
+        kind: TileKind.shop,
+        rarity: t.rarityIndexOf(letter),
+        star: star);
+    final word = [tile('H', 0), tile('E', 1), tile('X', 2)];
+    p.discard.addAll(p.hand);
+    p.hand
+      ..clear()
+      ..addAll(word);
+    expect(e.submitWord([for (final x in word) x.id]), isNull);
+    e.beginTurn();
+    e.endShop();
+    expect(e.pass(), isNull);
+    final r = e.state.lastResult!;
+    final total = r.scores[r.winner!].total;
+    final text = Strings.scoreCheers[total];
+    expect(Strings.scoreCheers.keys, [total]);
+    expect(text, isNotNull);
+    await SaveStore().saveGame(e.state);
+
+    await tester.pumpWidget(
+        ForgewordApp(assets: assets, store: SaveStore()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(Strings.continueGame));
+    await tester.pump();
+    await tester.pump();
+
+    // Not while the word is still being scored: only once the score is
+    // final.
+    final cheer = find.byKey(const ValueKey('score-cheer'));
+    expect(cheer, findsNothing);
+    for (var i = 0; i < 200 && cheer.evaluate().isEmpty; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(find.text('$total'), findsOneWidget);
+    // One label, off the winner's score: a pass has none.
+    expect(cheer, findsOneWidget);
+    expect(find.descendant(of: cheer, matching: find.text(text!)),
+        findsOneWidget);
+    // It rises and fades once, and moves nothing.
+    final scoreAt = tester.getRect(find.text('$total'));
+    final next = find.text(Strings.nextRound);
+    for (var i = 0; i < 200 && next.evaluate().isEmpty; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    await tester.pumpAndSettle();
+    expect(next, findsOneWidget);
+    expect(tester.getRect(find.text('$total')), scoreAt);
+    expect(cheer, findsOneWidget);
+  });
+
   testWidgets('the computer drafts, resumes without a curtain and rematches',
       (tester) async {
     final assets = _testAssets();
