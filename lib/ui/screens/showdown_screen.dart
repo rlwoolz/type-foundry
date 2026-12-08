@@ -882,10 +882,12 @@ class _WordRow extends StatelessWidget {
                     layout.px('scoreCheerGap'),
                 child: Center(
                   child: FloatUp(
+                    // In the big win label's red, so that it stands out
+                    // from the gold of the points around it.
                     child: Text(cheer,
                         maxLines: 1,
                         softWrap: false,
-                        style: layout.textStyle('bodyText', theme.highlight,
+                        style: layout.textStyle('bodyText', theme.danger,
                             weight: FontWeight.bold)),
                   ),
                 ),

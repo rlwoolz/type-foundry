@@ -3148,8 +3148,10 @@ void main() {
     expect(find.text('$total'), findsOneWidget);
     // One label, off the winner's score: a pass has none.
     expect(cheer, findsOneWidget);
-    expect(find.descendant(of: cheer, matching: find.text(text!)),
-        findsOneWidget);
+    final label = find.descendant(of: cheer, matching: find.text(text!));
+    expect(label, findsOneWidget);
+    // In red, as a big win's label is.
+    expect(tester.widget<Text>(label).style!.color, assets.theme.danger);
     // It rises and fades once, and moves nothing.
     final scoreAt = tester.getRect(find.text('$total'));
     final next = find.text(Strings.nextRound);
